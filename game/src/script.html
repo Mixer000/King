@@ -763,7 +763,7 @@ function credits(){
   }).catch(()=>{$('credits').textContent='No se pudo cargar la lista de créditos.'});
 }
 /*@@LOOP@@*/
-const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx','fx_sword','fx_meteor','fx_hero2','fx_tinta','fx_pip','fx_novia','fx_clock');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
+const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx','fx_sword','fx_meteor','fx_crown','fx_shield','fx_armor','fx_hero2','fx_tinta','fx_pip','fx_novia','fx_clock');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
 let loaded=0;
 Promise.all(keys.map(k=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;$('load').textContent='Cargando tropas '+loaded+'/'+keys.length;res()};i.onerror=rej;i.src=k+'.png'}))).then(()=>{
   try{const z=localStorage.getItem('legZoom');if(z!==null&&+z>=0&&+z<ZOOMS.length)zi=+z}catch(_){}

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="28a5380b31"</script>
+<script>window.BUILD="a1df0620ea"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -2399,8 +2399,8 @@ function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
     if(onHit&&H2.hit==null)onHit();return}
   const fc=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y};
   if(T==='storm'){sheetFx('fx_meteor',fc.x,fc.y,k,6,onHit,'#ff8a2a')}
-  else if(T==='judge'){sheetFx('fx_sword',fc.x,fc.y,k,5,onHit,'#fff2a0')}
-  else if(T==='shield'){const a=armyBox();if(a)bigFx('dome',a.cx,a.cy,{life:7,rx:a.rx,ry:a.ry,k})}
+  else if(T==='judge'){if(u.hid==='vorthak')sheetFx('fx_crown',fc.x,fc.y,k,5,onHit,'#b07aff');else sheetFx('fx_sword',fc.x,fc.y,k,5,onHit,'#fff2a0')}
+  else if(T==='shield'){const a=armyBox();if(a){const im=u.hid==='grub'?'fx_armor':'fx_shield';if(imgs[im])bigFx('sheet',a.cx,a.cy+a.ry*.55,{img:im,fps:11,n:15,life:15/11,k:1,sc:Math.max(1.3,Math.min(2.4,a.rx*2.2/190))});setTimeout(()=>bigFx('dome',a.cx,a.cy,{life:6,rx:a.rx,ry:a.ry,k}),900)}}
   else if(T==='volley'||T==='loot'){const list=[];for(let i=0;i<Math.round(30*k);i++){const o=foes[i%Math.max(1,foes.length)]||fc;list.push({x:(o.x||fc.x)+(Math.random()-.5)*60,y:(o.y||fc.y)+(Math.random()-.5)*40,d:Math.random()*.6,f:.35})}bigFx('arrows',0,0,{list,life:1.1,k,gold:T==='loot'})}
   else if(T==='pierce'){bigFx('beam',u.x,u.y-16*u.s,{life:.7,k,col:u.hid==='sssira'?'#7aff5a':'#9fe8ff'})}
   else if(T==='whirl'){bigFx('blades',u.x,u.y-12,{life:.9,k,col:u.hid==='gorrak'?'#ff6a3a':'#ff3a5a',u})}
@@ -2857,7 +2857,7 @@ function frame(now){
   if(tab==='portal')drawPortal(now/1000);
   requestAnimationFrame(frame);
 }
-const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx','fx_sword','fx_meteor','fx_hero2','fx_tinta','fx_pip','fx_novia','fx_clock');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
+const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx','fx_sword','fx_meteor','fx_crown','fx_shield','fx_armor','fx_hero2','fx_tinta','fx_pip','fx_novia','fx_clock');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
 let loaded=0;
 Promise.all(keys.map(k=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;$('load').textContent='Cargando tropas '+loaded+'/'+keys.length;res()};i.onerror=rej;i.src=k+'.png'}))).then(()=>{
   try{const z=localStorage.getItem('legZoom');if(z!==null&&+z>=0&&+z<ZOOMS.length)zi=+z}catch(_){}

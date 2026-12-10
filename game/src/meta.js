@@ -414,8 +414,8 @@ function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
     if(onHit&&H2.hit==null)onHit();return}
   const fc=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y};
   if(T==='storm'){sheetFx('fx_meteor',fc.x,fc.y,k,6,onHit,'#ff8a2a')}
-  else if(T==='judge'){sheetFx('fx_sword',fc.x,fc.y,k,5,onHit,'#fff2a0')}
-  else if(T==='shield'){const a=armyBox();if(a)bigFx('dome',a.cx,a.cy,{life:7,rx:a.rx,ry:a.ry,k})}
+  else if(T==='judge'){if(u.hid==='vorthak')sheetFx('fx_crown',fc.x,fc.y,k,5,onHit,'#b07aff');else sheetFx('fx_sword',fc.x,fc.y,k,5,onHit,'#fff2a0')}
+  else if(T==='shield'){const a=armyBox();if(a){const im=u.hid==='grub'?'fx_armor':'fx_shield';if(imgs[im])bigFx('sheet',a.cx,a.cy+a.ry*.55,{img:im,fps:11,n:15,life:15/11,k:1,sc:Math.max(1.3,Math.min(2.4,a.rx*2.2/190))});setTimeout(()=>bigFx('dome',a.cx,a.cy,{life:6,rx:a.rx,ry:a.ry,k}),900)}}
   else if(T==='volley'||T==='loot'){const list=[];for(let i=0;i<Math.round(30*k);i++){const o=foes[i%Math.max(1,foes.length)]||fc;list.push({x:(o.x||fc.x)+(Math.random()-.5)*60,y:(o.y||fc.y)+(Math.random()-.5)*40,d:Math.random()*.6,f:.35})}bigFx('arrows',0,0,{list,life:1.1,k,gold:T==='loot'})}
   else if(T==='pierce'){bigFx('beam',u.x,u.y-16*u.s,{life:.7,k,col:u.hid==='sssira'?'#7aff5a':'#9fe8ff'})}
   else if(T==='whirl'){bigFx('blades',u.x,u.y-12,{life:.9,k,col:u.hid==='gorrak'?'#ff6a3a':'#ff3a5a',u})}
