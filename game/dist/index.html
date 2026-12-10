@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="a1df0620ea"</script>
+<script>window.BUILD="865e740694"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1549,7 +1549,7 @@ function draw(){
   const list=units.slice().sort((a,b)=>a.y-b.y);
   const SKC=skinCol();
   for(const u of list){
-    const img=imgs[u.key];
+    const img=imgs[u.key];if(!img)continue;
     ctx.globalAlpha=u.dead?Math.max(0,1-Math.max(0,u.dt-1.2)):1;
     dE(ellF('rgba(0,0,0,.28)'),u.x,u.y,9*u.s,3.5*u.s);
     if(!u.dead&&(u.trait==='aura'||(u.raged&&u.hp<u.max*.5))){if(u.trait==='aura')dE(ellS('rgba(255,229,138,.7)',5),u.x,u.y,16,6);else dE(ellS('rgba(255,70,40,.8)',7),u.x,u.y,10*u.s,4*u.s)}
@@ -1632,7 +1632,7 @@ const SV={
  cgem:'<svg viewBox="0 0 24 24"><path d="M12 2l9 8-9 12-9-12z" fill="#b07aff" stroke="#3a1a6a" stroke-width="1.5"/><path d="M12 2l4 8H8z" fill="#efe0ff"/></svg>'
 };
 const MICO={kills:'sword',wins:'flag',bosses:'crown',pulls:'cgem',heroPull:'cgem',skills:'star',ups:'up',gold:'bag'};
-function icon(c,key,sz){c.width=sz;c.height=sz;const x=c.getContext('2d');x.clearRect(0,0,sz,sz);x.imageSmoothingEnabled=false;x.drawImage(imgs[key],AX-24,2*FH+AY-46,48,48,0,0,sz,sz)}
+function icon(c,key,sz){c.width=sz;c.height=sz;const x=c.getContext('2d');x.clearRect(0,0,sz,sz);x.imageSmoothingEnabled=false;if(!imgs[key])return;x.drawImage(imgs[key],AX-24,2*FH+AY-46,48,48,0,0,sz,sz)}
 function cvIcon(key,sz,dark){const c=document.createElement('canvas');icon(c,key,sz);if(dark){const x=c.getContext('2d');x.globalCompositeOperation='source-in';x.fillStyle='#0b0806';x.fillRect(0,0,sz,sz)}return c}
 function fxIcon(c,name,frac,sz){c.width=sz;c.height=sz;const x=c.getContext('2d'),M=FXM[name],k=Math.floor((M.n-1)*frac),sx=(k%M.per)*M.fw,sy=M.y+Math.floor(k/M.per)*M.fh,s=Math.min(sz/M.fw,sz/M.fh)*1.1;
   x.imageSmoothingEnabled=false;x.drawImage(imgs.fx,sx,sy,M.fw,M.fh,(sz-M.fw*s)/2,(sz-M.fh*s)/2,M.fw*s,M.fh*s)}
@@ -2857,11 +2857,16 @@ function frame(now){
   if(tab==='portal')drawPortal(now/1000);
   requestAnimationFrame(frame);
 }
-const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx','fx_sword','fx_meteor','fx_crown','fx_shield','fx_armor','fx_hero2','fx_tinta','fx_pip','fx_novia','fx_clock');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
-let loaded=0;
-Promise.all(keys.map(k=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;$('load').textContent='Cargando tropas '+loaded+'/'+keys.length;res()};i.onerror=rej;i.src=k+'.png'}))).then(()=>{
+const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
+// efectos de habilidades: se cargan por detrás después de entrar (no bloquean el inicio)
+const LAZYFX={fx_sword:'png',fx_meteor:'png',fx_hero2:'png',fx_tinta:'png',fx_pip:'png',fx_novia:'png',fx_clock:'png',fx_crown:'webp',fx_shield:'webp',fx_armor:'webp'};
+function loadLazyFx(){Object.keys(LAZYFX).forEach((k,n)=>setTimeout(function go(t){if(imgs[k])return;const i=new Image();i.onload=()=>{imgs[k]=i};i.onerror=()=>{if(t<3)setTimeout(()=>go(t+1),3000*(t+1))};i.src=k+'.'+LAZYFX[k]},300+n*150,0))}
+let loaded=0,booted=false;
+// cada imagen: hasta 3 intentos; si igual falla, se sigue sin ella. Tope total de 20 s.
+const loadOne=k=>new Promise(res=>{let t=0;const go=()=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;const L=$('load');if(L)L.textContent='Cargando tropas '+loaded+'/'+keys.length;res()};i.onerror=()=>{if(++t<3)setTimeout(go,800*t);else{loaded++;res()}};i.src=k+'.png'+(t?'?r='+t:'')};go()});
+Promise.race([Promise.all(keys.map(loadOne)),new Promise(r=>setTimeout(r,20000))]).then(()=>{if(booted)return;booted=true;setTimeout(loadLazyFx,1500);
   try{const z=localStorage.getItem('legZoom');if(z!==null&&+z>=0&&+z<ZOOMS.length)zi=+z}catch(_){}
-  $('load').remove();makeBg();new ResizeObserver(resize).observe($('view'));resize();showStart();credits();initUI();
+  {const L=$('load');if(L)L.remove()}makeBg();new ResizeObserver(resize).observe($('view'));resize();showStart();credits();initUI();
   setInterval(save,5000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
   requestAnimationFrame(frame);
 }).catch(()=>{$('load').textContent='No se pudieron cargar las tropas.'});

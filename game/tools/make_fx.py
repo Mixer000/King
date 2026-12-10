@@ -24,5 +24,5 @@ def sheet(name):
         rgb=out.convert('RGB').convert('HSV');h,sa,v=[np.asarray(x).astype(np.int16) for x in rgb.split()]
         m=(h>=135)&(h<=192);h[m]=np.clip(h[m]+22,0,255);sa[m]=np.clip(sa[m]*1.25,0,255)
         hsv=Image.merge('HSV',[Image.fromarray(x.astype(np.uint8)) for x in (h,sa,v)]).convert('RGB');hsv.putalpha(out.split()[3]);out=hsv
-    out.save(os.path.join(O,name+'.png'),optimize=True);print(name,os.path.getsize(os.path.join(O,name+'.png'))//1024,'KB')
+    out.save(os.path.join(O,name+'.webp'),quality=86,method=6);print(name,os.path.getsize(os.path.join(O,name+'.webp'))//1024,'KB')
 for n in (sys.argv[1:] or ['fx_crown','fx_shield','fx_armor']):sheet(n)
