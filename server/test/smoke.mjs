@@ -24,7 +24,7 @@ const again = await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, T);
 ok(again.s === 409 && again.j.error === 'fac_locked', 'bando permanente: no se puede cambiar');
 ok((await call('DELETE', `/s/${sid}/character`, null, T)).s === 403, 'borrar personaje bloqueado (no es dev)');
 
-const save1 = { fac: 'monstruos', wave: 3, best: 3, gems: 300, gold: 500 };
+const save1 = { fac: 'monstruos', wave: 3, best: 3, gems: 300, gold: 500, own: { goblin: 10, orco: 6 }, lvl: { goblin: 5, orco: 3 } };
 const p1 = await call('PUT', `/s/${sid}/save`, { save: save1, ver: 0, power: 1200 }, T); ok(p1.s === 200 && p1.j.ver === 1, 'subir partida');
 const p2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 4 }, ver: 0 }, T); ok(p2.s === 409, 'versión vieja → conflicto');
 const wrongFac = await call('PUT', `/s/${sid}/save`, { save: { ...save1, fac: 'humanos' }, ver: 1 }, T); ok(wrongFac.s === 409, 'partida con otro bando rechazada');
@@ -44,10 +44,12 @@ ok((await call('PATCH', '/me', { name: 'Dani' }, T)).s === 200, 'cambiar nombre'
 
 const ar = await call('GET', `/s/${sid}/arena`, null, T); ok(ar.s === 200 && ar.j.opps.length === 3 && ar.j.me.tries === 5, 'arena: 3 rivales y 5 intentos');
 ok(ar.j.opps.some(o => o.name === 'Rival' && o.army && o.army.fac === 'humanos'), 'arena: rival real con su ejército');
-const f1 = await call('POST', `/s/${sid}/arena/fight`, { opp: ar.j.opps.find(o => o.name === 'Rival').id, win: true }, T); ok(f1.s === 200 && f1.j.delta > 0 && f1.j.tries === 4, 'arena: ganar suma puntos');
-const f2 = await call('POST', `/s/${sid}/arena/fight`, { opp: 'bot1', oppRating: 1000, win: false }, T); ok(f2.s === 200 && f2.j.delta < 0, 'arena: perder resta puntos');
-for (let i = 0; i < 3; i++) await call('POST', `/s/${sid}/arena/fight`, { opp: 'bot0', oppRating: 1000, win: true }, T);
-ok((await call('POST', `/s/${sid}/arena/fight`, { opp: 'bot0', win: true }, T)).s === 429, 'arena: máximo 5 combates por día');
+ok((await call('POST', `/s/${sid}/arena/fight`, { opp: 'bot0', win: true }, T)).s === 410, 'arena: el teléfono ya no puede declarar la victoria');
+const f1 = await call('POST', `/s/${sid}/arena/start`, { opp: ar.j.opps.find(o => o.name === 'Rival').id, win: false }, T);
+ok(f1.s === 200 && typeof f1.j.win === 'boolean' && f1.j.tries === 4 && f1.j.myPower > 0 && f1.j.oppPower > 0, 'arena: el servidor decide con el poder guardado');
+ok((await call('POST', `/s/${sid}/arena/start`, { opp: 'bot9' }, T)).s === 404, 'arena: rival inventado rechazado');
+for (let i = 0; i < 4; i++) await call('POST', `/s/${sid}/arena/start`, { opp: 'bot1' }, T);
+ok((await call('POST', `/s/${sid}/arena/start`, { opp: 'bot0' }, T)).s === 429, 'arena: máximo 5 combates por día');
 const ra = await call('GET', `/s/${sid}/rank?by=arena`, null, T); ok(ra.s === 200 && 'arena' in ra.j.top[0], 'ranking de arena');
 console.log(fails ? `\n${fails} pruebas fallaron` : '\nTodas las pruebas pasaron');
 process.exit(fails ? 1 : 0);

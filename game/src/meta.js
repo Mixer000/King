@@ -162,7 +162,7 @@ function endMode(){G.mode=null;units=[];projs=[];texts=[];pendingBoss=null;bossO
 function spawnWB(){const m=.7*Math.pow(1.11,Math.max(10,G.best)-1);const B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*1.2,3.6);B.key='w_dragon';B.s=3;B.ds=1.5;B.wb=true;B.max=B.hp=1e13;B.atk*=.35;pendingBoss=B;waveTotal=1;waveKills=0;bossSaid=false}
 function modeCheck(live,dt){
   if(G.pro){if(!pendingBoss&&(!live(1)||!live(0)))proEnd();return}
-  if(G.mode==='arena'){arT-=dt;if(!live(1)||!live(0)||arT<=0){phase='pause';arenaEnd(!live(1)&&live(0))}return}
+  if(G.mode==='arena'){arT-=dt;if(!live(1)||!live(0)||arT<=0){phase='pause';arenaEnd()}return}
   if(G.mode==='wb'){wbT-=dt;if(wbT<=0||!live(0)){phase='pause';const gm=Math.min(400,Math.round(15+Math.pow(wbDmg,.3)/2)),gd=Math.round(Math.min(wbDmg*.02,5e7));G.wb.best=Math.max(G.wb.best,Math.round(wbDmg));
     rewardPop('Jefe mundial',[{t:'text',v:'Daño total: '+fmt(wbDmg)},{t:'gems',v:gm},{t:'gold',v:gd},{t:'mfr',v:Math.min(10,2+Math.floor(gm/40))}],{sub:'Récord: '+fmt(G.wb.best),btns:[['Volver a la campaña','big',endMode]]})}return}
   if(G.mode==='tower'){if(!live(1)&&!pendingBoss){phase='pause';const f=G.tw.f;G.tw.best=Math.max(G.tw.best,f);G.tw.f++;track('wins');
@@ -638,13 +638,17 @@ function arenaRender(H,Bd,F){H.append(txt('h2','','Arena'));
   const hd=el('div','arhead');hd.append(txt('b','','Combates hoy: '+me.tries+'/'+me.max),txt('span','','Vence ejércitos de otros jugadores de tu servidor para subir puntos.'));Bd.append(hd);
   ARENA.opps.forEach((o,i)=>{const c=el('div','mc arop');c.append(el('div','mi',o.bot?SV.tower:SV.sword));const mid=el('div','');
     mid.append(txt('div','n',o.name),txt('div','s',(o.bot?'Guardián de la Arena':FAC[o.fac].name)+' · ⚔ '+fmt(o.power)+' · '+o.rating+' pts'));
-    const ok=power()>=o.power;mid.append(txt('div','rw '+(ok?'arok':'arhard'),ok?'Tu poder es mayor':'Rival más fuerte'));
+    const ch=o.chance!=null?o.chance:50;mid.append(txt('div','rw '+(ch>=60?'arok':ch>=40?'armid':'arhard'),'Probabilidad de victoria: '+ch+'%'));
     const b=txt('button','ubtn cl','Desafiar');b.dataset.arena=i;b.disabled=me.tries<=0;c.append(mid,b);Bd.append(c)});
   F.hidden=false;const rf=txt('button','gbtn','🔄 Otros rivales');rf.id='arRef';const rk=txt('button','ybtn','🏆 Ranking');rk.id='arRank';F.append(rf,rk)}
 function arenaBot(mult){const fac=enemyFac(),a={fac,own:{},lvl:{},team:[],heroes:{},up:Object.assign({},G.up),best:G.best};
   FAC[fac].ids.forEach((id,i)=>{const mine=ids()[i];a.own[id]=G.own[mine]||0;a.lvl[id]=G.lvl[mine]||0});return a}
-function arenaFight(i){if(!ARENA||!ARENA.opps)return;const o=ARENA.opps[i];if(!o||ARENA.me.tries<=0)return;
-  ARENA.opp=o;ARENA.army=o.bot?arenaBot(o.mult):JSON.parse(JSON.stringify(o.army));startMode('arena')}
+let arBusy=false;
+async function arenaFight(i){if(arBusy||!ARENA||!ARENA.opps)return;const o=ARENA.opps[i];if(!o||ARENA.me.tries<=0)return;
+  arBusy=true;save();await netPush();   // el servidor calcula tu poder con la partida guardada: súbela primero
+  const r=await api('POST','/s/'+ACC.srv+'/arena/start',{opp:o.id});arBusy=false;
+  if(r.s!==200){toast(r.j.message||(r.s===0?'Sin conexión':'No se pudo iniciar el combate'),2400);ARENA=null;if(tab==='arena')renderSheet();return}
+  ARENA.opp=o;ARENA.fight=r.j;ARENA.army=o.bot?arenaBot(o.mult):JSON.parse(JSON.stringify(o.army));startMode('arena')}
 function spawnArena(){const A=ARENA.army,o=ARENA.opp,before=units.length;
   const keep={fac:G.fac,own:G.own,lvl:G.lvl,heroes:G.heroes,team:G.team,up:G.up,best:G.best,off:G.off,lost:G.lost,fichas:G.fichas,form:G.form};
   Object.assign(G,{fac:A.fac,own:A.own,lvl:A.lvl,heroes:A.heroes||{},team:(A.team||[]).filter(id=>A.heroes&&A.heroes[id]),up:Object.assign({},keep.up,A.up),best:A.best||keep.best,off:{},lost:{},fichas:{},form:A.form&&FORMS[A.form]?A.form:keep.form});
@@ -652,12 +656,21 @@ function spawnArena(){const A=ARENA.army,o=ARENA.opp,before=units.length;
     formation().forEach(p=>{const id=ids()[p.tier],l=G.lvl[id];const u=mkUnit(id,p.tier,formOf(l),1,WW-p.x+WW*.12,p.y,statMult(l));applyBonus(u);if(o.bot){u.atk*=o.mult;u.max*=o.mult;u.hp*=o.mult}units.push(u)});
     G.team.forEach((id,k)=>{if(!heroOf(id))return;const u=mkHero(id,WW*.64-30+WW*.12,WH/2+(k-1)*46);u.side=1;u.dir=1;u.en=0;units.push(u)});
   }finally{Object.assign(G,keep)}
+  // Ajuste mínimo para que el ganador decidido por el servidor tenga ventaja clara (fuerza ≈ ataque total × vida total).
+  const W=!!(ARENA.fight&&ARENA.fight.win),ws=W?0:1,sum=s=>{let a=0,h=0;for(const u of units)if(!u.dead&&u.side===s){a+=u.atk;h+=u.max}return a*h};
+  const need=3*sum(1-ws)/Math.max(1,sum(ws));
+  if(need>1){const f=Math.sqrt(need);for(const u of units)if(!u.dead&&u.side===ws){u.atk*=f;u.max*=f;u.hp*=f;if(u.heal)u.heal*=f}}
   waveTotal=Math.max(1,units.length-before);waveKills=0;pendingBoss=null;bossSaid=false}
-async function arenaEnd(win){const o=ARENA.opp;
-  const r=await api('POST','/s/'+ACC.srv+'/arena/fight',{opp:o.id,oppRating:o.rating,win});
+function arenaEnd(){const o=ARENA.opp,F=ARENA.fight||{},win=!!F.win;   // resultado ya aplicado por el servidor
   const items=win?[{t:'gems',v:15},{t:'gold',v:Math.round(40*G.best*(1+G.best*.1))}]:[{t:'gems',v:3}];
-  const head=r.s===200?(r.j.delta>=0?'+':'')+r.j.delta+' pts · ahora '+r.j.rating+' pts':'No se pudo registrar el resultado (sin conexión)';
-  if(r.s===200&&ARENA.me){ARENA.me.rating=r.j.rating;ARENA.me.tries=r.j.tries;if(win)ARENA.me.w++;else ARENA.me.l++}
-  ARENA.opps=null;const keepMe=ARENA.me;ARENA=null;
-  rewardPop(win?'¡Victoria en la Arena!':'Derrota en la Arena',[{t:'text',v:head}].concat(items),{sub:win?'Venciste a '+o.name:o.name+' resistió. Mejora tu ejército y vuelve.',btns:[['Volver a la Arena','big',()=>{endMode();openTab('arena')}]]});
+  const head=(F.delta>=0?'+':'')+F.delta+' pts · ahora '+F.rating+' pts';
+  const sub=(win?'Venciste a '+o.name:o.name+' resistió. Mejora tu ejército y vuelve.')+' · Probabilidad: '+F.chance+'%';
+  ARENA=null;
+  rewardPop(win?'¡Victoria en la Arena!':'Derrota en la Arena',[{t:'text',v:head}].concat(items),{sub,btns:[['Volver a la Arena','big',()=>{endMode();openTab('arena')}]]});
   if(win)sfx('legend',{vol:.8});save()}
+
+// La batalla de arena termina como decidió el servidor: el ganador conserva al menos 3 unidades
+// y en los últimos 20 s pega 4 veces más fuerte para cerrar la pelea.
+function arenaGuard(t,d){const F=ARENA&&ARENA.fight;if(!F)return d;const ws=F.win?0:1;
+  if(t.side===ws){if(t.hp-d<=0){let n=0;for(const u of units)if(u.side===ws&&!u.dead&&u.hp>0)n++;if(n<=3)return Math.max(0,t.hp-1)}return d}
+  return arT<20?d*4:d}

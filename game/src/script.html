@@ -238,6 +238,7 @@ const inV=o=>o.x<WW+10+(o.boss?70*o.s:0);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function dirTo(u,dx,dy){if(dx>1)u.dir=3;else if(dx<-1)u.dir=1;else if(u.dir!==1&&u.dir!==3)u.dir=u.side===0?3:1}
 function damage(t,d,crit,src){
+  if(G&&G.mode==='arena'&&typeof arenaGuard==='function')d=arenaGuard(t,d);
   if(t.dead)return;if(t.trait&&traitDef(t))return;if(src&&src.trait)d=traitAtk(src,t,d);if(t.trait==='wall')d*=.82;
   if(t.side===0&&shieldT>0)d*=.5;
   if(t.dr)d*=1-t.dr;
@@ -283,7 +284,7 @@ function keepIf(arr,fn,pool){let j=0;for(let i=0;i<arr.length;i++){const o=arr[i
 const P_POOL=[];
 function pAdd(x,y,vx,vy,life,col,r,g,line){if(parts.length>=maxParts())return;const p=P_POOL.pop()||{};p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.life=life;p.col=col;p.r=r;p.g=g;p.line=line;p.t=0;parts.push(p)}
 /* ---- rejilla espacial: cada unidad solo revisa a las de su zona ---- */
-const CS=48,GR=[new Map(),new Map()],GPOOL=[];let GRID_OK=false;
+const CS=48,GR=[new Map(),new Map()],GPOOL=[];let GRID_OK=false;const ARC=[0,0];
 const gk=(cx,cy)=>(cx+4096)*8192+(cy+4096);
 function gridBuild(){for(const g of GR){for(const a of g.values()){a.length=0;GPOOL.push(a)}g.clear()}
   for(let i=0;i<units.length;i++){const u=units[i];u.gi=i;if(u.dead)continue;const g=GR[u.side],k=gk(Math.floor(u.x/CS),Math.floor(u.y/CS));let a=g.get(k);if(!a){a=GPOOL.pop()||[];g.set(k,a)}a.push(u)}
@@ -336,6 +337,7 @@ function step(dt){
     }}
   for(const b of bubbles)b.t+=dt;bubbles=bubbles.filter(b=>b.t<b.life);
   // unidades
+  ARC[0]=ARC[1]=0;for(const u of units)if(!u.dead)ARC[u.side]++;
   gridBuild();
   for(const u of units){
     if(u.dead){u.dt+=dt;u.ft+=dt;if(u.ft>.1&&u.f<5){u.f++;u.ft=0}continue}

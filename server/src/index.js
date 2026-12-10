@@ -1,6 +1,7 @@
 // Marcha de Legiones — API del juego (Cloudflare Worker + D1)
 import { HttpError, now, randomToken, sha256, cleanName, readJson } from './util.js';
 import { verifyGoogleIdToken, verifyPlayPurchase } from './google.js';
+import { armyPower, winChance } from './power.js';
 
 // Catálogo de compras: lo que entrega el servidor por cada producto de Google Play.
 // Los IDs deben coincidir con los productos creados en Play Console.
@@ -287,26 +288,36 @@ async function route(req, env, url) {
         `SELECT account_id, name, fac, power, arena, save FROM characters
          WHERE server_id=? AND account_id<>? AND save IS NOT NULL ORDER BY ABS(power-?) LIMIT 10`).bind(sid, acc.id, c.power).all()).results;
       shuffle(rows);
-      const opps = rows.map(r => ({ id: r.account_id, name: r.name, fac: r.fac, power: r.power, rating: r.arena, army: armyOf(r.save) })).filter(o => o.army).slice(0, 3);
+      let myP = 0; try { myP = armyPower(JSON.parse(c.save || 'null')); } catch {}
+      const opps = rows.map(r => { const army = armyOf(r.save); let p = 0; try { p = armyPower(JSON.parse(r.save)); } catch {} return { id: r.account_id, name: r.name, fac: r.fac, power: Math.round(p), rating: r.arena, army, chance: Math.round(winChance(myP, p) * 100) }; }).filter(o => o.army).slice(0, 3);
       const bots = [['Guardián de la Arena', .85], ['Campeón de la Arena', 1], ['Señor de la Arena', 1.15]];
       for (let k = 0; opps.length < 3; k++) {
         const [name, mult] = bots[k % 3];
-        opps.push({ id: 'bot' + k, bot: true, name, mult, power: Math.round(c.power * mult), rating: c.arena + Math.round((mult - 1) * 200) });
+        opps.push({ id: 'bot' + (k % 3), bot: true, name, mult, power: Math.round(myP * mult), rating: c.arena + Math.round((mult - 1) * 200), chance: Math.round(winChance(myP, myP * mult) * 100) });
       }
       return json({ me: { rating: c.arena, w: c.arena_w, l: c.arena_l, tries, max: ARENA_TRIES }, opps });
     }
-    if (sub === '/arena/fight' && m === 'POST') {
+    // El servidor decide el combate: poder calculado desde las partidas guardadas en la nube.
+    if (sub === '/arena/start' && m === 'POST') {
       const c = await getChar(env, acc.id, sid);
       const b = await readJson(req);
-      const tries = arenaTries(c);
-      if (tries <= 0) throw new HttpError(429, 'no_tries', 'Ya usaste tus combates de hoy');
-      const win = !!b.win;
-      let oppRating = c.arena, opp = null;
-      if (typeof b.opp === 'string' && !b.opp.startsWith('bot')) {
-        opp = await env.DB.prepare('SELECT account_id, arena FROM characters WHERE account_id=? AND server_id=?').bind(b.opp, sid).first();
-        if (!opp) throw new HttpError(404, 'no_opponent');
-        oppRating = opp.arena;
-      } else if (typeof b.oppRating === 'number') oppRating = Math.max(0, Math.min(c.arena + 400, b.oppRating));
+      if (arenaTries(c) <= 0) throw new HttpError(429, 'no_tries', 'Ya usaste tus combates de hoy');
+      let mine; try { mine = JSON.parse(c.save || 'null'); } catch { mine = null; }
+      if (!mine) throw new HttpError(409, 'no_save', 'Juega un poco antes de entrar a la Arena');
+      const pMe = armyPower(mine);
+      let pOpp, oppRating, opp = null, oppName;
+      const bm = /^bot([0-2])$/.exec(String(b.opp || ''));
+      if (bm) {
+        const mult = [.85, 1, 1.15][+bm[1]];
+        pOpp = pMe * mult; oppRating = c.arena + Math.round((mult - 1) * 200); oppName = 'bot';
+      } else {
+        opp = await env.DB.prepare('SELECT account_id, arena, save FROM characters WHERE account_id=? AND server_id=? AND account_id<>?').bind(String(b.opp || ''), sid, acc.id).first();
+        if (!opp || !opp.save) throw new HttpError(404, 'no_opponent', 'Ese rival ya no está disponible');
+        let os; try { os = JSON.parse(opp.save); } catch { os = null; }
+        pOpp = armyPower(os); oppRating = opp.arena; oppName = opp.account_id;
+      }
+      const chance = winChance(pMe, pOpp);
+      const win = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 < chance;
       const exp = 1 / (1 + Math.pow(10, (oppRating - c.arena) / 400));
       const delta = Math.round(32 * ((win ? 1 : 0) - exp));
       const day = new Date().toISOString().slice(0, 10);
@@ -315,8 +326,10 @@ async function route(req, env, url) {
         .bind(delta, win ? 1 : 0, win ? 0 : 1, day, used, acc.id, sid)];
       if (opp) stmts.push(env.DB.prepare('UPDATE characters SET arena=MAX(0,arena-?) WHERE account_id=? AND server_id=?').bind(Math.round(delta / 2), opp.account_id, sid));
       await env.DB.batch(stmts);
-      return json({ ok: true, win, delta, rating: Math.max(0, c.arena + delta), tries: ARENA_TRIES - used });
+      return json({ ok: true, win, chance: Math.round(chance * 100), myPower: Math.round(pMe), oppPower: Math.round(pOpp), delta, rating: Math.max(0, c.arena + delta), tries: ARENA_TRIES - used });
     }
+    // Versión anterior (el teléfono decidía el resultado): ya no se acepta.
+    if (sub === '/arena/fight' && m === 'POST') throw new HttpError(410, 'update_required', 'Actualiza el juego para usar la Arena');
 
     // Ranking del servidor
     if (sub === '/rank' && m === 'GET') {
