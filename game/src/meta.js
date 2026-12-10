@@ -1,0 +1,576 @@
+/* ================= META: enganche, progreso y tienda ================= */
+SV.cal='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" fill="#f3e3c3" stroke="#3a2410" stroke-width="2"/><rect x="3" y="5" width="18" height="5" fill="#d8423a" stroke="#3a2410" stroke-width="2"/><rect x="7" y="2" width="2" height="5" fill="#3a2410"/><rect x="15" y="2" width="2" height="5" fill="#3a2410"/><rect x="7" y="13" width="3" height="3" fill="#3a2410"/><rect x="14" y="13" width="3" height="3" fill="#d8423a"/></svg>';
+SV.tower='<svg viewBox="0 0 24 24"><path d="M6 22V8H4V3h3v2h2V3h2v2h2V3h2v2h2V3h3v5h-2v14z" fill="#9aa4b0" stroke="#2a2a33" stroke-width="1.5"/><rect x="10" y="15" width="4" height="7" fill="#3a2410"/><rect x="9" y="9" width="2" height="3" fill="#ffd24a"/><rect x="13" y="9" width="2" height="3" fill="#ffd24a"/></svg>';
+SV.shop='<svg viewBox="0 0 24 24"><path d="M3 9h18l-2 12H5z" fill="#ff9ac0" stroke="#5a0a1a" stroke-width="1.5"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#5a0a1a" stroke-width="2"/><path d="M12 12l1.5 3h3l-2.5 2 1 3-3-2-3 2 1-3-2.5-2h3z" fill="#ffd24a"/></svg>';
+SV.pass='<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4z" fill="#7a3fb8" stroke="#1a0a2a" stroke-width="1.5"/><path d="M12 6l1.6 3.3 3.4.4-2.5 2.4.6 3.4-3.1-1.7-3.1 1.7.6-3.4L7 9.7l3.4-.4z" fill="#ffd24a"/></svg>';
+SV.ad='<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" fill="#2a1d14" stroke="#ffd24a" stroke-width="2"/><path d="M10 9v6l5-3z" fill="#ffd24a"/></svg>';
+SV.hand='<svg viewBox="0 0 16 18" shape-rendering="crispEdges"><path d="M6 0h2v1h1v5h2v1h2v1h1v1h1v6h-1v2h-1v1H5v-1H4v-1H3v-1H2v-1H1v-2H0v-2h1V9h2v1h1V1h1V0z" fill="#1a0f08"/><path d="M6 1h2v7h1V7h2v1h1V8h1v1h1v5h-1v2h-1v1H5v-1H4v-1H3v-1H2v-2H1v-1h2v1h1v1h1V1h1z" fill="#fff3d6"/><path d="M6 1h1v7H6zM4 12h1v1H4zM13 9h1v5h-1zM5 16h7v1H5z" fill="#e8c08a"/></svg>';
+
+const R7=[[ 'Alcanza la oleada 5',()=>G.best>=5,[{t:'gems',v:100}]],
+ ['Invoca 20 veces',()=>(G.st.pulls||0)>=20,[{t:'gems',v:150},{t:'gold',v:3000}]],
+ ['Alcanza la oleada 12',()=>G.best>=12,[{t:'gems',v:200}]],
+ ['Fusiona tropas 3 veces',()=>(G.st.fuse||0)>=3,[{t:'gems',v:250},{t:'fichas',v:3}]],
+ ['Alcanza la oleada 20',()=>G.best>=20,[{t:'ten',v:1}]],
+ ['Derrota 15 jefes',()=>(G.st.bosses||0)>=15,[{t:'gems',v:300},{t:'gold',v:20000}]],
+ ['Alcanza la oleada 30',()=>G.best>=30,[{t:'hero',v:3},{t:'mfr',v:10}]]];
+const CAL=[[{t:'gems',v:100}],[{t:'goldx',v:300}],[{t:'gems',v:150}],[{t:'fichas',v:3}],[{t:'gems',v:200}],[{t:'ten',v:1}],[{t:'gems',v:300},{t:'goldx',v:1000}]];
+const FORMS={eq:['Equilibrada','Orden clásico · +5% ataque y vida',[8,7,0,1,3,2,5,4,6],b=>{b.atk+=.05;b.hp+=.05}],
+ mur:['Muralla','Tanques y espadas al frente · +12% vida',[8,7,1,0,3,4,2,5,6],b=>{b.hp+=.12}],
+ asa:['Asalto','Los rápidos atacan primero · +12% ataque',[3,0,1,8,7,4,2,5,6],b=>{b.atk+=.12}],
+ art:['Artillería','Arqueros y magos protegidos · +18% daño a distancia y magia',[8,7,1,0,3,6,2,5,4],b=>{['ranged','magic'].forEach(r=>{b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r].atk+=.18})}]};
+const SYN={humanos:[['tobias','nell','Guardia del bosque','+10% vida',b=>b.hp+=.1],['kiri','nell','Hermandad de arqueras','+15% daño a distancia',b=>{b.r.ranged=b.r.ranged||{atk:0,hp:0};b.r.ranged.atk+=.15}],['bram','lumi','Círculo arcano','+12% ataque y +20% curación',b=>{b.atk+=.12;b.heal+=.2}],['aria','aldric','Corona y espada','+15% ataque',b=>b.atk+=.15],['mara','kiri','Botín pirata','+20% oro por enemigo',b=>b.gold+=.2]],
+ monstruos:[['grub','chillido','Banda de ladrones','+20% oro por enemigo',b=>b.gold+=.2],['lupa','sssira','Cazadoras salvajes','+12% ataque',b=>b.atk+=.12],['gorrak','asterion','Furia bestial','+15% ataque',b=>b.atk+=.15],['morgana','huesos','Pacto de la noche','+12% vida y +20% curación',b=>{b.hp+=.12;b.heal+=.2}],['grub','gorrak','Panzas de hierro','+10% vida',b=>b.hp+=.1]]};
+const SKINS={fuego:['Fuego','#ff6a2a','300 gemas'],hielo:['Hielo','#7ad8ff','300 gemas'],esmeralda:['Esmeralda','#5aff8a','500 gemas'],oro:['Oro real','#ffd24a','Oferta de bienvenida'],sombra:['Sombra','#b06cff','Pase de batalla, nivel 30']};
+const SKP={fuego:300,hielo:300,esmeralda:500};
+const BPXP={kills:.3,wins:10,bosses:15,pulls:2,skills:1,ups:.5,fuse:3},BPL=30;
+const ADS=[['gold2','Oro x2 durante 30 min','coin'],['gems','+30 gemas','gem'],['pull','1 invocación de héroe gratis','cgem']];
+const dayNum=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5)};
+const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)};
+
+function fixMeta(s){s.st=s.st||{};s.bes=s.bes||{};s.besC=s.besC||0;if(s.tut==null)s.tut=9;s.form=s.form||'eq';s.ess=s.ess||0;s.reb=s.reb||0;s.freeTen=s.freeTen||0;s.chestW=s.chestW||0;
+  s.cal=s.cal||{d:0,last:-1};s.chap=s.chap||0;s.r7=s.r7||{start:dayNum(),c:[]};s.tw=s.tw||{f:1,best:0};s.wb=s.wb||{day:-1,tries:3,best:0};s.skins=s.skins||[];s.skin=s.skin||'';s.shop=s.shop||{};s.ads=s.ads||{day:-1,n:{}};s.adGold=s.adGold||0;s.lost=s.lost||{};s.mfr=s.mfr||0;s.off=s.off||{};s.hist=s.hist||[];
+  if(!s.bp||s.bp.m!==monthKey())s.bp={m:monthKey(),xp:0,prem:s.bp&&s.bp.prem&&s.bp.m===monthKey(),fc:[],pc:[]};delete s.mode;return s}
+const essB=()=>G?G.ess*.04:0;
+const adx2=()=>G&&G.adGold>Date.now();
+const effWave=()=>!G?1:G.mode==='tower'?4+G.tw.f*2:G.mode==='wb'?Math.max(10,G.best):G.wave;
+function metaBonus(b){const e=essB();b.atk+=e;b.hp+=e;b.gold+=e;const F=FORMS[G.form]||FORMS.eq;F[3](b);
+  (SYN[G.fac]||[]).forEach(s=>{if(G.team.includes(s[0])&&G.team.includes(s[1])&&G.heroes[s[0]]&&G.heroes[s[1]])s[4](b)})}
+const formOrder=()=>(FORMS[G.form]||FORMS.eq)[2];
+function bpXP(k,v){if(!G||G.pro||!G.bp||!BPXP[k])return;G.bp.xp=Math.min(BPL*100,G.bp.xp+BPXP[k]*v)}
+const skinCol=()=>G&&G.skin&&SKINS[G.skin]?SKINS[G.skin][1]:null;
+
+/* ---------- recompensas ---------- */
+function grant(items){items.forEach(it=>{
+  if(it.t==='gems')G.gems+=it.v;else if(it.t==='gold')G.gold+=it.v;else if(it.t==='goldx'){it.t='gold';it.v=it.v*Math.max(1,G.best);G.gold+=it.v}
+  else if(it.t==='fichas')ids().forEach(id=>G.fichas[id]+=it.v);else if(it.t==='ten')G.freeTen+=it.v;
+  else if(it.t==='skin'){if(!G.skins.includes(it.v))G.skins.push(it.v)}
+  else if(it.t==='mfr')mythGain(it.v);
+  else if(it.t==='hero'){const pool=HEROES[G.fac].filter(h=>h[3]===it.v),nw=pool.filter(h=>!G.heroes[h[0]]),h=rnd(nw.length?nw:pool),st=G.heroes[h[0]];
+    if(!st){G.heroes[h[0]]={stars:1,lvl:0};if(G.team.length<3)G.team.push(h[0])}else if(st.stars<5)st.stars++;else G.gems+=50;it.key='h_'+h[0];it.name=h[1];buildHUD()}})}
+function itemLabel(it){return it.t==='gems'?['+'+fmt(it.v)+' gemas',SV.gem]:it.t==='gold'||it.t==='goldx'?['+'+fmt(it.t==='goldx'?it.v*Math.max(1,G.best):it.v)+' de oro',SV.coin]:it.t==='fichas'?['+'+it.v+' fichas a cada tropa','<svg class="ico" viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14" fill="#7ad8ff" stroke="#123" stroke-width="2"/></svg>']
+  :it.t==='mfr'?['+'+it.v+' fragmentos míticos',SV.mfr]:it.t==='ten'?[it.v+' invocación x10 gratis',SV.cgem]:it.t==='skin'?['Aspecto: '+SKINS[it.v][0],'<i class="sw" style="background:'+SKINS[it.v][1]+'"></i>']:it.t==='hero'?[it.name?'Héroe: '+it.name:'Héroe '+RAR[it.v],null]:it.t==='text'?[it.v,null]:['',null]}
+const POPQ=[];let popCb={};
+function popOpen(title,body,btns,cls){if(!$('gacha').hidden||!$('story').hidden||!$('evo').hidden||!$('adv').hidden){setTimeout(()=>popOpen(title,body,btns,cls),400);return}const o=$('pop');if(!o.hidden&&!(cls||'').includes('force')){POPQ.push([title,body,btns,cls]);return}
+  o.hidden=false;o.className='over pop '+(cls||'');$('popT').textContent=title;const B=$('popB');B.textContent='';B.append(body);const F=$('popF');F.textContent='';popCb={};
+  (btns||[['¡Genial!','big',null]]).forEach(([l,c,fn],i)=>{const b=txt('button',c||'big',l);b.dataset.pop=i;popCb[i]=fn;F.append(b)})}
+function popClose(){$('pop').hidden=true;if(POPQ.length){const a=POPQ.shift();setTimeout(()=>a[0]==='__rw'?rewardPop(a[1],a[2],Object.assign({},a[3],{queue:false})):popOpen(...a),120)}}
+function chestSvg(open){return '<svg viewBox="0 0 32 28" shape-rendering="crispEdges" class="chestsvg">'+(open?'<rect x="3" y="2" width="26" height="6" fill="#8a4a1a"/><rect x="3" y="2" width="26" height="2" fill="#c97a2a"/><rect x="6" y="9" width="20" height="4" fill="#fff6b0"/>':'<rect x="3" y="6" width="26" height="8" fill="#a85a1a"/><rect x="3" y="6" width="26" height="2" fill="#d88a3a"/>')+
+  '<rect x="3" y="13" width="26" height="13" fill="#8a4a1a"/><rect x="3" y="13" width="26" height="2" fill="#c97a2a"/><rect x="2" y="12" width="28" height="2" fill="#ffd24a"/><rect x="14" y="12" width="4" height="6" fill="#ffd24a"/><rect x="15" y="15" width="2" height="2" fill="#3a2410"/><rect x="2" y="24" width="28" height="2" fill="#4a2410"/></svg>'}
+function rewardPop(title,items,opts={}){if(opts.queue&&!$('pop').hidden){POPQ.push(['__rw',title,items,opts]);return}if(!opts.nogrant)grant(items);
+  const b=el('div','rwd');const ch=el('div','chest',chestSvg(false));if(!opts.nochest)b.append(ch);if(opts.sub)b.append(txt('p','rsub',opts.sub));
+  const L=el('div','ritems');items.forEach((it,i)=>{const [l,ic]=itemLabel(it),r=el('div','ri');r.style.animationDelay=(opts.nochest?.1:.75)+i*.18+'s';
+    if(it.key){r.append(cvIcon(it.key,40))}else if(ic)r.append(el('span','',ic));r.append(txt('span','',l));L.append(r)});b.append(L);
+  popOpen(title,b,opts.btns||[['¡Recoger!','big',null]],'force');
+  if(!opts.nochest){sfx('rise',{vol:.8});setTimeout(()=>{ch.innerHTML=chestSvg(true);ch.classList.add('open');sfx('reveal',{vol:.9})},650)}
+  items.forEach((it,i)=>setTimeout(()=>{sfx(it.t==='gems'?'gem':it.t==='hero'?'legend':it.t==='gold'?'coins':'up',{vol:.8});if(it.t==='hero')jingle('legend')},(opts.nochest?150:800)+i*180));
+  save();refreshUI()}
+
+/* ---------- prólogo ---------- */
+function story(lines,btn,fn,skip,o){o=o||{};const s=$('story');s.hidden=false;s.classList.toggle('scene',!!o.scene);const hh=$('storyH');hh.hidden=!o.title;if(o.title)hh.innerHTML='<small>'+o.title[0]+'</small>'+o.title[1];
+  const t=$('storyT');t.textContent='';const b=$('storyB');b.textContent=btn;b.hidden=true;$('storyS').hidden=!skip;$('storyS').textContent=o.skipL||'Saltar prólogo';
+  let k=0;const full=lines.join('\n\n');clearInterval(s._i);cancelAnimationFrame(s._raf);if(o.scene)sceneRun(o.scene);
+  s._i=setInterval(()=>{k+=2;t.textContent=full.slice(0,k);if(k>=full.length){clearInterval(s._i);b.hidden=false}},30);
+  const close=()=>{s.hidden=true;cancelAnimationFrame(s._raf)};
+  s.onclick=e=>{if(e.target.id==='storyS'){clearInterval(s._i);close();skip&&skip();return}if(k<full.length){k=full.length;t.textContent=full;clearInterval(s._i);b.hidden=false;return}if(e.target.id==='storyB'){close();fn&&fn()}}}
+function sceneRun(sc){const s=$('story'),c=$('storyCv'),t0=performance.now();
+  const keys=ids().slice(0,6).map(id=>id+'_'+Math.max(2,formOf(G.lvl[id]))).concat(G.team.filter(h=>G.heroes[h]).map(h=>'h_'+h));
+  function fr(now){const r=c.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(r.width*dp)){c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp)}
+    const x=c.getContext('2d'),W=c.width,H=c.height,t=(now-t0)/1000;x.imageSmoothingEnabled=false;x.setTransform(1,0,0,1,0,0);
+    const bgc=getBg(sc.z),sc2=Math.max(W/TW*2.2,H/700);const off=(t*14*sc2)%(TW*sc2);for(let px=-off;px<W;px+=TW*sc2)x.drawImage(bgc,0,BH/2-350,TW,700,px,0,TW*sc2,700*sc2);
+    const tint=['rgba(20,10,40,.35)','rgba(60,30,0,.35)','rgba(10,0,30,.55)','rgba(20,40,80,.4)','rgba(60,0,0,.45)'][sc.z];x.fillStyle=tint;x.fillRect(0,0,W,H);
+    const u=Math.min(W,H)/260;
+    if(sc.v){const vx=W*.72,vy=H*.42,vs=u*3.2,im=tintSheet('h_bram','#0b0410'),fl=Math.floor(t*6)%7;
+      x.globalAlpha=.35+.15*Math.sin(t*3);x.fillStyle='#6a1aa8';x.beginPath();x.ellipse(vx,vy,40*vs/3,14*vs/3,0,0,7);x.fill();x.globalAlpha=1;
+      x.drawImage(im,(fl%7)*FW,2*FH,FW,FH,vx-AX*vs,vy-AY*vs,FW*vs,FH*vs);x.fillStyle='#ff2a2a';const ey=vy-AY*vs+28*vs,ex=vx-4*vs;x.fillRect(ex,ey,2*vs,1*vs);x.fillRect(ex+6*vs,ey,2*vs,1*vs);
+      for(let i=0;i<14;i++){const a=(t*.5+i*.37)%1;x.globalAlpha=1-a;x.fillStyle=i%2?'#a05aff':'#2a0a3a';x.fillRect(vx+(Math.sin(i*7)*30)*u,vy-a*120*u,3*u,3*u)}x.globalAlpha=1}
+    if(sc.a){keys.forEach((k,i)=>{const im=imgs[k];if(!im)return;const sz=u*(k.startsWith('h_')?1.6:1.3),px=W*(sc.v?.08:.15)+((i*37)%5)*22*u+Math.floor(i/5)*30*u+(sc.v?0:t*8*u%40),py=H*.36+((i*53)%4)*16*u,f=1+Math.floor(t*8+i)%8;
+      x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(px,py,9*sz,3.5*sz,0,0,7);x.fill();x.drawImage(im,f*FW,3*FH,FW,FH,px-AX*sz,py-AY*sz,FW*sz,FH*sz)})}
+    if(sc.fx==='ash'||sc.fx==='ember'||sc.fx==='snow'){for(let i=0;i<50;i++){const sx=(i*97.3)%1,sy=(i*57.7)%1;x.fillStyle=sc.fx==='snow'?'#fff':sc.fx==='ember'?(i%3?'#ff8a2a':'#ffd24a'):'#8a8a8a';const yy=sc.fx==='ember'?H-((sy*H+t*40*u)%H):((sy*H+t*30*u)%H);x.fillRect((sx*W+Math.sin(t+i)*20*u)%W,yy,2*u,2*u)}}
+    const lb=H*.09;x.fillStyle='#000';x.fillRect(0,0,W,lb);x.fillRect(0,H-lb,W,lb);
+    const rg=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);rg.addColorStop(0,'rgba(0,0,0,0)');rg.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=rg;x.fillRect(0,0,W,H);
+    s._raf=requestAnimationFrame(fr)}
+  s._raf=requestAnimationFrame(fr)}
+function startPrologue(fac){
+  const s=fresh(fac);FAC[fac].ids.forEach(id=>{s.own[id]=17;s.lvl[id]=10});Object.assign(s.up,{cuartel:10,atk:25,hp:25});s.wave=10;s.best=10;s.gold=0;s.gems=0;
+  const top=HEROES[fac].slice().sort((a,b)=>b[3]-a[3]).slice(0,3);top.forEach(h=>s.heroes[h[0]]={stars:5,lvl:12});s.team=top.map(h=>h[0]);s.pro=true;s.auto=false;s.tut=0;s.name='Gran Comandante';
+  const hum=fac==='humanos';
+  story(hum?['Reino de Albarra, año 1042.','Durante siete años, el Dragón Rojo quemó las aldeas del sur.','Hoy la Gran Legión marcha para terminar esa guerra. Tú la comandas.']:['Tierras Sombrías, luna de sangre.','El Dragón Rojo reclama nuestras cuevas y devora a los nuestros.','La Horda entera marcha contra él. Tú la comandas.'],'¡A la batalla!',()=>{begin(s);setTimeout(()=>toast('Cuando un héroe brille, tócalo para lanzar su habilidad.',3500),1500)},()=>proFinish(fac),{title:['PRÓLOGO','La última batalla']})}
+function proEnd(){const fac=G.fac;phase='pause';slowT=1.2;flash();camShake(10);sfx('roar2',{vol:1});
+  setTimeout(()=>story(['El dragón cae.','Pero en el silencio de la victoria, una figura sin rostro aparece sobre la colina.','Alza una corona negra. Tus soldados se desvanecen como humo, uno tras otro.','Despiertas entre cenizas con solo seis guerreros a tu lado.','Recupera tu ejército. Descubre quién te lo arrebató.'],'Reconstruir',()=>proFinish(fac),null,{scene:{z:0,v:1,fx:'ash'},title:['PRÓLOGO','La corona negra']}),1600)}
+function proFinish(fac){const ns=fresh(fac);ns.tut=1;ns.gems=300;begin(ns);setTimeout(()=>toast('Lanza un ataque especial con los botones de abajo a la derecha.',3500),900)}
+
+/* ---------- tutorial con mano ---------- */
+function tutTarget(){if(!G)return null;if(!$('gacha').hidden||!$('pop').hidden||!$('menu').hidden||!$('story').hidden||!$('shop').hidden)return null;
+  if(G.pro){const r=document.querySelector('#skillbar .hslot.ready');return r?[r,'¡Toca a tu héroe!']:null}
+  if(G.tut===1){if(phase!=='battle'||cds[0]>0)return null;if(tab){return null}return[document.querySelector('[data-s="0"]'),'Lanza un ataque especial']}
+  if(G.tut===2){if(tab!=='portal')return[document.querySelector('[data-nav="center"]'),'¡Regalo! 10 invocaciones gratis'];if(pk!=='h')return[document.querySelector('[data-pk="h"]'),'Portal de héroes'];return[document.querySelector('[data-pull="h"][data-n="10"]'),'Invoca x10 gratis']}
+  if(G.tut===3){if(tab!=='army')return[document.querySelector(tab?'[data-nav="army"]':'[data-nav="army"]'),'Mejora tus tropas'];return[document.querySelector('[data-up="0"]'),'Toca Mejorar']}
+  return null}
+function tutTick(){const h=$('hand');const T=tutTarget();if(!T||!T[0]){h.hidden=true;return}
+  const a=$('app').getBoundingClientRect(),r=T[0].getBoundingClientRect();if(!r.width){h.hidden=true;return}h.hidden=false;
+  const below=r.bottom-a.top<a.height-110;h.classList.toggle('down',!below);
+  const x=r.left-a.left+r.width/2,y=below?r.bottom-a.top-4:r.top-a.top+4;h.style.left=Math.round(x)+'px';h.style.top=Math.round(y)+'px';$('handT').textContent=T[1];
+  const tl=$('handT');tl.style.left=Math.max(8-x,Math.min(a.width-x-8-tl.offsetWidth,-tl.offsetWidth/2))+'px'}
+function tutEvent(k){if(!G||G.pro)return;
+  if(G.tut===1&&k==='skill'){G.tut=2;setTimeout(()=>toast('¡Bien! Ahora recluta héroes: tienes 10 invocaciones gratis.',3200),1200)}
+  else if(G.tut===2&&k==='pull'){G.tut=3;G.gold=Math.max(G.gold,upCost(0)*4)}
+  else if(G.tut===3&&k==='up'){G.tut=9;setTimeout(()=>toast('¡Listo, comandante! Gana oleadas, abre cofres y vuelve cada día por premios.',4000),400)}
+  save();tutTick()}
+
+/* ---------- combos ---------- */
+let comboN=0,comboLast=0,comboTop=0;
+function onKill(t){if(!G||t.side!==1)return;if(!G.pro){G.bes[t.key]=(G.bes[t.key]||0)+1}
+  const now=performance.now();if(now-comboLast>1800){comboN=0;comboTop=0}comboN++;comboLast=now;
+  const c=$('combo');if(comboN>=5&&$('pop').hidden&&$('shop').hidden&&$('menu').hidden&&$('gacha').hidden){c.hidden=false;c.querySelector('b').textContent='x'+comboN;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+  const M=[[25,'¡MASACRE!'],[50,'¡IMPARABLE!'],[100,'¡LEGENDARIO!'],[200,'¡DIVINO!']];for(const [n,l] of M)if(comboN===n&&comboTop<n){comboTop=n;c.querySelector('span').textContent=l;c.classList.add('cbig');setTimeout(()=>c.classList.remove('cbig'),1200);sfx('buff',{vol:.9});camShake(3)}}
+function comboTick(){const c=$('combo');if(!$('gacha').hidden||!$('pop').hidden||!$('shop').hidden){c.hidden=true}if(performance.now()-comboLast>1800&&!c.hidden){c.hidden=true;c.querySelector('span').textContent='BAJAS';comboN=0}}
+
+/* ---------- evolución cinemática ---------- */
+function evoAnim(id,i,f0,f1){const o=$('evo'),c=o.querySelector('canvas'),n=FAC[G.fac].names[i];o.hidden=false;o.querySelector('b').textContent=n[f1-1];o.querySelector('span').textContent=n[f0-1]+' evoluciona';
+  icon(c,id+'_'+f0,160);c.className='w';o.classList.remove('done');o.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  let k=0;clearInterval(o._i);o._i=setInterval(()=>{k++;c.classList.toggle('w',k%2===0);if(k===10){clearInterval(o._i);icon(c,id+'_'+f1,160);c.className='';flash();o.classList.add('done');sfx('reveal',{vol:1})}},90);
+  clearTimeout(o._t);o._t=setTimeout(()=>o.hidden=true,2900);o.onclick=()=>{o.hidden=true}}
+
+/* ---------- fusión ---------- */
+function canFuse(i){const id=ids()[i];return i<8&&G.own[id]>=3&&G.best>=TIERS[i+1].unlock}
+function fuse(i){if(!canFuse(i))return;const a=ids()[i],b=ids()[i+1];G.own[a]-=3;G.own[b]+=1;G.fichas[b]+=1;track('fuse');
+  let rm=3;units=units.filter(u=>{if(rm&&u.side===0&&u.id===a&&!u.hero&&!u.dead){rm--;return false}return true});
+  if(phase!=='march'){const l=G.lvl[b],u=mkUnit(b,i+1,formOf(l),0,WW*.2,WH/2,statMult(l));applyBonus(u);u.slot=[WW*.2,WH/2];units.push(u);fx('shock',u.x,u.y-10,{s:2})}
+  const ka=a+'_'+formOf(G.lvl[a]),kb=b+'_'+formOf(G.lvl[b]),N=FAC[G.fac].names;
+  const body=el('div','fusebox');const row=el('div','frow');[0,1,2].forEach(q=>{const c=cvIcon(ka,48);c.className='fz f'+q;row.append(c)});const res=cvIcon(kb,72);res.className='fres';row.append(res);body.append(row,txt('p','rsub','3 × '+N[i][formOf(G.lvl[a])-1]+' → 1 × '+N[i+1][formOf(G.lvl[b])-1]+' (+1 ficha)'));
+  popOpen('¡Fusión!',body,[['¡Genial!','big',null]],'force');sfx('magic',{vol:.9});setTimeout(()=>{sfx('evo',{vol:1});flash()},700);save();renderSheet()}
+
+/* ---------- inicio de sesión: calendario, sin conexión ---------- */
+function metaBegin(){if(G.pro)return;const d=dayNum();if(!G.bp||G.bp.m!==monthKey())fixMeta(G);
+  if(G.cal.last!==d&&G.tut>=2){setTimeout(()=>calendarPop(true),900)}}
+function calendarPop(auto){const d=dayNum(),can=G.cal.last!==d,next=can?(G.cal.d%7)+1:G.cal.d;const g=el('div','calg');
+  CAL.forEach((rw,i)=>{const day=i+1,c=el('div','cday'+(day<next||(!can&&day===next)?' got':'')+(day===next&&can?' today':'')+(day===7?' d7':''));c.append(txt('b','','Día '+day));const [l,ic]=itemLabel(rw[0]);c.append(el('span','ic',rw[0].t==='ten'?SV.cgem:ic||''),txt('small','',l.replace(' de oro','').replace(' invocación x10 gratis',' x10')));g.append(c)});
+  const body=el('div','');body.append(txt('p','rsub',can?'¡Vuelve cada día! El día 7 trae el gran premio.':'Ya reclamaste hoy. Vuelve mañana por el día '+((G.cal.d%7)+1)+'.'),g);
+  popOpen('Calendario de 7 días',body,can?[['Reclamar día '+next,'big',()=>{G.cal.d=next;G.cal.last=d;const it=CAL[next-1].map(x=>Object.assign({},x));setTimeout(()=>rewardPop('Día '+next+' reclamado',it),150)}]]:[['Cerrar','ghost',null]])}
+function offlinePop(away,g){const kills=Math.floor(away/60*(4+G.best*.8)),h=Math.floor(away/3600),m=Math.floor(away%3600/60);
+  const items=[{t:'gold',v:Math.round(g)},{t:'text',v:'Tu ejército venció a '+fmt(kills)+' enemigos'}];
+  rewardPop('Mientras no estabas',items,{nogrant:true,sub:'Ausente '+(h?h+' h ':'')+m+' min',btns:[['Recoger','gbtn',()=>{G.gold+=g;refreshUI();save()}],['x2 con anuncio','big',()=>watchAd(()=>{G.gold+=2*g;rewardPop('¡Doble botín!',[{t:'gold',v:Math.round(2*g)}],{nogrant:true,nochest:true});save()},true)]]})}
+
+/* ---------- metas visibles ---------- */
+function onWin(w){if(G.pro||G.mode)return;const ch=checkChapter(w);if(ch)phase='pause';if(w%5===0&&w>G.chestW){G.chestW=w;const it=[{t:'gems',v:20+w*2},{t:'gold',v:Math.round(60*w*(1+w*.15))}];if(w%10===0)it.push({t:'fichas',v:1});setTimeout(()=>rewardPop('¡Cofre de la oleada '+w+'!',it,{queue:true}),1500)}
+  afterBattle(false)}
+
+/* ---------- desafíos: torre y jefe mundial ---------- */
+let wbT=0,wbDmg=0;
+function startMode(m){$('pop').hidden=true;POPQ.length=0;openTab(null);G.mode=m;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;wbDmg=0;wbT=40;curZone=-1;startMarch();banner(m==='tower'?'Torre infinita · Piso '+G.tw.f:'Jefe mundial','¡A por todas!')}
+function endMode(){G.mode=null;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;$('pop').hidden=true;startMarch();refreshUI()}
+function spawnWB(){const m=.7*Math.pow(1.11,Math.max(10,G.best)-1);const B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*1.2,3.6);B.key='w_dragon';B.s=3;B.ds=1.5;B.wb=true;B.max=B.hp=1e13;B.atk*=.35;pendingBoss=B;waveTotal=1;waveKills=0;bossSaid=false}
+function modeCheck(live,dt){
+  if(G.pro){if(!pendingBoss&&(!live(1)||!live(0)))proEnd();return}
+  if(G.mode==='wb'){wbT-=dt;if(wbT<=0||!live(0)){phase='pause';const gm=Math.min(400,Math.round(15+Math.pow(wbDmg,.3)/2)),gd=Math.round(Math.min(wbDmg*.02,5e7));G.wb.best=Math.max(G.wb.best,Math.round(wbDmg));
+    rewardPop('Jefe mundial',[{t:'text',v:'Daño total: '+fmt(wbDmg)},{t:'gems',v:gm},{t:'gold',v:gd},{t:'mfr',v:Math.min(10,2+Math.floor(gm/40))}],{sub:'Récord: '+fmt(G.wb.best),btns:[['Volver a la campaña','big',endMode]]})}return}
+  if(G.mode==='tower'){if(!live(1)&&!pendingBoss){phase='pause';const f=G.tw.f;G.tw.best=Math.max(G.tw.best,f);G.tw.f++;track('wins');
+      rewardPop('¡Piso '+f+' superado!',[{t:'gems',v:10+f*3},{t:'gold',v:Math.round(150*f*(1+f*.3))}].concat(f%5===0?[{t:'mfr',v:5}]:[]),{btns:[['Salir','gbtn',endMode],['Piso '+(f+1),'big',()=>startMode('tower')]]})}
+    else if(!live(0)){phase='pause';popOpen('La torre te venció',txt('p','rsub','Caíste en el piso '+G.tw.f+'. Mejora tu ejército y vuelve a intentarlo.'),[['Volver a la campaña','big',endMode]],'force')}}}
+function challengesPop(){const d=dayNum();if(G.wb.day!==d){G.wb.day=d;G.wb.tries=3}
+  const b=el('div','chal');
+  const t=el('div','mc');t.append(el('div','mi',SV.tower));const tm=el('div','');tm.append(txt('div','n','Torre infinita'),txt('div','s','Piso actual '+G.tw.f+' · Récord '+G.tw.best),el('div','rw',SV.gem+' gemas y oro por cada piso'));const tb=txt('button','ubtn cl','Entrar');tb.dataset.mode='tower';t.append(tm,tb);
+  const w=el('div','mc chest');w.append(el('div','mi',SV.crown));const wm=el('div','');wm.append(txt('div','n','Jefe mundial: Dragón ancestral'),txt('div','s','40 s para hacer todo el daño posible · récord '+fmt(G.wb.best)),el('div','rw','Intentos hoy: '+G.wb.tries+'/3'));const wbb=txt('button','ubtn evo cl','Atacar');wbb.dataset.mode='wb';wbb.disabled=G.wb.tries<=0;w.append(wm,wbb);
+  b.append(t,w);if(G.best<8){b.append(txt('p','rsub','Se desbloquean en la oleada 8.'));tb.disabled=wbb.disabled=true}
+  popOpen('Desafíos',b,[['Cerrar','ghost',null]])}
+
+/* ---------- Ruta de 7 días ---------- */
+function r7Pop(){const day=dayNum()-G.r7.start+1,b=el('div','');b.append(txt('p','rsub','Una meta nueva cada día. El día 7: ¡héroe legendario!'));
+  R7.forEach((r,i)=>{const lock=i+1>day,ok=r[1](),got=G.r7.c.includes(i),c=el('div','mc'+(got?' done':'')+(i===6?' chest':''));c.append(el('div','mi',lock?'🔒':txt('b','fd','D'+(i+1)).outerHTML));
+    const m=el('div','');m.append(txt('div','n',r[0]));const [l]=itemLabel(r[2][0]);m.append(txt('div','rw',r[2].map(x=>itemLabel(x)[0]).join(' · ')));const bt=txt('button','ubtn cl',got?'Hecho':lock?'Día '+(i+1):ok?'Reclamar':'En curso');bt.disabled=got||lock||!ok;bt.dataset.r7=i;c.append(m,bt);b.append(c)});
+  popOpen('Ruta del Comandante',b,[['Cerrar','ghost',null]])}
+
+/* ---------- renacer ---------- */
+const essGain=()=>G.best<40?0:Math.floor(Math.pow(G.best-30,1.25)/4);
+function renderRebirth(Bd){const c=el('div','uc reb');c.append(el('div','hx',SV.star),txt('div','n','Renacer'),txt('div','v',G.ess+' esencias · +'+Math.round(essB()*100)+'% ataque, vida y oro'),
+  txt('div','d','Reinicia oleada, oro, tropas y mejoras. Conservas héroes, gemas, aspectos y esencias. Cada esencia da +4% permanente.'),txt('div','v','Ganarías: +'+essGain()+' esencias'+(G.best<40?' (desde la oleada 40)':'')));
+  const b=txt('button','ubtn evo','Renacer');b.id='rebBtn';b.disabled=essGain()<1;c.append(b);Bd.append(c)}
+function rebirth(){const n=essGain();if(n<1)return;const keep=G,s=fresh(keep.fac);['heroes','team','gems','ess','reb','skins','skin','shop','bp','cal','r7','tw','wb','st','bes','besC','name','ads','freeTen','spd','auto','ms','free','sl','pity','daily'].forEach(k=>s[k]=keep[k]);s.ess+=n;s.reb++;s.tut=9;
+  G=s;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;openTab(null);flash();camShake(8);startMarch();buildHUD();save();
+  rewardPop('¡Renaciste!',[{t:'text',v:'+'+n+' esencias'},{t:'text',v:'Bonus total: +'+Math.round(essB()*100)+'% ataque, vida y oro'}],{nogrant:true})}
+
+/* ---------- colección ---------- */
+function renderCollection(B){const ef=FAC[enemyFac()],sec=[];
+  sec.push(['Tus tropas',[].concat(...ids().map(id=>[1,2,3].map(k=>[id+'_'+k,G.own[id]>0&&formOf(G.lvl[id])>=k||(G.st.max&&0)])))]);
+  sec.push(['Héroes',HEROES[G.fac].filter(h=>h[3]<4||G.heroes[h[0]]).map(h=>['h_'+h[0],!!G.heroes[h[0]]])]);
+  sec.push(['Enemigos derrotados',[].concat(...ef.ids.map(id=>[1,2,3].map(k=>[id+'_'+k,!!G.bes[id+'_'+k]]))).concat(Object.values(WILD).map(w=>[w.key,!!G.bes[w.key]]))]);
+  const all=[].concat(...sec.map(s=>s[1])),have=all.filter(x=>x[1]).length,unc=have-G.besC;
+  const top=el('div','bl');top.append(txt('span','','Colección '+have+'/'+all.length),txt('span','',unc>0?'+'+unc*5+' gemas por reclamar':'Todo reclamado'));B.append(top);
+  if(unc>0){const cb=txt('button','ybtn','Reclamar '+unc*5+' gemas');cb.id='besClaim';cb.dataset.n=unc;cb.style.width='100%';cb.style.marginBottom='8px';B.append(cb)}
+  sec.forEach(([n,L])=>{B.append(txt('h3','fd',n+' ('+L.filter(x=>x[1]).length+'/'+L.length+')'));const g=el('div','colg');L.forEach(([k,ok])=>{const c=el('div','colc'+(ok?'':' no'));c.append(cvIcon(k,44,!ok));g.append(c)});B.append(g)})}
+
+/* ---------- tienda (modo prueba) ---------- */
+let shopTab='ofertas';
+function openShop(t){shopTab=t||shopTab;const o=$('shop');o.hidden=false;document.querySelectorAll('#shTabs .pill').forEach(b=>b.classList.toggle('on',b.dataset.sh===shopTab));const B=$('shBody');B.textContent='';
+  B.append(el('div','testnote','<b>Modo prueba:</b> no se cobra nada. En la app de Google Play estos botones abrirán el pago real.'));
+  if(shopTab==='ofertas'){
+    const w=el('div','offer');const done=G.shop.welcome;w.append(txt('div','otag','OFERTA ÚNICA'),txt('h3','fd','Pack de bienvenida'));const wl=el('div','ritems');[{t:'gems',v:1000},{t:'ten',v:1},{t:'skin',v:'oro'}].forEach(it=>{const [l,ic]=itemLabel(it),r=el('div','ri');r.style.animation='none';if(ic)r.append(el('span','',ic));r.append(txt('span','',l));wl.append(r)});w.append(wl);
+    const wb=txt('button','big',done?'Comprado':'0,99 US$');wb.dataset.buy='welcome';wb.disabled=!!done;w.append(txt('div','oval','Valor x10'),wb);B.append(w);
+    const g=el('div','grid2');[[100,'0,99'],[550,'4,99'],[1200,'9,99'],[2600,'19,99']].forEach(([n,p],i)=>{const c=el('div','uc');c.append(el('div','hx',SV.cgem),txt('div','v',fmt(n)+' gemas'),txt('div','d',i?'+'+[0,10,20,30][i]+'% extra':'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='g'+n;b.dataset.price=p;c.append(b);g.append(c)});B.append(g);
+    B.append(txt('h3','fd mfrh','Fragmentos míticos'));
+    const wk=weekNum(),wDone=G.shop.mweek===wk,ww=el('div','offer mweek');ww.append(txt('div','otag','1 POR SEMANA'),txt('h3','fd','Pack mítico semanal'));const wl2=el('div','ritems');[{t:'mfr',v:30},{t:'gems',v:300}].forEach(it=>{const [l,ic]=itemLabel(it),r=el('div','ri');r.style.animation='none';r.append(el('span','',ic),txt('span','',l));wl2.append(r)});
+    const wb2=txt('button','big',wDone?'Vuelve la próxima semana':'4,99 US$');wb2.dataset.buy='mweek';wb2.dataset.price='4,99';wb2.disabled=wDone;ww.append(wl2,wb2);B.append(ww);
+    const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[110,'14,99','+20% extra'],[250,'29,99','+25% extra']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
+    B.append(txt('p','rsub','Los fragmentos también se ganan jugando: historia, jefe mundial, torre, pase y misiones.'));
+  }else if(shopTab==='pase'){
+    const lvl=Math.floor(G.bp.xp/100),p=G.bp.xp%100;const hd=el('div','bphd');hd.append(txt('b','fd','Pase de batalla · Nivel '+lvl+'/'+BPL));const br=el('div','bar'),bi=el('i');bi.style.width=(lvl>=BPL?100:p)+'%';br.append(bi);hd.append(br,txt('div','s','Ganas experiencia venciendo enemigos, oleadas, jefes e invocando. Se renueva cada mes.'));
+    if(!G.bp.prem){const pb=txt('button','big','Pase premium · 4,99 US$');pb.dataset.buy='pass';hd.append(pb)}else hd.append(txt('div','chip r3','Premium activo'));B.append(hd);
+    for(let l=1;l<=BPL;l++){const r=el('div','bprow'+(l<=lvl?' on':''));r.append(txt('b','bpl',l));[['f',bpFree(l)],['p',bpPrem(l)]].forEach(([k,it])=>{const got=(k==='f'?G.bp.fc:G.bp.pc).includes(l),[lab,ic]=itemLabel(it[0]);const c=el('button','bpc '+k+(got?' got':''));c.dataset.bp=k+l;c.disabled=got||l>lvl||(k==='p'&&!G.bp.prem);c.innerHTML=(ic||'')+'<span>'+lab.replace(' de oro','').replace('invocación x10 gratis','x10 gratis')+'</span>'+(k==='p'&&!G.bp.prem?'<i>🔒</i>':got?'<i>✓</i>':'');r.append(c)});B.append(r)}
+  }else if(shopTab==='anuncios'){
+    if(G.ads.day!==dayNum()){G.ads.day=dayNum();G.ads.n={}}
+    ADS.forEach(([k,n,ic])=>{const c=el('div','mc');c.append(el('div','mi',SV.ad));const m=el('div','');m.append(txt('div','n',n),txt('div','s','Vistos hoy: '+(G.ads.n[k]||0)+'/5'+(k==='gold2'&&adx2()?' · activo '+Math.ceil((G.adGold-Date.now())/60000)+' min':'')));const b=txt('button','ubtn cl','Ver anuncio');b.dataset.ad=k;b.disabled=(G.ads.n[k]||0)>=5;c.append(m,b);B.append(c)});
+  }else{
+    const g=el('div','grid2');[['','Sin aspecto','#6b5a4c']].concat(Object.entries(SKINS).map(([k,v])=>[k,v[0],v[1]])).forEach(([k,n,col])=>{const own=!k||G.skins.includes(k),c=el('div','uc');const sw=el('div','skinprev');sw.style.setProperty('--c',col);sw.append(cvIcon(ids()[0]+'_'+formOf(G.lvl[ids()[0]]),56));c.append(sw,txt('div','n',n),txt('div','d',own?(G.skin===k?'Equipado':'Tuyo'):SKINS[k][2]));
+      const b=txt('button','ubtn',G.skin===k?'Equipado':own?'Equipar':SKP[k]?'Comprar':'Bloqueado');b.dataset.skin=k;b.disabled=G.skin===k||(!own&&!SKP[k]);if(!own&&SKP[k]){b.innerHTML='';b.append(el('span','cost',SV.gem));b.lastChild.append(SKP[k])}c.append(b);g.append(c)});B.append(g)}}
+const bpFree=l=>[l===15||l===30?{t:'mfr',v:10}:l%5===0?{t:'gems',v:50}:{t:'goldx',v:40*l}];
+const bpPrem=l=>[l===30?{t:'skin',v:'sombra'}:l%10===0?{t:'ten',v:1}:(l===5||l===15||l===25)?{t:'mfr',v:10}:{t:'gems',v:30}];
+function buyTest(label,price,fn){popOpen('Compra de prueba',txt('p','rsub',label+' · '+price+' US$. Esto es una simulación: no se cobra nada. En Google Play aquí se abrirá el pago.'),[['Cancelar','ghost',null],['Simular compra','big',fn]],'force')}
+function watchAd(fn,force){const a=$('adv');a.hidden=false;let n=3;const t=$('advT');t.textContent=n;clearInterval(a._i);a._i=setInterval(()=>{n--;t.textContent=n;if(n<=0){clearInterval(a._i);a.hidden=true;fn()}},1000)}
+
+/* ---------- UI por tick ---------- */
+function metaUI(){if(!G)return;comboTick();
+  const gl=$('goal');if(G.pro||G.mode){gl.hidden=true}else{gl.hidden=false;const nx=Math.ceil(G.wave/5)*5,left=nx-G.wave+1,done=5-left;gl.querySelector('span').textContent='Cofre en '+left+' oleada'+(left>1?'s':'');gl.querySelectorAll('i').forEach((s,i)=>s.classList.toggle('on',i<done))}
+  if(G.mode==='wb'){$('stTitle').textContent='Jefe mundial · '+Math.max(0,Math.ceil(wbT))+' s';$('stKc').textContent='Daño: '+fmt(wbDmg)}
+  else if(G.mode==='tower')$('stTitle').textContent='Torre infinita · Piso '+G.tw.f;
+  else if(G.pro)$('stTitle').textContent='Prólogo · La última batalla';
+  $('sideB').hidden=!!G.pro;if(G.pro)$('guide').hidden=true;
+  const d=(k,v)=>{const e=$('sd-'+k);if(e)e.hidden=!v};const lvl=Math.floor(G.bp.xp/100);
+  d('cal',G.cal.last!==dayNum()&&G.tut>=2);d('r7',R7.some((r,i)=>!G.r7.c.includes(i)&&i+1<=dayNum()-G.r7.start+1&&r[1]()));d('shop',!G.shop.welcome||Array.from({length:lvl},(_,i)=>i+1).some(l=>!G.bp.fc.includes(l)));d('chal',G.best>=8&&(G.wb.day!==dayNum()||G.wb.tries>0));
+  tutTick()}
+function metaSheet(H,Bd){
+  if(tab==='army'){const ln=lostN();if(ln){const rb=el('div','lostbar');const bt=txt('button','ubtn evo','');bt.id='refillBtn';rb.append(txt('span','','⚔ '+ln+' bajas'),bt);Bd.prepend(rb);sheetUpd.push(()=>{const ok=phase!=='battle';bt.disabled=!ok||!lostN();bt.textContent=ok?'Reponer ('+fmt(refillCost())+' oro)':'Tras el jefe';})}
+    const fr=el('div','formrow');fr.append(txt('span','s','Formación:'));const p=el('div','pills');Object.entries(FORMS).forEach(([k,f])=>{const b=txt('button','pill'+(G.form===k?' on':''),f[0]);b.dataset.form=k;p.append(b)});fr.append(p,txt('div','s fdesc',FORMS[G.form][1]));Bd.prepend(fr);
+    Bd.querySelectorAll('[data-up]').forEach(ub=>{const i=+ub.dataset.up,T=TRAITS[ids()[i]];if(T){const tl=el('div','trait','<b style="color:'+TCOL[T[0]]+'">◆ '+T[1]+':</b> '+T[2]);ub.closest('.tc').insertBefore(tl,ub.parentNode)}const tc=ub.closest('.tc'),id=ids()[i],tg=el('button','fieldtg'+(G.off[id]?' off':''));tg.dataset.field=id;tg.textContent=G.off[id]?'Reserva':'En campo';tg.title='Elegir si esta tropa va a la batalla';tc.append(tg);tc.classList.toggle('benched',!!G.off[id]);
+    if(i>=8)return;const fb=el('button','fbtn');fb.dataset.fuse=i;fb.title='Fusionar 3 en 1 tropa superior';fb.textContent='3→1';ub.parentNode.classList.add('two');ub.parentNode.append(fb);sheetUpd.push(()=>{fb.disabled=!canFuse(i)})})}
+  if(tab==='heroes'){Bd.append(txt('h3','fd','Sinergias'));Bd.lastChild.style.margin='10px 0 6px';(SYN[G.fac]||[]).forEach(s=>{const on=G.team.includes(s[0])&&G.team.includes(s[1]);const r=el('div','syn'+(on?' on':''));r.append(cvIcon('h_'+s[0],32,!G.heroes[s[0]]),cvIcon('h_'+s[1],32,!G.heroes[s[1]]));const m=el('div','');m.append(txt('b','',s[2]),txt('div','s',s[3]+(on?' · ACTIVA':' · equipa a ambos')));r.append(m);Bd.append(r)})}
+  if(tab==='eco'){const p=H.querySelector('.pills');if(p&&!p.querySelector('[data-rs="ren"]')){const b=txt('button','pill'+(reinoSub==='ren'?' on':''),'Renacer');b.dataset.rs='ren';p.append(b)}}}
+function metaClick(b){
+  if(G.pro&&(b.dataset.nav||b.id==='menuBtn'||b.id==='profBtn'||b.closest('#sideB'))){toast('Primero termina la batalla del prólogo.',1500);return true}
+  if(b.dataset.pop!==undefined){const fn=popCb[b.dataset.pop];popClose();if(fn)fn();refreshUI();return true}
+  if(b.dataset.field){const id=b.dataset.field;if(G.off[id])delete G.off[id];else{const on=ids().filter(x=>!G.off[x]&&G.own[x]>0).length;if(on<=1){toast('Debe quedar al menos una tropa en el campo',1800);return true}G.off[id]=1}if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}else toast(G.off[id]?'Pasará a la reserva en la próxima oleada':'Entrará al campo en la próxima oleada',1800);renderSheet();save();return true}
+  if(b.dataset.chap!==undefined){$('menu').hidden=true;const i=+b.dataset.chap;if(i<0)story(['El dragón cae.','Pero en el silencio de la victoria, una figura sin rostro aparece sobre la colina.','Alza una corona negra. Tus soldados se desvanecen como humo, uno tras otro.','Despiertas entre cenizas con solo seis guerreros a tu lado.'],'Cerrar',null,null,{scene:{z:0,v:1,fx:'ash'},title:['PRÓLOGO','La corona negra']});else playChapter(i,null);return true}
+  if(b.id==='gX'){skipSummon();$('gacha').hidden=true;cancelAnimationFrame(GX.raf);buildHUD();renderSheet();return true}
+  if(b.dataset.msel!==undefined){mythSel=+b.dataset.msel;mythPop();return true}
+  if(b.id==='mythBtn'){mythAct();return true}
+  if(b.id==='mythShop'){$('pop').hidden=true;openShop('ofertas');setTimeout(()=>{const h=document.querySelector('.mfrh');if(h)h.scrollIntoView({block:'start'})},50);return true}
+  if(b.dataset.pk==='m'){mythPop();return true}
+  if(b.id==='histBtn'){histPop();return true}
+  if(b.id==='gAgain'){if(!lastPull)return true;$('gacha').hidden=true;cancelAnimationFrame(GX.raf);pull(lastPull[0],lastPull[1]);buildHUD();return true}
+  if(b.id==='sbCal'){calendarPop();return true}if(b.id==='sbR7'){r7Pop();return true}if(b.id==='sbChal'){challengesPop();return true}if(b.id==='sbShop'){openShop();return true}if(b.id==='sbPass'){openShop('pase');return true}
+  if(b.dataset.mode){if(b.dataset.mode==='wb'){if(G.wb.tries<=0)return true;G.wb.tries--}startMode(b.dataset.mode);return true}
+  if(b.dataset.r7!==undefined){const i=+b.dataset.r7;if(G.r7.c.includes(i)||!R7[i][1]())return true;G.r7.c.push(i);rewardPop('Ruta · Día '+(i+1),R7[i][2].map(x=>Object.assign({},x)));return true}
+  if(b.id==='refillBtn'){if(phase==='battle')return true;if(G.gold>=refillCost())refill(true);else refill(false);if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();return true}
+  if(b.id==='rebBtn'){if(!b.dataset.c){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';return true}rebirth();return true}
+  if(b.id==='besClaim'){const n=+b.dataset.n||0;G.besC+=n;G.gems+=n*5;sfx('gem',{vol:.8});toast('+'+n*5+' gemas de la colección',1800);openMenu('coleccion');save();return true}
+  if(b.dataset.form){G.form=b.dataset.form;if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();save();return true}
+  if(b.dataset.fuse!==undefined){fuse(+b.dataset.fuse);return true}
+  if(b.dataset.sh){openShop(b.dataset.sh);return true}if(b.id==='shClose'){$('shop').hidden=true;return true}
+  if(b.dataset.buy){const k=b.dataset.buy;if(k==='welcome')buyTest('Pack de bienvenida','0,99',()=>{G.shop.welcome=1;$('shop').hidden=true;rewardPop('¡Pack de bienvenida!',[{t:'gems',v:1000},{t:'ten',v:1},{t:'skin',v:'oro'}])});
+    else if(k==='pass')buyTest('Pase premium','4,99',()=>{G.bp.prem=true;save();openShop('pase');rewardPop('¡Pase premium activado!',[{t:'text',v:'Reclama las recompensas premium de cada nivel'}],{nogrant:true,nochest:true})});
+    else if(k==='mweek')buyTest('Pack mítico semanal','4,99',()=>{G.shop.mweek=weekNum();rewardPop('¡Pack mítico!',[{t:'mfr',v:30},{t:'gems',v:300}]);openShop('ofertas')});
+    else if(k[0]==='m'){const n=+k.slice(1);buyTest(n+' fragmentos míticos',b.dataset.price,()=>{rewardPop('Compra completada',[{t:'mfr',v:n}],{nochest:true})})}
+    else{const n=+k.slice(1);buyTest(fmt(n)+' gemas',b.dataset.price,()=>{rewardPop('Compra completada',[{t:'gems',v:n}],{nochest:true})})}return true}
+  if(b.dataset.bp){const k=b.dataset.bp[0],l=+b.dataset.bp.slice(1),L=k==='f'?G.bp.fc:G.bp.pc;if(L.includes(l))return true;L.push(l);const it=(k==='f'?bpFree:bpPrem)(l).map(x=>Object.assign({},x));rewardPop('Pase · Nivel '+l,it,{nochest:true});openShop('pase');return true}
+  if(b.dataset.ad){const k=b.dataset.ad;if((G.ads.n[k]||0)>=5)return true;watchAd(()=>{G.ads.n[k]=(G.ads.n[k]||0)+1;if(k==='gold2'){G.adGold=Math.max(Date.now(),G.adGold)+30*60000;rewardPop('¡Oro x2!',[{t:'text',v:'Todo el oro que ganes vale doble por 30 minutos'}],{nogrant:true,nochest:true})}else if(k==='gems')rewardPop('Recompensa',[{t:'gems',v:30}],{nochest:true});else{$('shop').hidden=true;G.gems+=pullCost('h',1);pull('h',1)}openShop('anuncios');save()});return true}
+  if(b.dataset.skin!==undefined){const k=b.dataset.skin;if(k&&!G.skins.includes(k)){if(!SKP[k]||G.gems<SKP[k]){toast('Te faltan gemas',1500);return true}G.gems-=SKP[k];G.skins.push(k);sfx('gem',{vol:.8})}G.skin=k;save();openShop('aspectos');return true}
+  return false}
+
+(function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbChal','tower']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
+  const h=document.querySelector('#hand .hf');if(h)h.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(SV.hand.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")'})();
+
+/* ---------- bajas y refuerzos ---------- */
+const lostOf=id=>G&&G.lost?Math.min(G.lost[id]||0,G.own[id]||0):0;
+const lostN=()=>G?ids().reduce((a,id)=>a+lostOf(id),0):0;
+const refUnit=i=>Math.round(TIERS[i].cost*(1+G.lvl[ids()[i]]*.35));
+const refillCost=()=>ids().reduce((a,id,i)=>a+lostOf(id)*refUnit(i),0);
+function refill(all){let spent=0,n=0;const order=ids().map((id,i)=>i).sort((a,b)=>refUnit(a)-refUnit(b));
+  for(const i of order){const id=ids()[i];while(lostOf(id)>0){const c=refUnit(i);if(!all&&G.gold<c)break;if(all)0;else G.gold-=c;spent+=c;n++;G.lost[id]--}}
+  if(all)G.gold=Math.max(0,G.gold-spent);Object.keys(G.lost).forEach(k=>{if(G.lost[k]<=0)delete G.lost[k]});save();return n}
+function refillPop(lose){const box=el('div','');const g=el('div','colg');ids().forEach((id,i)=>{const n=lostOf(id);if(!n)return;const c=el('div','colc lostc');c.append(cvIcon(id+'_'+formOf(G.lvl[id]),44),txt('b','','x'+n));g.append(c)});
+  const cost=refillCost(),can=G.gold>=cost;box.append(txt('p','rsub',(lose?'Tu ejército fue derrotado. ':'')+lostN()+' tropas cayeron en combate. Puedes reponerlas ahora, antes de la siguiente oleada.'),g);
+  const cl=el('div','rw',SV.coin+' Costo: '+fmt(cost)+(can?'':' · tienes '+fmt(G.gold)));cl.style.justifyContent='center';box.append(cl);
+  const go=()=>{if(phase==='pause'){units=units.filter(u=>u.side===0&&!u.dead);startMarch()}};
+  const btns=[['Seguir así','gbtn',go]];
+  if(can)btns.push(['Reponer todo','big',()=>{const n=refill(true);sfx('coins',{vol:.8});toast('Refuerzos: +'+n+' tropas',1800);go()}]);
+  else{btns.push(['Reponer lo que alcance','big',()=>{const n=refill(false);toast(n?'Refuerzos: +'+n+' tropas':'No alcanza el oro',1800);go()}]);btns.push(['Gratis con anuncio','ghost',()=>watchAd(()=>{const n=lostN();G.lost={};save();toast('Refuerzos: +'+n+' tropas',1800);go()})])}
+  popOpen('Bajas de la batalla',box,btns)}
+function afterBattle(lose){if(G.pro||G.mode||!lostN())return;
+  if(G.auto&&G.gold>=refillCost()&&!lose){const n=refill(true);toast('Refuerzos automáticos: +'+n+' tropas',1800);return}
+  phase='pause';setTimeout(()=>refillPop(lose),lose?1500:1200)}
+function onLose(){if(G.pro||G.mode)return;const avail=ids().reduce((a,id)=>a+G.own[id]-lostOf(id),0);
+  if(avail<6&&G.gold<refillCost()){const n=Math.ceil(lostN()/2);let k=n;ids().forEach(id=>{while(k>0&&lostOf(id)>0){G.lost[id]--;k--}});setTimeout(()=>toast('Algunos heridos se recuperaron: +'+n+' tropas gratis',2600),1600)}
+  afterBattle(true)}
+
+/* ---------- rasgos únicos por tropa ---------- */
+const TRAITS={
+ soldado:['wall','Muro de escudos','Recibe 18% menos daño'],lancero:['giant','Cazagigantes','+70% daño a jefes y criaturas grandes'],arquera:['double','Disparo doble','30% de lanzar una flecha extra'],
+ barbaro:['rage','Furia','+60% ataque con menos de la mitad de vida'],mago:['area','Explosión arcana','Su magia cubre 35% más área'],ballestero:['crit','Tiro certero','+17% de golpe crítico'],
+ clerigo:['bless','Bendición','Cura 30% más'],caballero:['block','Bloqueo','25% de bloquear un golpe por completo'],paladin:['aura','Aura sagrada','Cura 2% de vida por segundo a los aliados cercanos'],
+ goblin:['dodge','Escurridizo','22% de esquivar ataques'],orco:['rage','Furia orca','+60% ataque con menos de la mitad de vida'],esqueleto:['undead','No-muerto','35% de levantarse al caer (una vez)'],
+ lobo:['pack','Manada','+6% ataque por cada lobo cercano (máx. +36%)'],chaman:['area','Fuego brujo','Su magia cubre 35% más área'],lagarto:['poison','Veneno','Sus golpes envenenan (daño extra en 3 s)'],
+ vampira:['leech','Robo de vida','Se cura 40% del daño que hace'],troll:['regen','Regeneración','Recupera 3% de vida por segundo'],minotauro:['charge','Embestida','Su primer golpe hace triple daño']};
+const TCOL={wall:'#9fd0ff',giant:'#ffb04a',double:'#bfffbf',rage:'#ff5a3a',area:'#c890ff',crit:'#ffd24a',bless:'#fff6a0',block:'#9fd0ff',aura:'#ffe58a',dodge:'#ffffff',undead:'#c89aff',pack:'#d8c3a0',poison:'#7aff5a',leech:'#ff3a5a',regen:'#7ee08a',charge:'#ff8a2a'};
+function applyTrait(u){const T=TRAITS[u.id];if(!T)return;u.trait=T[0];if(u.trait==='area')u.splash=(u.splash||0)*1.35;if(u.trait==='bless')u.heal*=1.3}
+function traitDef(t){if(t.trait==='dodge'&&Math.random()<.22){if(Math.random()<.3)texts.push({x:t.x,y:t.y-34*t.s,txt:'¡Esquiva!',col:'#fff',t:0});return true}
+  if(t.trait==='block'&&Math.random()<.25){if(Math.random()<.3){texts.push({x:t.x,y:t.y-34*t.s,txt:'¡Bloqueo!',col:'#9fd0ff',t:0});sfx('metal',{chance:.3,vol:.4,x:t.x})}return true}return false}
+function traitAtk(s,t,d){const T=s.trait;
+  if(T==='giant'&&(t.boss||t.s>1.25))d*=1.7;
+  else if(T==='rage'&&s.hp<s.max*.5){d*=1.6;if(!s.raged){s.raged=1;texts.push({x:s.x,y:s.y-40*s.s,txt:'¡FURIA!',col:'#ff5a3a',t:0})}}
+  else if(T==='pack')d*=1+Math.min(.36,(s.packN||0)*.06);
+  else if(T==='charge'&&!s.charged){s.charged=1;d*=3;texts.push({x:t.x,y:t.y-44*t.s,txt:'¡Embestida!',col:'#ff8a2a',t:0});camShake(1.5)}
+  else if(T==='leech'){s.hp=Math.min(s.max,s.hp+d*.4);if(Math.random()<.15)parts.push({x:s.x,y:s.y-20,vx:0,vy:-40,t:0,life:.6,col:'#ff3a5a',r:2})}
+  else if(T==='poison'&&!t.boss){t.psn=3;t.psd=d*.12}
+  return d}
+function traitTick(u,dt){u.tt=(u.tt||0)+dt;
+  if(u.psn>0){u.psn-=dt;u.hp-=u.psd*dt*2;if(Math.random()<dt*4)parts.push({x:u.x+(Math.random()-.5)*10,y:u.y-14,vx:0,vy:-30,t:0,life:.5,col:'#7aff5a',r:2});if(u.hp<=0&&!u.dead){u.hp=1;damage(u,2)}}
+  if(u.tt<1)return;u.tt=0;
+  if(u.trait==='regen'&&u.hp<u.max){u.hp=Math.min(u.max,u.hp+u.max*.03);if(Math.random()<.4)texts.push({x:u.x,y:u.y-30*u.s,txt:'+',col:'#7ee08a',t:0})}
+  else if(u.trait==='aura'){for(const o of units)if(o.side===u.side&&!o.dead&&o.hp<o.max&&Math.abs(o.x-u.x)<60&&Math.abs(o.y-u.y)<60)o.hp=Math.min(o.max,o.hp+o.max*.02)}
+  else if(u.trait==='pack'){let n=0;for(const o of units)if(o!==u&&o.side===u.side&&!o.dead&&o.id===u.id&&Math.abs(o.x-u.x)<70&&Math.abs(o.y-u.y)<70)n++;u.packN=n}}
+
+/* ---------- portal de invocación (rediseño) ---------- */
+let lastPull=null;
+const weekNum=()=>Math.floor((dayNum()+3)/7);
+function featHero(){const L=HEROES[G.fac].filter(h=>h[3]===2);return L[weekNum()%L.length]}
+function pullCostK(k,n){return pullCost(k==='f'?'h':k,n)}
+function freeTenOK(k,n){return n===10&&(k==='h'||k==='f')&&(G.tut===2||G.freeTen>0)}
+function renderPortal(H,Bd){if(pk!=='f'&&pk!=='h'&&pk!=='t')pk='h';if(G.tut===2&&pk==='f')pk='h';
+  H.append(txt('h2','','Invocar'));const hb=el('div','phbtns');const hs=txt('button','prob','Historial');hs.id='histBtn';const pr=txt('button','prob',showOdds?'Ocultar':'Probabilidades');pr.id='probBtn';hb.append(hs,pr);H.append(hb);
+  const fh=featHero(),tabs=el('div','ptabs3');[['f','Destacado','h_'+fh[0]],['h','Héroes','h_'+HEROES[G.fac].find(h=>h[3]===3)[0]],['t','Reclutas',ids()[7]+'_'+formOf(G.lvl[ids()[7]])],['m','Mítico',null]].forEach(([k,l,ic])=>{const b=el('button','ptab3 k'+k+(pk===k?' on':''));b.dataset.pk=k;if(ic)b.append(cvIcon(ic,34));else b.append(el('span','mtab',SV.mfr));b.append(txt('span','',l));if(k==='f')b.append(txt('i','ptag','x2'));tabs.append(b)});Bd.append(tabs);
+  const ban=el('div','pbanner b'+pk);const pc=document.createElement('canvas');pc.id='portalCv';ban.append(pc);
+  const capE=el('div','pcap');if(pk==='f'){capE.append(txt('b','',fh[1]+' '+fh[2]),txt('span','','Héroe épico destacado · cambia cada semana'),txt('small','','50% de los épicos será '+fh[1]+'. Si no sale, el próximo épico es garantizado.'))}
+  else if(pk==='h'){capE.append(txt('b','','Portal de héroes'),txt('span','','Todos los héroes de tu bando'),txt('small','','Gratis 1 vez al día'))}
+  else{capE.append(txt('b','','Portal de reclutas'),txt('span','','Tropas para tu ejército · se paga con oro'),txt('small','','Cada tropa da +1 ficha de evolución · gratis 1 vez al día'))}
+  ban.append(capE);Bd.append(ban);
+  const pity=el('div','pity');const pl=txt('div','pl',''),pb=el('div','pbar'),pi=el('i');pb.append(pi);pity.append(pl,pb);const pl2=txt('div','pl2','');pity.append(pl2);Bd.append(pity);
+  if(showOdds){const O=oddsFor(pk==='t'?'t':'h'),od=el('div','odds');const names=r=>pk==='t'?FAC[G.fac].ids.filter((x,i)=>TRAR[i]===r).map(x=>FAC[G.fac].names[FAC[G.fac].ids.indexOf(x)][0]).join(', '):HEROES[G.fac].filter(h=>h[3]===r).map(h=>h[1]+(pk==='f'&&h[0]===fh[0]?' ★':'')).join(', ');
+    O.forEach((o,r)=>{od.append(txt('b','r'+r,RAR[r]+' '+o+'%'),txt('span','',names(r)))});Bd.append(od);
+    if(pk!=='t'){const base=O[3]/100,cons=1/(((1-Math.pow(1-base,PITY))/base));Bd.append(txt('p','s','Probabilidad real de legendario contando la garantía: '+(cons*100).toFixed(2)+'% (uno cada '+Math.round(1/cons)+' en promedio). La garantía se mantiene entre Destacado y Héroes.'))}}
+  const btns=el('div','pbtns');const fr=el('button','pb free');fr.dataset.pull=pk;fr.dataset.n=0;const b1=el('button','pb one');b1.dataset.pull=pk;b1.dataset.n=1;const b10=el('button','pb ten');b10.dataset.pull=pk;b10.dataset.n=10;btns.append(fr,b1,b10);Bd.append(btns);
+  sheetUpd.push(()=>{const k=pk==='t'?'t':'h',p=G.sl[k]||0,L=slv(k);
+    if(k==='h'){const left=PITY-G.pity;pl.innerHTML='Legendario garantizado en <b>'+left+'</b> invocaciones';pi.style.width=(G.pity/PITY*100)+'%';pl2.textContent='Nivel de invocación '+L+(L<10?' · '+(p%40)+'/40 para subir (mejora las probabilidades)':' · máximo')+(pk==='f'?(G.fg?' · Próximo épico: ¡destacado garantizado!':' · 50/50 activo'):'')}
+    else{pl.innerHTML='Nivel de reclutas <b>'+L+'</b>';pi.style.width=(L>=10?100:(p%40)/40*100)+'%';pl2.textContent='Tropas '+totalOwn()+'/'+cap()+' · las nuevas llegan con el nivel actual de su tipo'}
+    const today=new Date().toDateString(),cur=k==='h'?SV.gem:SV.coin,have=k==='h'?G.gems:G.gold;
+    fr.hidden=pk==='f';fr.innerHTML='Gratis<small>'+(G.free[k]===today?'Mañana':'1 hoy')+'</small>';fr.disabled=G.free[k]===today;
+    [[b1,1],[b10,10]].forEach(([b,n])=>{if(freeTenOK(pk,n)){b.disabled=false;b.innerHTML='x10<small>¡GRATIS!</small>';return}const c=pullCostK(pk,n);b.innerHTML='x'+n+(n===10?' <em>-10%</em>':'')+'<small class="cost">'+cur+fmt(c)+'</small>';b.disabled=have<c})})}
+function againBtn(){const b=$('gAgain');if(!lastPull){b.hidden=true;return}const [k,n]=lastPull,kk=k==='t'?'t':'h',c=pullCostK(k,n),have=kk==='h'?G.gems:G.gold;b.hidden=false;b.disabled=have<c&&!freeTenOK(k,n);b.innerHTML='Otra vez x'+n+' <span class="cost">'+(kk==='h'?SV.gem:SV.coin)+fmt(c)+'</span>'}
+function histPop(){const b=el('div','hist');const H=G.hist||[];if(!H.length)b.append(txt('p','rsub','Aún no hay invocaciones.'));H.forEach(([n,r,src])=>{const row=el('div','hrow');row.append(txt('b','r'+r,n),txt('span','',RAR[r]+' · '+src));b.append(row)});popOpen('Historial (últimas 40)',b,[['Cerrar','ghost',null]],'force')}
+
+/* ---------- historia principal ---------- */
+const CHAP=[
+ ['Capítulo I','Ceniza y arena',1,{a:1,fx:'ash'},['Tras semanas de marcha, {L} cruza el Desierto de Ámbar.','En las dunas encuentran los restos de una caravana. Ninguna herida de espada: a los cuerpos les arrancaron la sombra.','Un superviviente susurra un nombre antes de morir: Vorthak, el Rey Sin Rostro.','El hechicero que te maldijo no buscaba tu derrota. Buscaba tu ejército.']],
+ ['Capítulo II','Los que no descansan',2,{a:1,v:1,fx:'ash'},['En el Cementerio Olvidado, las tumbas están abiertas desde dentro.','Entre los muertos que se levantan reconoces los estandartes de {L}.','Vorthak no destruyó a tus soldados: los guarda, uno por uno, dentro de su corona de sombras.','Cada victoria tuya libera a algunos. Cada derrota le entrega más.']],
+ ['Capítulo III','El juramento helado',3,{a:1,fx:'snow'},['La Tundra guarda el último santuario de los Guardianes del Sello.','Una guardiana anciana te muestra el mural: cinco coronas encadenaron a Vorthak hace mil años.','Cuatro ya fueron robadas. La quinta late bajo el volcán.','«Si él la toma, ya no necesitará ejércitos», dice. «Será uno con todos ellos.»']],
+ ['Capítulo IV','Fauces de fuego',4,{a:1,v:1,fx:'ember'},['Las Fauces del Volcán arden con una luz que no da calor.','Vorthak te espera en el puente de basalto. Donde debería estar su rostro solo hay un vacío que refleja a tus caídos.','«¿Vienes a recuperar lo que perdiste? Mira bien. Ellos ya me eligieron a mí.»','{L} no retrocede. Por primera vez, el Rey Sin Rostro da un paso atrás.']],
+ ['Capítulo V','La quinta corona',4,{a:1,fx:'ember'},['La quinta corona se quiebra entre tus manos y la maldición se rompe.','Miles de sombras regresan a sus cuerpos. Tus soldados perdidos marchan de nuevo a tu lado.','Vorthak se desvanece, pero su voz queda en el viento: «Las coronas siempre vuelven a buscar dueño».','La guerra terminó. La leyenda de {L} apenas empieza.']]];
+function chapLines(c){const L=G.fac==='humanos'?'la legión':'la Horda';return c[4].map(x=>x.replace('{L}',L).replace(/^la /,'La '))}
+function playChapter(i,after,rw){const c=CHAP[i];if(!c)return;if(rw){const a0=after;after=()=>{rewardPop(c[0]+' completado',[{t:'mfr',v:20},{t:'gems',v:200}]);a0&&a0()}}sfx('rise',{vol:.8});if(typeof jingle==='function')jingle('legend');
+  story(chapLines(c),'Continuar',after,null,{scene:Object.assign({z:c[2]},c[3]),title:[c[0].toUpperCase(),c[1]]})}
+function checkChapter(w){if(G.pro||G.mode||w%20!==0)return false;const n=w/20;if(n>CHAP.length||n<=(G.chap||0))return false;G.chap=n;save();
+  setTimeout(()=>playChapter(n-1,()=>setTimeout(()=>{if(phase==='pause'&&$('pop').hidden){units=units.filter(u=>u.side===0&&!u.dead);startMarch()}},700),true),1600);return true}
+function chaptersBox(){const b=el('div','');b.append(txt('h3','fd','Historia'));b.lastChild.style.margin='10px 0 6px';const g=el('div','chaps');
+  const p=txt('button','gbtn','Prólogo');p.dataset.chap='-1';g.append(p);CHAP.forEach((c,i)=>{const ok=(G.chap||0)>i,bt=txt('button','gbtn',ok?c[0]+': '+c[1]:c[0]+' · oleada '+(i+1)*20);bt.dataset.chap=i;bt.disabled=!ok;g.append(bt)});b.append(g);return b}
+
+/* ---------- efectos gigantes de habilidades de héroe ---------- */
+let BIG=[],dimT=0;
+const RSC=r=>[1,1.25,1.6,2.1,2.5][r||0];
+function bigFx(type,x,y,o){BIG.push(Object.assign({type,x,y,t:0,life:1,k:1,hit:false},o||{}))}
+function skyY(){return cam.y-WH/(2*cam.z)-40}
+function stepBig(dt){dimT=Math.max(0,dimT-dt);for(const b of BIG){b.t+=dt;
+  if(b.type==='meteor'){const p=Math.min(1,b.t/b.dur);b.cx=b.x0+(b.x-b.x0)*p*p;b.cy=b.y0+(b.y-b.y0)*p*p;if(Math.random()<.9)for(let i=0;i<3;i++)parts.push({x:b.cx+(Math.random()-.5)*20*b.k,y:b.cy+(Math.random()-.5)*20*b.k,vx:(Math.random()-.5)*40,vy:-30-Math.random()*40,t:0,life:.5+Math.random()*.4,col:['#ff8a2a','#ffd24a','#ff4a1a','#a05aff'][i%4],r:3*b.k});
+    if(p>=1&&!b.hit){b.hit=true;b.t=b.life;impactBig(b.x,b.y,b.k,'#ff8a2a');b.onHit&&b.onHit()}}
+  else if(b.type==='sword'){const p=Math.min(1,b.t/b.dur);b.cy=b.y0+(b.y-b.y0)*p*p*p;if(p>=1&&!b.hit){b.hit=true;impactBig(b.x,b.y,b.k*1.4,'#fff6c0');b.onHit&&b.onHit()}}
+  else if(b.type==='sheet'){if(!b.hit&&b.t*b.fps>=b.hitF){b.hit=true;impactBig(b.x,b.y,b.k*.8,b.col,1);b.onHit&&b.onHit()}}
+  else if(b.type==='arrows'){for(const a of b.list){if(!a.done&&b.t>=a.d+a.f){a.done=1;parts.push({x:a.x,y:a.y,vx:0,vy:-20,t:0,life:.4,col:'#d8c3a0',r:4});if(Math.random()<.3)fx('impact',a.x,a.y-6,{s:.6})}}}}
+  BIG=BIG.filter(b=>b.t<b.life+(b.type==='sword'&&b.hit?.6:0))}
+function sheetFx(img,x,y,k,hitF,onHit,col){bigFx('sheet',x,y,{img,fps:11,n:15,life:15/11,k,hitF,onHit,col});sfx('rise',{vol:.9})}
+function impactBig(x,y,k,col,nb){flash();camShake(10+k*3);sfx('fire2',{vol:1});sfx('hit3',{vol:1});
+  bigFx('ring',x,y,{life:.7,R:150*k,col});bigFx('ring',x,y,{life:.5,R:90*k,col:'#ffffff'});if(!nb)fx('boom',x,y-20,{s:1.6*k,force:true});
+  for(let i=0;i<70*k;i++){const a=-Math.PI*Math.random(),s=100+Math.random()*260*k;parts.push({x,y:y-10,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:420,t:0,life:.8+Math.random()*.6,col:i%3?col:'#5a4030',r:2+Math.random()*3*k})}}
+function armyBox(){const m=units.filter(o=>o.side===0&&!o.dead);if(!m.length)return null;const cx=m.reduce((a,o)=>a+o.x,0)/m.length,cy=m.reduce((a,o)=>a+o.y,0)/m.length;const sx=Math.sqrt(m.reduce((a,o)=>a+(o.x-cx)**2,0)/m.length),sy=Math.sqrt(m.reduce((a,o)=>a+(o.y-cy)**2,0)/m.length);return{cx,cy,rx:Math.min(200,sx*1.8+45),ry:Math.min(170,sy*1.8+35)}}
+const HFX={morgana:{row:0,at:'army',an:'mid',sc:2.3},kiri:{row:1,at:'hero',an:'left',sc:2.6},nell:{row:2,at:'foes',an:'bot',sc:2},huesos:{row:3,at:'foes3',an:'mid',sc:1.5},
+ gorrak:{row:4,at:'hero',an:'mid',sc:2.2},lumi:{row:5,at:'army',an:'bot',sc:2.3},asterion:{row:6,at:'foes',an:'bot',sc:2.2,hit:3},
+ tinta:{img:'fx_tinta',fw:220,fh:238,row:0,at:'hero',an:'left',sc:2.2},pip:{img:'fx_pip',fw:220,fh:377,row:0,at:'foes',an:'bot',sc:1.5,hit:1},novia:{img:'fx_novia',fw:220,fh:331,row:0,at:'army',an:'bot',sc:1.6}};
+function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
+  const H2=HFX[u.hid];if(H2){const fc2=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y},ab=armyBox();
+    const base={img:H2.img||'fx_hero2',fw:H2.fw||214,fh:H2.fh||103,cols:6,row:H2.row,n:6,fps:7,life:6/7,k,sc:H2.sc,an:H2.an};sfx('rise',{vol:.9});
+    const put=(x,y,o)=>bigFx('sheet',x,y,Object.assign({},base,o||{}));
+    if(H2.at==='army')put(ab?ab.cx:u.x,ab?ab.cy:u.y);
+    else if(H2.at==='hero')put(u.x+(u.dir===1?-14:14),u.y-16*u.s,{flip:u.dir===1});
+    else if(H2.at==='foes3'){const L=foes.slice().sort(()=>Math.random()-.5).slice(0,3);(L.length?L:[fc2]).forEach((o,i)=>setTimeout(()=>put(o.x,o.y-10),i*160))}
+    else put(fc2.x,fc2.y,H2.hit!=null?{hitF:H2.hit,onHit,col:'#fff2a0'}:{});
+    if(onHit&&H2.hit==null)onHit();return}
+  const fc=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y};
+  if(T==='storm'){sheetFx('fx_meteor',fc.x,fc.y,k,6,onHit,'#ff8a2a')}
+  else if(T==='judge'){sheetFx('fx_sword',fc.x,fc.y,k,5,onHit,'#fff2a0')}
+  else if(T==='shield'){const a=armyBox();if(a)bigFx('dome',a.cx,a.cy,{life:7,rx:a.rx,ry:a.ry,k})}
+  else if(T==='volley'||T==='loot'){const list=[];for(let i=0;i<Math.round(30*k);i++){const o=foes[i%Math.max(1,foes.length)]||fc;list.push({x:(o.x||fc.x)+(Math.random()-.5)*60,y:(o.y||fc.y)+(Math.random()-.5)*40,d:Math.random()*.6,f:.35})}bigFx('arrows',0,0,{list,life:1.1,k,gold:T==='loot'})}
+  else if(T==='pierce'){bigFx('beam',u.x,u.y-16*u.s,{life:.7,k,col:u.hid==='sssira'?'#7aff5a':'#9fe8ff'})}
+  else if(T==='whirl'){bigFx('blades',u.x,u.y-12,{life:.9,k,col:u.hid==='gorrak'?'#ff6a3a':'#ff3a5a',u})}
+  else if(T==='revive'){const a=armyBox();bigFx('pillar',a?a.cx:u.x,a?a.cy:u.y,{life:1.6,k,w:(a?a.rx:80),col:u.hid==='morgana'?'#c060ff':'#fff2a0'})}
+  else if(T==='howl'){for(let i=0;i<4;i++)setTimeout(()=>bigFx('ring',u.x,u.y,{life:.8,R:220*k,col:'#ff5a3a'}),i*160);const a=armyBox();if(a)bigFx('aura',a.cx,a.cy,{life:1.4,rx:a.rx,ry:a.ry,k,col:'#ff5a3a'})}}
+function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/1000;
+  if(dimT>0){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(5,0,15,'+(Math.min(1,dimT)*.45)+')';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore()}
+  for(const b of BIG){const p=b.t/b.life,k=b.k;ctx.save();
+    if(b.type==='meteor'&&!b.hit&&b.cx!=null){const R=36*k;ctx.globalCompositeOperation='lighter';
+      for(const [r,c,a] of [[R*2.2,'#ff5a1a',.18],[R*1.5,'#ff8a2a',.35],[R,'#ffb02a',.9],[R*.6,'#fff2a0',1]]){ctx.globalAlpha=a;ctx.fillStyle=c;ctx.beginPath();ctx.arc(b.cx,b.cy,r,0,7);ctx.fill()}
+      ctx.globalAlpha=.5;ctx.strokeStyle='#ffd24a';ctx.lineWidth=R*.8;ctx.beginPath();ctx.moveTo(b.cx,b.cy);ctx.lineTo(b.cx-(b.x-b.x0)*.25,b.cy-(b.y-b.y0)*.25);ctx.stroke()}
+    else if(b.type==='sword'){const L=170*k,W=16*k,y=b.cy,x=b.x,a=b.hit?Math.max(0,1-(b.t-b.life)/.6):1;ctx.globalAlpha=a;
+      ctx.globalCompositeOperation='lighter';ctx.fillStyle=b.col;ctx.globalAlpha=a*.35;ctx.fillRect(x-W*1.6,y-L,W*3.2,L);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=a;
+      ctx.fillStyle='#e8eef6';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-W/2,y-W);ctx.lineTo(x-W/2,y-L*.78);ctx.lineTo(x+W/2,y-L*.78);ctx.lineTo(x+W/2,y-W);ctx.fill();
+      ctx.fillStyle='#ffffff';ctx.fillRect(x-W*.12,y-L*.76,W*.24,L*.7);ctx.fillStyle=b.col;ctx.fillRect(x-W*1.8,y-L*.8,W*3.6,W*.7);ctx.fillStyle='#6a3a1a';ctx.fillRect(x-W*.3,y-L,W*.6,L*.2);ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(x,y-L-W*.3,W*.5,0,7);ctx.fill();
+      ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.strokeRect(x-W*1.8,y-L*.8,W*3.6,W*.7)}
+    else if(b.type==='sheet'){const im=imgs[b.img];if(im){const f=Math.min(b.n-1,Math.floor(b.t*b.fps)),fw=b.fw||200,fh=b.fh||188,cols=b.cols||5,sc=(b.sc||(b.img==='fx_meteor'?1.45:1.05))*k,w=fw*sc,h=fh*sc;ctx.globalAlpha=f>=b.n-2?Math.max(0,1-(b.t*b.fps-(b.n-2))/2):1;
+      const sx=(f%cols)*fw,sy=((b.row||0)+Math.floor(f/cols))*fh,an=b.an||'bot';
+      if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
+      else ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,an==='mid'?b.y-h/2:b.y-h*.86,w,h)}}
+    else if(b.type==='clock'){const im=imgs.fx_clock;if(im){ctx.setTransform(1,0,0,1,0,0);const px=cv.width/(cv.clientWidth||1),D=Math.min(150,cv.clientWidth*.36)*px,cx=cv.width/2,cy=Math.max(240*px,cv.height*.3),p2=Math.min(1,b.t/.35),out=b.t>b.life-.35?Math.max(0,(b.life-b.t)/.35):1,e=p2<1?1-Math.pow(1-p2,3)*1:1,sz=D*(.4+.6*e)*(1+(1-out)*.25);
+      ctx.globalAlpha=.9*out;ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,220,140,.18)';ctx.beginPath();ctx.arc(cx,cy,sz*.68,0,7);ctx.fill();ctx.globalCompositeOperation='source-over';
+      ctx.translate(cx,cy);ctx.rotate(Math.sin(b.t*9)*.04*(b.t<.8?1:0));ctx.drawImage(im,-sz/2,-sz/2,sz,sz);ctx.rotate(0);
+      ctx.strokeStyle='rgba(255,230,150,'+(.5*out)+')';ctx.lineWidth=2*px;for(let q=0;q<6;q++){const an=q*1.05+b.t*.8;ctx.beginPath();ctx.arc(Math.cos(an)*sz*.66,Math.sin(an)*sz*.66,sz*.07,0,7);ctx.stroke()}}}
+    else if(b.type==='ring'){const R=b.R*Math.sqrt(p);ctx.globalAlpha=1-p;ctx.strokeStyle=b.col;ctx.lineWidth=(12*(1-p)+2);ctx.beginPath();ctx.ellipse(b.x,b.y,R,R*.42,0,0,7);ctx.stroke()}
+    else if(b.type==='dome'){const fin=Math.max(0,1-Math.max(0,b.t-b.life+1)),ap=Math.min(1,b.t*3)*fin,pul=.5+.5*Math.sin(now*4);
+      ctx.globalAlpha=ap*.16;ctx.fillStyle='#8ad0ff';ctx.beginPath();ctx.ellipse(b.x,b.y-10,b.rx,b.ry+20,0,0,7);ctx.fill();
+      ctx.globalAlpha=ap*(.5+.3*pul);ctx.strokeStyle='#bfe8ff';ctx.lineWidth=3;ctx.stroke();ctx.lineWidth=1;ctx.globalAlpha=ap*.25;
+      for(let i=-3;i<=3;i++){ctx.beginPath();ctx.ellipse(b.x,b.y-10,b.rx*Math.abs(i)/3.2,b.ry+20,0,0,7);ctx.stroke()}
+      const e=Math.min(1,b.t*2.5),sz=46*k*e,sx=b.x,sy=b.y-b.ry-30-sz,ea=Math.max(0,1-Math.max(0,b.t-1.8)/.8);if(ea>0){ctx.globalAlpha=ea;ctx.globalCompositeOperation='lighter';ctx.fillStyle='#4aa8ff';ctx.globalAlpha=ea*.3;ctx.beginPath();ctx.arc(sx,sy+sz*.6,sz*1.4,0,7);ctx.fill();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=ea;
+        ctx.fillStyle='#1a2a5a';ctx.beginPath();ctx.moveTo(sx-sz*.75,sy);ctx.lineTo(sx+sz*.75,sy);ctx.lineTo(sx+sz*.75,sy+sz*.7);ctx.lineTo(sx,sy+sz*1.35);ctx.lineTo(sx-sz*.75,sy+sz*.7);ctx.fill();
+        ctx.fillStyle='#4a8ad8';ctx.beginPath();ctx.moveTo(sx-sz*.6,sy+sz*.1);ctx.lineTo(sx+sz*.6,sy+sz*.1);ctx.lineTo(sx+sz*.6,sy+sz*.65);ctx.lineTo(sx,sy+sz*1.2);ctx.lineTo(sx-sz*.6,sy+sz*.65);ctx.fill();
+        ctx.fillStyle='#ffd24a';ctx.fillRect(sx-sz*.08,sy+sz*.2,sz*.16,sz*.85);ctx.fillRect(sx-sz*.38,sy+sz*.42,sz*.76,sz*.16);ctx.fillStyle='#bfe8ff';ctx.fillRect(sx-sz*.55,sy+sz*.12,sz*.3,sz*.08)}}
+    else if(b.type==='arrows'){for(const a of b.list){const lt=b.t-a.d;if(lt<0||lt>a.f)continue;const q=lt/a.f,L=26*k,x=a.x-90*(1-q),y=a.y-300*(1-q);ctx.strokeStyle=b.gold?'#ffd24a':'#5a3a1a';ctx.lineWidth=2.5*k;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-L*.3,y-L);ctx.stroke();ctx.fillStyle=b.gold?'#fff6b0':'#c8c8d0';ctx.fillRect(x-2*k,y-2*k,4*k,4*k);if(b.gold){ctx.fillStyle='#ffd24a';ctx.beginPath();ctx.arc(x,y,5*k,0,7);ctx.fill()}}}
+    else if(b.type==='beam'){const a=Math.sin(p*Math.PI),W=14*k*(1+.2*Math.sin(now*40));ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a*.35;ctx.fillStyle=b.col;ctx.fillRect(b.x,b.y-W*1.4,WW*2,W*2.8);ctx.globalAlpha=a;ctx.fillRect(b.x,b.y-W/2,WW*2,W);ctx.fillStyle='#fff';ctx.fillRect(b.x,b.y-W*.18,WW*2,W*.36);ctx.globalAlpha=a*.8;ctx.beginPath();ctx.arc(b.x,b.y,W*1.6,0,7);ctx.fill()}
+    else if(b.type==='blades'){const R=80*k,ang=now*14;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-p*p;for(let i=0;i<3;i++){const a0=ang+i*2.094;ctx.strokeStyle=b.col;ctx.lineWidth=10*k;ctx.beginPath();ctx.ellipse(b.u.x,b.u.y-12,R,R*.45,0,a0,a0+1.3);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3*k;ctx.beginPath();ctx.ellipse(b.u.x,b.u.y-12,R,R*.45,0,a0+.6,a0+1.3);ctx.stroke()}
+      ctx.globalAlpha=(1-p)*.25;ctx.fillStyle=b.col;ctx.beginPath();ctx.ellipse(b.u.x,b.u.y-12,R,R*.45,0,0,7);ctx.fill()}
+    else if(b.type==='pillar'){const a=Math.sin(p*Math.PI),w=b.w*1.2,top=skyY();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a*.3;ctx.fillStyle=b.col;ctx.fillRect(b.x-w,top,w*2,b.y-top+30);ctx.globalAlpha=a*.5;ctx.fillRect(b.x-w*.45,top,w*.9,b.y-top+30);ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.fillRect(b.x-w*.1,top,w*.2,b.y-top+30);
+      for(let i=0;i<6;i++){ctx.globalAlpha=a*.7;ctx.strokeStyle=b.col;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(b.x,b.y-((p*200+i*40)%220),w*.8,w*.25,0,0,7);ctx.stroke()}
+      if(Math.random()<.8)parts.push({x:b.x+(Math.random()-.5)*w*2,y:b.y,vx:0,vy:-120-Math.random()*80,t:0,life:1,col:Math.random()<.5?'#fff':b.col,r:3})}
+    else if(b.type==='aura'){const a=Math.sin(p*Math.PI);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a*.25;ctx.fillStyle=b.col;ctx.beginPath();ctx.ellipse(b.x,b.y,b.rx,b.ry,0,0,7);ctx.fill();for(let i=0;i<12;i++){ctx.globalAlpha=a*.5;ctx.fillRect(b.x-b.rx+((i*97)%(b.rx*2)),b.y-b.ry-60*a,4*k,b.ry*2+60*a)}}
+    ctx.restore()}}
+
+/* ---------- SISTEMA MÍTICO ---------- */
+SV.mfr='<svg class="ico" viewBox="0 0 20 20"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a6a"/><stop offset=".35" stop-color="#fff06a"/><stop offset=".65" stop-color="#6ac8ff"/><stop offset="1" stop-color="#c88aff"/></linearGradient></defs><path d="M10 1l6 5-2 12H6L4 6z" fill="url(#pg)" stroke="#2a0a3a" stroke-width="1.3"/><path d="M10 1v17M4 6h12" stroke="#fff8" stroke-width=".8"/></svg>';
+const MFR_NEED=100,mfrAsc=st=>50*st;
+let mythSel=0;const mythList=()=>HEROES[G.fac].filter(h=>h[3]===4);const mythOf=()=>{const L=mythList();return L[Math.min(mythSel,L.length-1)]};
+function mythPop(){const h=mythOf();if(!h)return;const id=h[0],st=G.heroes[id],ready=!!MYTH_READY[id],b=el('div','mythbox');
+  const L=mythList();if(L.length>1){const sel=el('div','mythsel');L.forEach((x,i)=>{const bt=el('button','msel'+(i===mythSel?' on':''));bt.dataset.msel=i;if(MYTH_READY[x[0]]&&imgs['h_'+x[0]])bt.append(cvIcon('h_'+x[0],44,!G.heroes[x[0]]));else bt.textContent='?';if(G.heroes[x[0]])bt.append(txt('i','','★'+G.heroes[x[0]].stars));sel.append(bt)});b.append(sel)}
+  const art=el('div','mythart');if(ready&&imgs['h_'+id+'_por']){const im=new Image();im.src=imgs['h_'+id+'_por'].src;im.className='mpor';if(!st)im.style.filter='brightness(.35) saturate(.4)';art.append(im)}else if(ready&&imgs['h_'+id]){const c=cvIcon('h_'+id,150,!st);art.append(c)}else art.append(txt('div','mq','?'));b.append(art);
+  b.append(txt('div','mname',ready||st?h[1]+' '+h[2]:'Héroe mítico '+(G.fac==='humanos'?'humano':'monstruo')),txt('div','mstat',st?'★'.repeat(st.stars)+'☆'.repeat(5-st.stars)+' · Mítico':(ready?'Aún no despierta':'En forja · llega muy pronto')));
+  const inf=el('div','minfo');inf.append(txt('div','',(ready||st?'Pasiva: ':'Pasiva prevista: ')+h[7]),txt('div','','Habilidad: '+HSK[id][0]+' — '+HSK[id][2]));b.append(inf);
+  const need=st?mfrAsc(st.stars):MFR_NEED,max=st&&st.stars>=5;const bar=el('div','pbar');const bi=el('i');bi.style.width=(max?100:Math.min(100,(G.mfr||0)/need*100))+'%';bar.append(bi);
+  b.append(el('div','mfrrow',SV.mfr+' Fragmentos míticos: <b>'+fmt(G.mfr||0)+'</b>'+(max?' · máximo':' / '+need)),bar);
+  const how=el('div','mhow');how.innerHTML='<b>Cómo conseguir fragmentos</b><br>· Capítulos de la historia: +20<br>· Jefe mundial: hasta +10 por intento<br>· Torre infinita: +5 cada 5 pisos<br>· Pase de batalla: niveles 15 y 30 (gratis), 5, 15 y 25 (premium)<br>· Cofre diario de misiones: +2<br>· Ruta del Comandante, día 7: +10';
+  const sb=txt('button','gbtn mshop','Conseguir más fragmentos');sb.id='mythShop';
+  const bt=txt('button','big myb',!ready?'Muy pronto':st?(max?'Máximo poder':'Ascender a '+(st.stars+1)+'★'):'Despertar ('+MFR_NEED+')');bt.id='mythBtn';bt.disabled=max||!ready||(G.mfr||0)<need;b.append(bt,sb,how);
+  popOpen('Santuario Mítico',b,[['Cerrar','ghost',null]],'force mythpop')}
+function mythAct(){const h=mythOf();if(!h||!MYTH_READY[h[0]])return;const id=h[0],st=G.heroes[id],need=st?mfrAsc(st.stars):MFR_NEED;if((G.mfr||0)<need)return;G.mfr-=need;
+  if(!st){G.heroes[id]={stars:1,lvl:0};if(G.team.length<3)G.team.push(id);else G.team[G.team.length-1]=id}else st.stars=Math.min(5,st.stars+1);
+  save();$('pop').hidden=true;buildHUD();mythReveal(h,!st)}
+function mythReveal(h,first){const o=$('mythrev');o.hidden=false;o.className='mythrev';const c=o.querySelector('canvas');c.width=180;c.height=180;const x=c.getContext('2d');x.clearRect(0,0,180,180);
+  const por=imgs['h_'+h[0]+'_por'];if(por){c.width=180;c.height=240;x.drawImage(por,0,0,180,240)}else if(imgs['h_'+h[0]]){x.imageSmoothingEnabled=false;x.drawImage(imgs['h_'+h[0]],AX-40,2*FH+2,80,80,10,10,160,160)}
+  o.querySelector('b').textContent=h[1]+' '+h[2];o.querySelector('span').textContent=first?'¡HÉROE MÍTICO!':'¡Asciende a '+G.heroes[h[0]].stars+'★!';
+  sfx('rise',{vol:1});setTimeout(()=>{o.classList.add('crack');sfx('magic',{vol:1})},500);setTimeout(()=>{o.classList.add('burst');flash();sfx('legend',{vol:1});if(typeof jingle==='function')jingle('legend');camShake(8)},1300);
+  o.onclick=()=>{if(o.classList.contains('burst')){o.hidden=true;refreshUI()}}}
+function mythGain(n){G.mfr=(G.mfr||0)+n}
+
+/* ---------- Oriel: Hora Cero ---------- */
+let tsT=0,tsU=null;
+function timeStop(u,foes,A){tsT=3;tsU={A,x:u.x};foes.forEach(o=>{o.frz=1;o.frzD=0;o.anim='walk';o.f=0});projs=projs.filter(p=>p.side===0);
+  const cvs=document.getElementById('cv');cvs.style.transition='filter .25s';cvs.style.filter='sepia(.85) grayscale(.35) contrast(1.05)';
+  const fc=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+150,y:u.y};
+  bigFx('clock',0,0,{life:3.1,k:1});sfx('magic',{vol:1});camShake(4);banner('HORA CERO','El tiempo se detiene')}
+function timeResume(){const cvs=document.getElementById('cv');cvs.style.filter='';const foes=units.filter(o=>o.frz&&!o.dead);
+  flash();camShake(12);sfx('hit3',{vol:1});sfx('fire2',{vol:1});
+  let cx=0,cy=0;foes.forEach(o=>{cx+=o.x;cy+=o.y});if(foes.length){cx/=foes.length;cy/=foes.length;impactBig(cx,cy,2,'#ffd24a',1);
+    for(let i=0;i<40;i++){const a=Math.random()*7,s=120+Math.random()*260;parts.push({x:cx,y:cy-120,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:300,t:0,life:1.2,col:i%3?'#ffd24a':'#fff6c0',r:4})}}
+  foes.forEach(o=>{const D=(o.frzD||0)*1.5+(tsU?tsU.A*3:0);o.frz=0;o.frzD=0;damage(o,D,true,null)});tsU=null}
+
+/* ---------- HUD de poder (referencia: Legend of Mushroom / MapleStory Idle / AFK Journey) ---------- */
+function wavePow(w){const maxT=TIERS.reduce((a,t,i)=>t.unlock<=w?i:a,0),sup=w%10===0;
+  const n=Math.min(CAPMAX,sup?Math.min(80,10+w*2):(w<10?2+Math.floor(w*2.2):4+Math.floor(w*3.2)));
+  let s=0;for(let t=0;t<=maxT;t++){const T=TIERS[t];s+=Math.sqrt(T.hp*T.atk)}const avg=s/(maxT+1);
+  const b=w>=30?3:w>=12?2:1,m=.7*Math.pow(1.11,w-1)*Math.pow(1.3,b-1);return n*avg*m*10*Math.exp(.673-.073*Math.min(w,37))}
+const recPow=()=>wavePow(typeof effWave==='function'?effWave():G.wave);
+let lastPow=0,powT=0;
+function powTick(){if(!G||G.pro)return;const p=power(),r=recPow(),e=$('recP');
+  if(e){const k=p>=r?'ok':p>=r*.75?'mid':'low';e.className='recp '+k;e.innerHTML='<i>⚔</i> Recomendado <b>'+fmt(r)+'</b>'}
+  if(lastPow&&p>lastPow*1.005){const d=p-lastPow,pp=$('pPow');if(pp){const f=el('span','powup','+'+fmt(d)+' ▲');pp.parentNode.append(f);setTimeout(()=>f.remove(),1400);pp.parentNode.classList.remove('pwpulse');void pp.offsetWidth;pp.parentNode.classList.add('pwpulse')}}
+  lastPow=p}
+function flyTo(id,n,kind){const t=$(id);if(!t)return;const tr=t.getBoundingClientRect(),app=$('app').getBoundingClientRect();
+  for(let i=0;i<n;i++){const c=el('i','flyc '+kind);const x0=app.width/2+(Math.random()-.5)*120,y0=app.height*.45+(Math.random()-.5)*80;
+    c.style.left=x0+'px';c.style.top=y0+'px';$('app').append(c);
+    setTimeout(()=>{c.style.transform='translate('+(tr.left-app.left+8-x0)+'px,'+(tr.top-app.top+8-y0)+'px) scale(.6)';c.style.opacity='.9'},40+i*55);
+    setTimeout(()=>{c.remove();t.parentNode.classList.remove('curpop');void t.offsetWidth;t.parentNode.classList.add('curpop')},40+i*55+650)}}
+
+/* ---------- Desafiar jefe (modo entrenamiento) ---------- */
+function chalUpd(){const b=$('chalB');if(!b)return;const on=!!(G&&G.farm&&!G.mode&&!G.pro);b.hidden=!on;if(!on)return;
+  const ready=power()>=wavePow(G.wave+1);b.className='chalb'+(ready?' ready':'');b.innerHTML='<b>⚔ Desafiar jefe</b><small>Oleada '+(G.wave+1)+(ready?' · ¡Listo!':' · entrenando')+'</small>'}
+function challenge(){if(!G||!G.farm)return;G.farm=false;G.wave++;units=units.filter(u=>u.side===0&&!u.dead);pendingBoss=null;bossOn=false;fxs=[];projs=[];startMarch();chalUpd();sfx('roar',{vol:.6});save()}
+setInterval(()=>{try{chalUpd()}catch(e){}},700);
+
+/* ---------- Mejora manteniendo apretado ---------- */
+(function(){let tm=null,iv=null,sel=null,n=0;
+  const stop=()=>{clearTimeout(tm);clearInterval(iv);tm=iv=null;sel=null};
+  document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-up],[data-eco],[data-tr]');if(!b)return;
+    sel=b.dataset.up!==undefined?'[data-up="'+b.dataset.up+'"]':b.dataset.eco?'[data-eco="'+b.dataset.eco+'"]':'[data-tr="'+b.dataset.tr+'"]';n=0;
+    tm=setTimeout(()=>{iv=setInterval(()=>{const x=document.querySelector(sel);if(!x||x.disabled){stop();return}x.click();n++;if(navigator.vibrate&&n%4===0)try{navigator.vibrate(8)}catch(_){}},n>10?60:110)},380)},{passive:true});
+  ['pointerup','pointercancel','pointerleave','blur'].forEach(ev=>document.addEventListener(ev,stop,{passive:true}));
+  document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-up],[data-eco],[data-tr]'))e.preventDefault()});
+})();
+
+/* ---------- Desglose de poder ---------- */
+function powParts(){const b=bonus();let tr=0;ids().forEach((id,i)=>{const T=TIERS[i];tr+=G.own[id]*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])});
+  const up=tr*(Math.sqrt((1+b.atk)*(1+b.hp))-1);let he=0;for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);he+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st)*3}}
+  return [['Tropas y niveles',tr*10,'#6ac8ff','army'],['Mejoras y bonos',up*10,'#ffd24a','eco'],['Héroes del equipo',he*10,'#c88aff','heroes']]}
+function powBox(){const P=powParts(),T=P.reduce((a,p)=>a+p[1],0)||1,box=el('div','powbox');
+  box.append(el('div','pbt','<span>Poder de combate</span><b>'+fmt(power())+'</b>'));
+  const bar=el('div','pbar3');P.forEach(p=>{const i=el('i');i.style.width=(p[1]/T*100)+'%';i.style.background=p[2];bar.append(i)});box.append(bar);
+  P.forEach(p=>box.append(el('div','prow','<i style="background:'+p[2]+'"></i><span>'+p[0]+'</span><b>'+fmt(p[1])+'</b><small>'+Math.round(p[1]/T*100)+'%</small>')));
+  const low=P.slice().sort((a,c)=>a[1]-c[1])[0];const tip=el('button','ptip','💡 Tu punto débil: <b>'+low[0]+'</b> · Ir a mejorar ▸');tip.dataset.go=low[3];box.append(tip);
+  const r=wavePow(G.wave+1);box.append(el('div','prec','Poder recomendado para la oleada '+(G.wave+1)+': <b style="color:'+(power()>=r?'#8dff8a':'#ff8a7a')+'">'+fmt(r)+'</b>'));return box}
+
+/* ---------- RED: servidor en Cloudflare ---------- */
+const API_URL=(()=>{try{return localStorage.getItem('legApi')}catch(e){return null}})()||'https://marcha-api.marcha-backend.workers.dev';
+const NET={srvs:null,busy:false,last:0,booted:false};
+const online=()=>!!(ACC&&ACC.token);
+const getVer=()=>{try{return +(localStorage.getItem('legVer_'+ACC.srv)||0)}catch(e){return 0}};
+const setVer=v=>{try{localStorage.setItem('legVer_'+ACC.srv,String(v))}catch(e){}};
+async function api(method,path,body){const h={'content-type':'application/json'};if(ACC&&ACC.token)h.authorization='Bearer '+ACC.token;
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch(API_URL+path,{method,headers:h,body:body?JSON.stringify(body):undefined,signal:ctl.signal});let j=null;try{j=await r.json()}catch(e){}
+    if(r.status===401&&ACC&&ACC.token&&path!=='/auth/guest'){ACC.token=null;ACC.local=1;saveAcc()}
+    return{s:r.status,j:j||{}}}catch(e){return{s:0,j:{error:'offline'}}}finally{clearTimeout(to)}}
+async function netRegister(name){const r=await api('POST','/auth/guest',{name});if(r.s===201){ACC.token=r.j.token;ACC.id=r.j.account.id;delete ACC.local;saveAcc();return true}return false}
+async function netServers(){if(!online())return null;const r=await api('GET','/me');if(r.s===200){NET.srvs=r.j.servers;ACC.dev=!!r.j.account.dev;saveAcc();return NET.srvs}return null}
+// Al abrir: si la cuenta se creó sin conexión, registrarla y subir sus partidas locales.
+async function netBoot(){if(NET.booted&&online())return netServers();NET.booted=true;
+  if(!online()){if(!await netRegister(ACC.name))return null;
+    for(const s of SERVERS.map(x=>x[0])){const ls=loadSave(s);if(!ls)continue;const prev=ACC.srv;ACC.srv=s;
+      const r=await api('POST','/s/'+s+'/character',{fac:ls.fac});if(r.s===201||(r.s===409&&r.j.error==='fac_locked')){setVer(0);await api('PUT','/s/'+s+'/save',{save:ls,ver:0,power:0,force:true})}ACC.srv=prev}}
+  return netServers()}
+// Entrar: usa la partida más reciente entre el teléfono y la nube.
+async function netEnter(){let ls=loadSave();if(!online())return ls||null;
+  const r=await api('GET','/s/'+ACC.srv+'/save');
+  if(r.s===200){setVer(r.j.ver);NET.grants=r.j.grants||[];const cs=r.j.save?fix(r.j.save):null;
+    if(cs&&(!ls||(cs.t||0)>(ls.t||0))){if(ls)toast('Se cargó tu partida de la nube',2200);return cs}
+    if(ls)return ls;
+    // personaje nuevo sin partida aún: empezar desde el prólogo
+    $('start').hidden=true;startPrologue(r.j.fac);return null}
+  if(r.s===404){toast('No tienes personaje en este servidor',2200);tStep='faction';renderFlow();return null}
+  if(ls){toast('Sin conexión: juegas con tu partida del teléfono',2200);return ls}
+  toast('Sin conexión',1800);return null}
+async function netPush(){if(!online()||!G||G.pro||NET.busy||titleOn)return;NET.busy=true;
+  try{let r=await api('PUT','/s/'+ACC.srv+'/save',{save:G,ver:getVer(),power:Math.floor(power())});
+    if(r.s===409&&r.j.error==='conflict'){const p=await api('GET','/s/'+ACC.srv+'/save');
+      if(p.s===200&&p.j.save&&(p.j.save.t||0)>(G.t||0)+5000){setVer(p.j.ver);toast('Se cargó tu partida más reciente de otro dispositivo',2600);begin(fix(p.j.save));return}
+      setVer(r.j.ver);r=await api('PUT','/s/'+ACC.srv+'/save',{save:G,ver:r.j.ver,power:Math.floor(power())})}
+    if(r.s===200){setVer(r.j.ver);NET.last=Date.now()}}finally{NET.busy=false}}
+setInterval(()=>{if(G&&!titleOn)netPush()},150000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!titleOn){save();netPush()}});
+// Recompensas que entrega el servidor (compras reales, regalos)
+async function netGrants(){const L=NET.grants||[];NET.grants=[];if(!L.length)return;
+  for(const g of L){const items=g.items.filter(it=>{if(it.t==='pass'){G.bp.prem=true;return false}return true});if(items.length)rewardPop(g.reason.startsWith('compra')?'¡Compra entregada!':'Regalo',items,{nochest:true})}
+  save();await api('POST','/s/'+ACC.srv+'/grants/ack',{ids:L.map(g=>g.id)});netPush()}
+async function showRank(){const r=await api('GET','/s/'+ACC.srv+'/rank?by=power');if(r.s!==200){toast('Sin conexión',1600);return}
+  const b=el('div','rankl');r.j.top.forEach((x,i)=>b.append(el('div','rrow'+(x.id===ACC.id?' me':''),'<i>'+(i+1)+'</i><span>'+x.name+'<small>'+FAC[x.fac].name+' · oleada '+x.best+'</small></span><b>'+fmt(x.power)+'</b>')));
+  if(r.j.me&&r.j.me.pos>50)b.append(el('div','rrow me','<i>'+r.j.me.pos+'</i><span>Tú</span><b>'+fmt(r.j.me.v)+'</b>'));
+  popOpen('🏆 Ranking · '+srvName(ACC.srv),b,[['Cerrar','ghost',null]],'force')}

@@ -1,0 +1,25 @@
+from army2 import *
+PAUL='arms/shoulders/shoulders_pauldrons.json'; EPAU='arms/shoulders/shoulders_epaulets.json'; LEGION='arms/shoulders/shoulders_legion.json'; BAUL='arms/bauldron.json'
+WLUNAR='body/wings/wings_lunar.json'; WLIZ='body/wings/wings_lizard_alt.json'
+CRYST='weapons/magic/weapon_magic_crystal.json'; DIAM='weapons/magic/weapon_magic_diamond.json'; GNARL='weapons/magic/weapon_magic_gnarled.json'
+DSPEAR='weapons/polearm/weapon_polearm_dragonspear.json'; TRID='weapons/polearm/weapon_polearm_trident.json'; SCYTHE='weapons/polearm/weapon_polearm_scythe.json'
+KATANA='weapons/sword/weapon_sword_katana.json'; SCIM='weapons/sword/weapon_sword_scimitar.json'; FLAIL='weapons/blunt/weapon_blunt_flail.json'; SPART='weapons/shields/shield_spartan.json'
+LONGALT='weapons/sword/weapon_sword_longsword_alt.json'
+HEROES = {
+ 'tobias':('male','light','slash',[(B,{}),(HM,{'c2':'brown'}),('hair/short/hair_messy1.json',{'c':'sandy'}),(PANTS,{'c':'brown'}),(BOOTS,{'c':'brown'}),(SHIRT,{'c':'tan'}),(LEATHER,{'c1':'brown','c2':'bronze'}),(PAUL,{'c':'bronze'}),(SPART,{'v':'spartan'}),(ARMING,{'v':'iron'})]),
+ 'nell':('female','amber','shoot',[(B,{}),(HF,{'c2':'brown'}),('hair/long/hair_long.json',{'c':'chestnut'}),(PANTS,{'c':'brown'}),(BOOTS,{'c':'brown'}),(LEATHER,{'c1':'leather','c2':'bronze'}),(CAPE,{'c':'brown'}),(HOOD,{'c':'brown'}),('torso/backpack/quiver.json',{'v':'quiver'}),(GREATBOW,{'v':'great'}),(ARROW,{'v':'arrow'})]),
+ 'kiri':('female','olive','shoot',[(B,{}),(HF,{'c2':'brown'}),(ELF,{}),(WLUNAR,{'v':'forest'}),(PIXIE,{'c':'dark_brown'}),(PANTS,{'c':'forest'}),(BOOTS,{'c':'leather'}),(LEATHER,{'c1':'leather','c2':'brass'}),('torso/backpack/quiver.json',{'v':'quiver'}),(RECURVE,{'v':'medium'}),(ARROW,{'v':'arrow'})]),
+ 'bram':('male','light','thrust',[(B,{}),('head/heads/human/heads_human_male_elderly.json',{'c2':'blue'}),(BEARD,{'c':'white'}),(PANTS,{'c':'navy'}),(BOOTS,{'c':'brown'}),(SHIRT,{'c':'blue'}),(CAPE,{'c':'navy'}),(EPAU,{'c':'gold'}),(WIZ,{'v':'blue'}),(CRYST,{'v':'blue'})]),
+ 'mara':('female','bronze','slash',[(B,{}),(HF,{'c2':'green'}),('hair/long/hair_long.json',{'c':'black'}),(PANTS,{'c':'black'}),(BOOTS,{'c':'black'}),(SHIRT,{'c':'white'}),(CAPE,{'c':'red'}),(EPAU,{'c':'gold'}),('headwear/coverings/bandana/hat_bandana_pirate.json',{'c':'red'}),(SCIM,{'v':'scimitar'})]),
+ 'aria':('female','light','slash',[(B,{}),(HF,{'c2':'green'}),(WFEATH,{'v':'platinum'}),('hair/long/hair_long.json',{'c':'redhead'}),(LPLATE,{'c':'steel'}),(FPLATE,{'c':'steel'}),(PLATE,{'c':'steel'}),(PAUL,{'c':'silver'}),(CAPE,{'c':'red'}),(LONGALT,{'v':'longsword_alt'})]),
+ 'lumi':('female','light','thrust',[(B,{}),(HF,{'c2':'blue'}),(WLUNAR,{'v':'gold'}),('hair/xlong/hair_xlong.json',{'c':'blonde'}),(SHOES,{'c':'white'}),(DRESS,{'v':'white'}),(TIARA,{'v':'tiara_gold'}),(DIAM,{'v':'gold'})]),
+ 'aldric':('male','light','slash',[(B,{}),(HM,{'c2':'blue'}),(WFEATH,{'v':'blonde'}),('hair/beards/beards_trimmed.json',{'c':'chestnut'}),(LPLATE,{'c':'gold'}),(FPLATE,{'c':'gold'}),(PLATE,{'c':'gold'}),(PAUL,{'c':'gold'}),(BAUL,{'c':'gold'}),(CAPE,{'c':'red'}),(CROWN,{'v':'crown_gold'}),(GLOW,{'v':'red'})]),
+ 'grub':('male','green','slash',[(B,{}),('head/heads/fantasy/heads_goblin.json',{}),(PANTS,{'c':'tan'}),(SHIRT,{'c':'yellow'}),(BAUL,{'c':'bronze'}),('headwear/coverings/bandana/hat_bandana.json',{'c':'yellow'}),(FLAIL,{'v':'flail'})]),
+ 'chillido':('male','fur_grey','slash',[(B,{}),('head/heads/farm/heads_rat.json',{}),(PANTS,{'c':'gray'}),(LEATHER,{'c1':'black','c2':'iron'}),(CAPE,{'c':'brown'}),(KATANA,{'v':'katana'})]),
+ 'sssira':('female','green','thrust',[(B,{}),('head/heads/reptile/heads_lizard_female.json',{}),(PANTS,{'c':'tan'}),(LEATHER,{'c1':'teal','c2':'gold'}),(LEGION,{'c':'gold'}),(CAPE,{'c':'teal'}),(TRID,{'v':'brass'})]),
+ 'lupa':('female','fur_white','slash',[(B,{}),('head/heads/beast/heads_wolf_female.json',{}),(PANTS,{'c':'black'}),(LEATHER,{'c1':'black','c2':'silver'}),(PAUL,{'c':'silver'}),(CAPE,{'c':'gray'}),(SCYTHE,{'v':'scythe'})]),
+ 'huesos':('male',None,'slash',[('body/special/body_skeleton.json',{}),('head/heads/undead/heads_skeleton.json',{}),(CAPE,{'c':'black'}),(EPAU,{'c':'gold'}),('headwear/coverings/bandana/hat_bandana_pirate_skull.json',{'c':'black'}),(SABER,{'v':'saber'})]),
+ 'gorrak':('male','dark_green','slash',[(B,{}),('head/heads/fantasy/heads_orc_male.json',{}),(WLIZ,{'v':'black'}),(LPLATE,{'c':'iron'}),(PLATE,{'c':'iron'}),(LEGION,{'c':'iron'}),(CAPE,{'c':'red'}),(HORNED,{'c':'gold'}),(AXE,{'v':'waraxe'})]),
+ 'morgana':('female','lavender','thrust',[(B,{}),('head/heads/undead/heads_vampire.json',{}),(WBAT,{'v':'black'}),('hair/long/hair_long.json',{'c':'raven'}),(SHOES,{'c':'black'}),(DRESS,{'v':'purple'}),(CAPE,{'c':'purple'}),(TIARA,{'v':'tiara_purple'}),(CRYST,{'v':'purple'})]),
+ 'asterion':('male','fur_brown','thrust',[(B,{}),('head/heads/beast/heads_minotaur.json',{}),(WLIZ,{'v':'dark brown'}),(LPLATE,{'c':'gold'}),(PLATE,{'c':'gold'}),(PAUL,{'c':'gold'}),(BAUL,{'c':'gold'}),(CAPE,{'c':'purple'}),(CROWN,{'v':'crown_gold'}),(DSPEAR,{'v':'red'})]),
+}
