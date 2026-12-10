@@ -247,7 +247,7 @@ function damage(t,d,crit,src){
   t.hp-=d;t.flash=.12;if(t.hp<=0&&t.trait==='undead'&&!t.rez&&Math.random()<.35){t.rez=1;t.hp=t.max*.5;texts.push({x:t.x,y:t.y-40*t.s,txt:'¡Se levanta!',col:'#c89aff',t:0});fx('burst',t.x,t.y-16,{s:.6});return}if(t.wb){wbDmg+=d;t.hp=t.max}
   if(crit){texts.push({x:t.x,y:t.y-36*t.s,txt:Math.round(d)+'!',col:'#ffd24a',t:0,big:1});
     if(src&&(src.hero||src.boss||d>t.max*.3)&&hsCD<=0){hitStop=.075;hsCD=.45;camShake(2.6);fx('spark',t.x,t.y-16*t.s,{s:1,force:true});sfx('metal',{vol:.6,x:t.x})}}
-  else if(Math.random()<.3||d>25||t.boss)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:t.side===0?'#ff9a9a':'#fff',t:0});
+  else if(Math.random()<.45||d>25||t.boss)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:t.side===0?'#ff9a9a':'#fff',t:0});
   if(t.side===0&&!t.hero&&!t.wild&&t.hp<=0&&!t.dead&&!t.ink&&!G.pro&&!G.mode&&G.wave>3&&G.own[t.id])G.lost[t.id]=(G.lost[t.id]||0)+1;
   if(t.side===0&&!t.hero&&!t.wild&&!t.ink&&t.hp<=0)fallen.push({id:t.id,tier:t.tier,key:t.key,max:t.max,atk:t.atk,heal:t.heal});
   if(t.hp<=0){t.dead=true;t.anim='hurt';t.f=0;t.ft=0;onKill(t);
@@ -259,7 +259,7 @@ function damage(t,d,crit,src){
       for(let q=0;q<60;q++){const a=-Math.PI*Math.random(),sp=80+Math.random()*220;pAdd(bx,by-26*bs,Math.cos(a)*sp,Math.sin(a)*sp-60,1.4+Math.random()*.8,q%5?'#ffd24a':'#c9a2ff',q%5?3:3.5,340,0)}
       koBanner(t);}else if(t.wild&&Math.random()<.5)fx('burst',t.x,t.y-12,{s:.5});
     if((t.id==='slime'||t.id==='slimelava')&&t.s>=1){for(let q=0;q<2;q++){const c=mkUnit(t.id,WILD[t.id],1,1,t.x+(q?8:-8),t.y+(Math.random()-.5)*8,1,0);c.key=t.key;c.s=.6;c.max=c.hp=t.max*.3;c.atk=t.atk*.5;units.push(c)}}
-    if(t.side===1){if(!t.boss)waveKills++;if(t.boss){const gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;G.gems+=gm;try{flyTo('gems',Math.min(8,gm),'gem')}catch(e){};texts.push({x:t.x,y:t.y-60*t.s,txt:'+'+gm+' gemas',col:'#d9b8ff',t:0})}track('kills');if(t.boss)track('bosses');const g=Math.round((2+effWave())*(G.wave<=5&&!G.mode?2:1)*botin()*(t.boss?25:1)*(goldT>0?2:1));earn(g);sfx('coin',{chance:.04,vol:.25});if(t.boss||Math.random()<.35)texts.push({x:t.x,y:t.y-20,txt:'+'+g,col:'#ffcf4a',t:0});if(t.boss)burst(t.x,t.y-30,'#ffcf4a',30)}}
+    if(t.side===1){if(!t.boss){waveKills++;for(let q=0;q<3;q++)pAdd(t.x,t.y-12*t.s,(Math.random()-.5)*90,-90-Math.random()*70,.7,q?'#ffd24a':'#fff6b0',q?3:2.5,320,0)}if(t.boss){const gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;G.gems+=gm;try{flyTo('gems',Math.min(8,gm),'gem')}catch(e){};texts.push({x:t.x,y:t.y-60*t.s,txt:'+'+gm+' gemas',col:'#d9b8ff',t:0})}track('kills');if(t.boss)track('bosses');const g=Math.round((2+effWave())*(G.wave<=5&&!G.mode?2:1)*botin()*(t.boss?25:1)*(goldT>0?2:1));earn(g);sfx('coin',{chance:.04,vol:.25});if(t.boss||Math.random()<.35)texts.push({x:t.x,y:t.y-20,txt:'+'+g,col:'#ffcf4a',t:0});if(t.boss)burst(t.x,t.y-30,'#ffcf4a',30)}}
 }
 function areaDmg(side,x,y,r,d,src){if(GRID_OK){const hit=[];gridEach(1-side,x,y,r+40,o=>{if(!o.dead&&Math.hypot(o.x-x,o.y-y)<r+6*o.s)hit.push(o)});for(const o of hit)damage(o,d,false,src);return}for(const o of units)if(o.side!==side&&!o.dead&&Math.hypot(o.x-x,o.y-y)<r+6*o.s)damage(o,d,false,src)}
 function fire(u,t){
@@ -303,7 +303,7 @@ function nearestEnemy(u){
 function nearestEnemySlow(u){if(u.side===1&&!u.boss){for(const o of units)if(o.taunt&&o.side===0&&!o.dead&&Math.abs(o.x-u.x)<110&&Math.abs(o.y-u.y)<90)return o}let b=null,bd=1e9;for(const o of units)if(o.side!==u.side&&!o.dead&&o.x<WW+10+(o.boss?70*o.s:0)){const d=dist(u,o)-o.s*8;if(d<bd){bd=d;b=o}}return b}
 function healTarget(u){if(!GRID_OK)return healTargetSlow(u);let b=null,br=.92;const R=u.rng*1.8;gridEach(u.side,u.x,u.y,R,o=>{if(!o.dead&&o.hp/o.max<br&&dist(u,o)<R){br=o.hp/o.max;b=o}});return b}
 function healTargetSlow(u){let b=null,br=.92;for(const o of units)if(o.side===u.side&&!o.dead&&o.hp/o.max<br&&dist(u,o)<u.rng*1.8){br=o.hp/o.max;b=o}return b}
-const SPD=2.3;
+const SPD=2.75;   // ritmo frenético (+20%)
 function step(dt){
   phaseT+=dt;vowT=Math.max(0,vowT-dt);stepBig(dt);if(tsT>0){tsT-=dt;if(tsT<=0)timeResume()}buffT=Math.max(0,buffT-dt);shieldT=Math.max(0,shieldT-dt);goldT=Math.max(0,goldT-dt);
   const oriOn=units.some(o=>o.hid==='oriel'&&!o.dead);
@@ -315,7 +315,7 @@ function step(dt){
     scroll+=dt*60;
     for(const u of units){if(u.side!==0||u.dead)continue;const dx=u.slot[0]-u.x,dy=u.slot[1]-u.y,d=Math.hypot(dx,dy);
       if(d>1){const m=Math.min(d,(u.spd+220)*dt);u.x+=dx/d*m;u.y+=dy/d*m}u.dir=3;u.anim='walk'}
-    if(phaseT>(G.wave<=5&&!G.mode?.8:1.5))startBattle();
+    if(phaseT>(G.wave<=5&&!G.mode?.5:.85))startBattle();
   }else if(phase==='battle'){
     if(pendingBoss&&(waveKills>=waveTotal*.75||!units.some(u=>u.side===1&&!u.dead)))callBoss();
     if(!bossSaid&&bossOn){bossSaid=true;const b=units.find(u=>u.boss&&!u.dead);if(b)say(b,rnd(b.wild?WLINES[b.id]:LINES[enemyFac()].bossSay),3.2)}
@@ -323,7 +323,7 @@ function step(dt){
     else if(!live(1)&&!pendingBoss){bossOn=false;phase='won';phaseT=0;const g=15*G.wave;earn(g);G.gems+=3;try{flyTo('gold',8,'coin');flyTo('gems',3,'gem')}catch(e){}sfx('coins',{vol:.7});track('wins');if($('ko').hidden)banner('¡Victoria!','+'+fmt(g)+' de oro · +3 gemas');else setTimeout(()=>banner('¡Victoria!','+'+fmt(g)+' de oro · +3 gemas'),2300);if(G.farm){track('farm');save()}else{G.wave++;G.best=Math.max(G.best,G.wave);talk(0,'win');onWin(G.wave-1);save()}}
     else if(!live(0)){bossOn=false;pendingBoss=null;phase='lost';phaseT=0;banner('Retirada','Entrena y desafía al jefe cuando estés listo');G.wave=Math.max(1,G.wave-1);G.farm=G.wave>=3;talk(1,'win');onLose();save()}
     if(G.auto)autoSkills();
-  }else if(phase!=='pause'&&phaseT>(phase==='won'?1.1:1.8)){units=units.filter(u=>u.side===0&&!u.dead);startMarch()}
+  }else if(phase!=='pause'&&phaseT>(phase==='won'?.65:1.4)){units=units.filter(u=>u.side===0&&!u.dead);startMarch()}
   // charla
   talkT-=dt;
   if(talkT<=0){talkT=2+Math.random()*2.5;
@@ -345,7 +345,7 @@ function step(dt){
     u.retgt-=dt;
     if(u.role==='healer'){const h=healTarget(u);if(h){u.tgt=h}else if(!u.tgt||u.tgt.dead||u.tgt.side===u.side||u.retgt<=0){u.tgt=nearestEnemy(u);u.retgt=.5}}
     else if(!u.tgt||u.tgt.dead||u.retgt<=0){u.tgt=nearestEnemy(u);u.retgt=.5}
-    const t=u.tgt;u.acd-=dt*(u.side===0&&buffT>0?1.4:1);
+    const t=u.tgt;u.acd-=dt*1.2*(u.side===0&&buffT>0?1.4:1);
     if(u.anim==='atk'){animate(u,dt);continue}
     if(!t){u.anim='walk';u.f=0;continue}
     const dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy)||1,reach=u.rng+(t.s-1)*12+(u.s-1)*8;

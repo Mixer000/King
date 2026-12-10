@@ -7,6 +7,7 @@ os.makedirs(os.path.join(D,'dist'),exist_ok=True)
 head=r('head2.html')
 # Página completa para la web/app (el artifact de Claude agregaba esto solo)
 pre='<!doctype html>\n<html lang="es">\n<head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">\n'
-html=pre+head+s+'\n</html>\n'
+theme=r('theme.css') if os.path.exists(os.path.join(S,'theme.css')) else ''
+html=pre+head+('<style>\n'+theme+'</style>\n' if theme else '')+s+'\n</html>\n'
 open(os.path.join(D,'dist','index.html'),'w',encoding='utf-8').write(html)
 print('ok dist/index.html')
