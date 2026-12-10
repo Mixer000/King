@@ -160,3 +160,26 @@
 .rrow.top1{border:1.5px solid #ffd24a}.rrow.top2{border:1.5px solid #d8e0ff}.rrow.top3{border:1.5px solid #e0a070}
 .rrow{border-radius:10px}
 .arop .armid{color:#ffd24a}
+
+/* ---------- banner de entrada del jefe ---------- */
+.bossin{position:absolute;left:0;right:0;top:34%;z-index:12;pointer-events:none;display:flex;flex-direction:column;gap:6px}
+.bossin .tape{height:24px;overflow:hidden;background:repeating-linear-gradient(-45deg,#ffcc22 0 14px,#1a1010 14px 28px);box-shadow:0 0 0 2px #000,0 4px 12px #000a;transform:translateX(-110%)}
+.bossin .tape span{display:block;white-space:nowrap;font:700 15px/24px Pixelify Sans,sans-serif;color:#fff;text-shadow:2px 2px 0 #000,0 0 6px #ff2a2a;animation:tapescroll 2.6s linear infinite}
+.bossin .t2 span{animation-direction:reverse}
+@keyframes tapescroll{to{transform:translateX(-40%)}}
+.bossin .bcore{display:flex;align-items:center;gap:10px;margin:0 auto;padding:8px 18px 8px 10px;border-radius:16px;border:2px solid #ff5a3a;
+  background:linear-gradient(180deg,#3a0f18f2,#170610f2);box-shadow:0 0 0 2px #000,0 0 28px #ff3a2a99,inset 0 1px 0 #ffffff30;transform:scale(0)}
+.bossin .bp canvas{width:64px;height:64px;image-rendering:pixelated;filter:drop-shadow(0 0 6px #ff5a3a)}
+.bossin .btxt{display:flex;flex-direction:column}
+.bossin .btxt i{font:700 12px JerseyUI,Pixelify Sans,sans-serif;font-style:normal;color:#ff9a7a;letter-spacing:2px;text-transform:uppercase}
+.bossin .bn{font:700 22px Pixelify Sans,sans-serif;color:#fff;text-shadow:2px 2px 0 #000,0 0 12px #ff5a3a}
+.bossin .bt{font-size:12px;color:#ffd0b0}
+.bossin.go .t1{animation:tapein .35s cubic-bezier(.2,1.4,.5,1) forwards,tapeout .35s ease-in 2.2s forwards}
+.bossin.go .t2{animation:tapein2 .35s cubic-bezier(.2,1.4,.5,1) .08s forwards,tapeout2 .35s ease-in 2.2s forwards}
+.bossin.go .bcore{animation:corein .45s cubic-bezier(.2,1.6,.4,1) .15s forwards,coreshake .4s linear .6s 2,coreout .3s ease-in 2.25s forwards}
+@keyframes tapein{to{transform:translateX(0)}}@keyframes tapein2{from{transform:translateX(110%)}to{transform:translateX(0)}}
+@keyframes tapeout{from{transform:translateX(0)}to{transform:translateX(110%)}}@keyframes tapeout2{from{transform:translateX(0)}to{transform:translateX(-110%)}}
+@keyframes corein{0%{transform:scale(0) rotate(-6deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes coreshake{25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}100%{transform:translate(0,0)}}
+@keyframes coreout{to{transform:scale(0);opacity:0}}
+@media(prefers-reduced-motion:reduce){.bossin .tape span{animation:none}}

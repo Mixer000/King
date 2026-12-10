@@ -716,3 +716,22 @@ async function serverPull(kind,n){if(pullBusy)return;const feat=kind==='f';if(fe
       res.push({key:'h_'+h[0],name:h[1],r:x.r,extra,nw});G.hist=(G.hist||[]);G.hist.unshift([h[1],x.r,feat?'Destacado':'Héroes'])}}
   if(G.hist&&G.hist.length>40)G.hist.length=40;
   showResults(feat?'Héroe destacado':pk==='h'?'Portal de héroes':'Portal de reclutas',res);tutEvent('pull');buildHUD();renderSheet();save();refreshUI();netPush()}
+
+/* ---------- JEFES: entrada con banner y explosión final ---------- */
+const RINGS=[];
+function drawRings(){if(!RINGS.length)return;const now=performance.now();
+  for(let i=RINGS.length-1;i>=0;i--){const r=RINGS[i],p=(now-r.t0)/r.life;if(p>=1){RINGS.splice(i,1);continue}if(p<0)continue;
+    const rad=r.r0+(r.r1-r.r0)*(1-Math.pow(1-p,3));ctx.globalAlpha=(1-p)*.9;ctx.strokeStyle=r.col;ctx.lineWidth=r.w*(1-p)+1;
+    ctx.beginPath();ctx.ellipse(r.x,r.y,rad,rad*.42,0,0,7);ctx.stroke();ctx.globalAlpha=1}}
+function bossBlast(t){const x=t.x,y=t.y-20*t.s,s=t.s;
+  flash();camShake(16);hitStop=Math.max(hitStop,.12);sfx('fire2',{vol:1});sfx('roar2',{vol:.8});
+  fx('boom',x,y,{s:2.6*s/2,force:true});fx('shock',x,t.y,{s:9,force:true});
+  for(let k=0;k<5;k++)setTimeout(()=>{fx('boom',x+(Math.random()-.5)*70*s,y+(Math.random()-.5)*50*s,{s:1+Math.random()*.8,force:true});camShake(6)},80+k*90);
+  RINGS.push({x,y:t.y,r0:10,r1:WW*.9,w:10,col:'#fff6c0',t0:performance.now(),life:700},{x,y:t.y,r0:6,r1:WW*.6,w:6,col:'#ff8a3a',t0:performance.now()+90,life:650});
+  for(let q=0;q<70;q++){const a=Math.random()*Math.PI*2,sp=120+Math.random()*320;pAdd(x,y,Math.cos(a)*sp,Math.sin(a)*sp*.6-80,.9+Math.random()*.7,q%3?(q%2?'#ff8a3a':'#ffd24a'):'#3a2a1f',q%3?3.5:4.5,380,0)}
+  for(let q=0;q<40;q++)setTimeout(()=>pAdd(x+(Math.random()-.5)*40,y-10,(Math.random()-.5)*260,-200-Math.random()*200,1.6,Math.random()<.8?'#ffd24a':'#fff6b0',3,420,0),q*12)}
+function bossIntro(B){const o=$('bossIn');if(!o)return;
+  o.querySelector('.bn').textContent=B.bossName||'Jefe';o.querySelector('.bt').textContent=B.bossTitle||'';
+  const pc=o.querySelector('.bp');pc.textContent='';try{pc.append(cvIcon(B.key,96))}catch(e){}
+  o.hidden=false;o.classList.remove('go');void o.offsetWidth;o.classList.add('go');clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true;o.classList.remove('go')},2600);
+  sfx('roar2',{vol:.7});if(navigator.vibrate)try{navigator.vibrate([60,40,120])}catch(e){}}

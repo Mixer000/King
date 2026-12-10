@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="52dfc7c15b"</script>
+<script>window.BUILD="6452fadd27"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -670,6 +670,7 @@ html{background:#000}
     <div class="cutin" id="cutin" hidden><canvas width="120" height="120"></canvas><div><span></span><b></b></div></div>
     <div class="ko" id="ko" hidden><div class="rays"></div><b></b><span></span><small></small></div>
     <div class="banner" id="banner"></div>
+    <div class="bossin" id="bossIn" hidden><div class="tape t1"><span>⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠</span></div><div class="bcore"><div class="bp"></div><div class="btxt"><i>¡Aparece el jefe!</i><b class="bn"></b><small class="bt"></small></div></div><div class="tape t2"><span>⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠ JEFE ⚠</span></div></div>
     <div class="toast" id="toast"></div>
   </div>
   <div class="sheet" id="sheet" hidden><div class="shead" id="shead"></div><div class="sbody" id="sbody"></div><div class="sfoot" id="sfoot" hidden></div></div>
@@ -899,6 +900,29 @@ html{background:#000}
 .rrow.top1{border:1.5px solid #ffd24a}.rrow.top2{border:1.5px solid #d8e0ff}.rrow.top3{border:1.5px solid #e0a070}
 .rrow{border-radius:10px}
 .arop .armid{color:#ffd24a}
+
+/* ---------- banner de entrada del jefe ---------- */
+.bossin{position:absolute;left:0;right:0;top:34%;z-index:12;pointer-events:none;display:flex;flex-direction:column;gap:6px}
+.bossin .tape{height:24px;overflow:hidden;background:repeating-linear-gradient(-45deg,#ffcc22 0 14px,#1a1010 14px 28px);box-shadow:0 0 0 2px #000,0 4px 12px #000a;transform:translateX(-110%)}
+.bossin .tape span{display:block;white-space:nowrap;font:700 15px/24px Pixelify Sans,sans-serif;color:#fff;text-shadow:2px 2px 0 #000,0 0 6px #ff2a2a;animation:tapescroll 2.6s linear infinite}
+.bossin .t2 span{animation-direction:reverse}
+@keyframes tapescroll{to{transform:translateX(-40%)}}
+.bossin .bcore{display:flex;align-items:center;gap:10px;margin:0 auto;padding:8px 18px 8px 10px;border-radius:16px;border:2px solid #ff5a3a;
+  background:linear-gradient(180deg,#3a0f18f2,#170610f2);box-shadow:0 0 0 2px #000,0 0 28px #ff3a2a99,inset 0 1px 0 #ffffff30;transform:scale(0)}
+.bossin .bp canvas{width:64px;height:64px;image-rendering:pixelated;filter:drop-shadow(0 0 6px #ff5a3a)}
+.bossin .btxt{display:flex;flex-direction:column}
+.bossin .btxt i{font:700 12px JerseyUI,Pixelify Sans,sans-serif;font-style:normal;color:#ff9a7a;letter-spacing:2px;text-transform:uppercase}
+.bossin .bn{font:700 22px Pixelify Sans,sans-serif;color:#fff;text-shadow:2px 2px 0 #000,0 0 12px #ff5a3a}
+.bossin .bt{font-size:12px;color:#ffd0b0}
+.bossin.go .t1{animation:tapein .35s cubic-bezier(.2,1.4,.5,1) forwards,tapeout .35s ease-in 2.2s forwards}
+.bossin.go .t2{animation:tapein2 .35s cubic-bezier(.2,1.4,.5,1) .08s forwards,tapeout2 .35s ease-in 2.2s forwards}
+.bossin.go .bcore{animation:corein .45s cubic-bezier(.2,1.6,.4,1) .15s forwards,coreshake .4s linear .6s 2,coreout .3s ease-in 2.25s forwards}
+@keyframes tapein{to{transform:translateX(0)}}@keyframes tapein2{from{transform:translateX(110%)}to{transform:translateX(0)}}
+@keyframes tapeout{from{transform:translateX(0)}to{transform:translateX(110%)}}@keyframes tapeout2{from{transform:translateX(0)}to{transform:translateX(-110%)}}
+@keyframes corein{0%{transform:scale(0) rotate(-6deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes coreshake{25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}100%{transform:translate(0,0)}}
+@keyframes coreout{to{transform:scale(0);opacity:0}}
+@media(prefers-reduced-motion:reduce){.bossin .tape span{animation:none}}
 </style>
 <script>
 {
@@ -1105,6 +1129,9 @@ function spawnWave(){if(G.mode==='wb'){spawnWB();return}if(G.mode==='arena'){spa
   let B;if(sup){B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*(1+w*.03),3.6);B.key='w_dragon';B.s=2.2;B.ds=1.15}
   else if(w%10===5){B=mkUnit('pumpking',WILD.pumpking,1,1,0,WH/2,m*(1+w*.03),2.6);B.key='w_pumpking';B.s=2.6}
   else B=mkUnit(ef.ids[bt],bt,w>=8?3:w>=3?2:1,1,0,WH/2,m*(1+w*.02),2.6);
+  if(B.id==='dragon'){B.bossName='Dragón Rojo';B.bossTitle='Terror de los cielos'}
+  else if(B.id==='pumpking'){B.bossName='Rey Calabaza';B.bossTitle='Señor de la cosecha'}
+  else{const EP=['el Implacable','el Devorador','la Pesadilla','el Inquebrantable','el Carnicero','el Sombrío','el Rompehuesos','el Eterno'];B.bossName=ef.names[bt][(w>=8?3:w>=3?2:1)-1]+' '+EP[w%EP.length];B.bossTitle='Comandante de la oleada '+w}
   pendingBoss=B;
   // criaturas salvajes que se suman a la oleada
   const pool=Object.keys(WILD).filter(k=>WILD[k].from&&WILD[k].from<=w),nw=Math.min(45,2+Math.floor(w*1.1));let made=0,flowers=0;
@@ -1117,7 +1144,7 @@ function banner(t,s){const b=$('banner');b.textContent=t;if(s){const sm=document
 function toast(t,ms=3500){const b=$('toast');b.textContent=t;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),ms)}
 function startMarch(){phase='march';phaseT=0;setZone(G.mode==='wb'?4:G.mode==='tower'?2:zoneIdx(G.wave),curZone>=0);deploy()}
 function startBattle(){phase='battle';phaseT=0;spawnWave();if(!G.mode)banner(G.pro?'La última batalla':'Oleada '+G.wave,G.pro?'Derrota al Dragón rojo':'Derrota a la vanguardia para atraer al jefe')}
-function callBoss(){if(!pendingBoss)return;sfx('roar',{vol:1});const B=pendingBoss;pendingBoss=null;B.x=WW+40*B.s;B.y=WH/2;units.push(B);camFocus(WW*.8,WH/2-20,1.35,1.6);camShake(7);cine(1.9);bossOn=true;bossSaid=false;banner(B.id==='dragon'?'¡El Dragón rojo!':B.id==='pumpking'?'¡El Rey Calabaza!':'¡Llega el jefe!',B.id==='dragon'||B.id==='pumpking'?'Jefe supremo':'')}
+function callBoss(){if(!pendingBoss)return;sfx('roar',{vol:1});const B=pendingBoss;pendingBoss=null;B.x=WW+40*B.s;B.y=WH/2;units.push(B);camFocus(WW*.8,WH/2-20,1.35,1.6);camShake(7);cine(2.2);bossOn=true;bossSaid=false;slowT=Math.max(slowT,.9);bossIntro(B)}
 /* ---- sprites precalculados (rendimiento) ---- */
 const SPC={};
 function spr(key,w,h,fn){let c=SPC[key];if(!c){c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);SPC[key]=c}return c}
@@ -1147,7 +1174,7 @@ function damage(t,d,crit,src){
   if(t.side===0&&vowT>0){d*=.6;if(t.hp-d<1){d=Math.max(0,t.hp-1)}}
   if(t.side===0&&!t.hero&&t.hp-d<=0&&novSave&&units.some(o=>o.hid==='novia'&&!o.dead)){novSave=false;d=Math.max(0,t.hp-1);texts.push({x:t.x,y:t.y-40*t.s,txt:'¡Votos!',col:'#e8f4ff',t:0});fx('healring',t.x,t.y-14,{s:.8,force:true})}
   if(t.frz){t.frzD=(t.frzD||0)+d;t.flash=.12;if(Math.random()<.25)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:'#d8c8a0',t:0});return}
-  t.hp-=d;t.flash=.12;if(t.hp<=0&&t.trait==='undead'&&!t.rez&&Math.random()<.35){t.rez=1;t.hp=t.max*.5;texts.push({x:t.x,y:t.y-40*t.s,txt:'¡Se levanta!',col:'#c89aff',t:0});fx('burst',t.x,t.y-16,{s:.6});return}if(t.wb){wbDmg+=d;t.hp=t.max}
+  t.hp-=d;t.flash=.12;t.sq=Math.min(1,(t.sq>0?t.sq:0)+(t.boss?.35:.75));if(!t.boss&&!t.hero)t.x+=(t.side===0?-1:1)*(crit?3:1.2);if(t.hp<=0&&t.trait==='undead'&&!t.rez&&Math.random()<.35){t.rez=1;t.hp=t.max*.5;texts.push({x:t.x,y:t.y-40*t.s,txt:'¡Se levanta!',col:'#c89aff',t:0});fx('burst',t.x,t.y-16,{s:.6});return}if(t.wb){wbDmg+=d;t.hp=t.max}
   if(crit){texts.push({x:t.x,y:t.y-36*t.s,txt:Math.round(d)+'!',col:'#ffd24a',t:0,big:1});
     if(src&&(src.hero||src.boss||d>t.max*.3)&&hsCD<=0){hitStop=.075;hsCD=.45;camShake(2.6);fx('spark',t.x,t.y-16*t.s,{s:1,force:true});sfx('metal',{vol:.6,x:t.x})}}
   else if(Math.random()<.45||d>25||t.boss)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:t.side===0?'#ff9a9a':'#fff',t:0});
@@ -1155,7 +1182,7 @@ function damage(t,d,crit,src){
   if(t.side===0&&!t.hero&&!t.wild&&!t.ink&&t.hp<=0)fallen.push({id:t.id,tier:t.tier,key:t.key,max:t.max,atk:t.atk,heal:t.heal});
   if(t.hp<=0){t.dead=true;t.anim='hurt';t.f=0;t.ft=0;onKill(t);
     sfx(t.wild&&(t.id==='slime'||t.id==='slimelava')?'slime':'die',{chance:t.boss?0:.12,vol:.4,x:t.x});
-    if(t.boss){sfx('roar2',{vol:1});sfx('coins',{vol:.8});fx('boom',t.x,t.y-30*t.s,{s:1.8,force:true});fx('shock',t.x,t.y-10,{s:4.5,force:true});
+    if(t.boss){t.bossX=performance.now();setTimeout(()=>bossBlast(t),620);sfx('roar2',{vol:1});sfx('coins',{vol:.8});fx('boom',t.x,t.y-30*t.s,{s:1.8,force:true});fx('shock',t.x,t.y-10,{s:4.5,force:true});
       slowT=1.5;camFocus(t.x,t.y-24*t.s,1.7,2);camShake(11);flash();const bx=t.x,by=t.y,bs=t.s;
       setTimeout(()=>{fx('boom',bx-20*bs,by-20*bs,{s:1.3,force:true});camShake(7);sfx('fire2',{vol:.9})},280);
       setTimeout(()=>{fx('boom',bx+18*bs,by-36*bs,{s:1.5,force:true});fx('shock',bx,by-10,{s:7,force:true});camShake(9);sfx('hit3',{vol:1})},620);
@@ -1243,7 +1270,7 @@ function step(dt){
   gridBuild();
   for(const u of units){
     if(u.dead){u.dt+=dt;u.ft+=dt;if(u.ft>.1&&u.f<5){u.f++;u.ft=0}continue}
-    u.flash=Math.max(0,(u.flash||0)-dt);if(u.frz){continue}if(u.trait||u.psn)traitTick(u,dt);
+    u.flash=Math.max(0,(u.flash||0)-dt);if(u.sq)u.sq=Math.abs(u.sq)<.02?0:u.sq*Math.exp(-dt*13);if(u.frz){continue}if(u.trait||u.psn)traitTick(u,dt);
     if(phase==='march'&&u.side===0){animate(u,dt);continue}
     if(phase!=='battle'){idleTick(u,dt);continue}
     u.retgt-=dt;
@@ -1258,7 +1285,7 @@ function step(dt){
       if(u.slowT>0)u.slowT-=dt;const m=u.spd*SPD*dt*(u.side===0&&buffT>0?1.25:1)*(u.slowT>0?.45:1);u.x+=dx/d*m;u.y+=dy/d*m;dirTo(u,dx,dy);u.anim='walk';animate(u,dt);
     }else{
       dirTo(u,dx,dy);
-      if(u.acd<=0){u.anim='atk';u.f=0;u.ft=0;u.hitDone=false;u.acd=u.cd}
+      if(u.acd<=0){u.anim='atk';u.f=0;u.ft=0;u.hitDone=false;u.acd=u.cd;u.sq=-.9}
       else idleTick(u,dt)
     }
   }
@@ -1457,20 +1484,26 @@ function draw(){
     u.top=u.y-fy-ay*ds*(M?.8:.78);
     let SIM=u.ink?tintSheet(u.key,'#1c1c2c'):img,SKY=u.key,sx=u.f*fw,sy=row*fh,cflip=false;
     if(u.castT0&&!u.dead){const e=performance.now()-u.castT0,ci=imgs[u.key+'_cast'];if(e<1000&&ci){SIM=ci;SKY=u.key+'_cast';sx=Math.min(5,Math.floor(e/1000*6))*FW;sy=0;cflip=u.dir===1}else u.castT0=0}
+    const bxA=u.bossX&&u.dead?(performance.now()-u.bossX)/620:0;if(bxA>=1)continue;
+    let kx=1,ky=1;if(u.sq>0){kx=1+.24*u.sq;ky=1-.2*u.sq}else if(u.sq<0){kx=1-.1*-u.sq;ky=1+.14*-u.sq}if(bxA){kx*=1+bxA*.35;ky*=1+bxA*.35}
+    const SQ=kx!==1||ky!==1;if(SQ){ctx.save();ctx.translate(u.x,u.y);ctx.scale(kx,ky);ctx.translate(-u.x,-u.y)}
     if(cflip){ctx.save();ctx.translate(u.x*2,0);ctx.scale(-1,1)}
     if(u.hero&&!u.dead){const col=u.rar===4?prism():RCOL[u.rar||0],ts=SIM===img?tintSheet(u.key,col):null,o=1.3,t=performance.now()/400;
       ctx.globalAlpha=.22+.08*Math.sin(t*2);dE(ellF(col),u.x,u.y,16*u.s,6*u.s);ctx.globalAlpha=1;
       ctx.globalAlpha=.85+.15*Math.sin(t*3);const ts2=SIM===img?ts:tintSheet(SKY,col);for(const [ox,oy] of [[-o,0],[o,0],[0,-o],[0,o]])ctx.drawImage(ts2,sx,sy,fw,fh,u.x-ax*ds+ox,u.y-fy-ay*ds+oy,fw*ds,fh*ds);ctx.globalAlpha=1;
       if((u.rar||0)>=1&&Math.random()<.12+u.rar*.08)pAdd(u.x+(Math.random()-.5)*20*u.s,u.y-Math.random()*30*u.s,0,-25-Math.random()*20,.9,u.rar>=3&&Math.random()<.5?'#fff6c0':col,1.6,0,0)}
     ctx.drawImage(SIM,sx,sy,fw,fh,u.x-ax*ds,u.y-fy-ay*ds,fw*ds,fh*ds);
-    if(u.flash>0){ctx.globalAlpha=.5;ctx.globalCompositeOperation='lighter';ctx.drawImage(SIM,sx,sy,fw,fh,u.x-ax*ds,u.y-fy-ay*ds,fw*ds,fh*ds);ctx.globalCompositeOperation='source-over'}
+    const wf=bxA?((performance.now()/70|0)%2?1:.25):u.flash>0?Math.min(1,u.flash/.12)*.85:0;
+    if(wf>0&&imgs[SKY]){ctx.globalAlpha=wf;ctx.drawImage(tintSheet(SKY,'#ffffff'),sx,sy,fw,fh,u.x-ax*ds,u.y-fy-ay*ds,fw*ds,fh*ds);ctx.globalAlpha=1}
     if(cflip)ctx.restore();
+    if(SQ)ctx.restore();
     ctx.globalAlpha=1;
     if(!u.dead&&(u.hp<u.max||u.boss)){const w=u.boss?Math.min(70,22*u.s):18,h=u.boss?4:3,y=u.top-h-2;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(u.x-w/2,y,w,h);ctx.fillStyle=u.side===0?'#7ee08a':'#ff6b6b';ctx.fillRect(u.x-w/2,y,w*Math.max(0,u.hp/u.max),h)}
   }
   ctx.font='700 '+Math.round(10/Z)+'px JerseyUI,Pixelify Sans,sans-serif';ctx.textAlign='center';ctx.lineWidth=3/Z;ctx.strokeStyle='#000';
   for(const u of list)if(u.hero&&!u.dead)dT(txtS(u.hero,u.rar===4?prism():RCOL[u.rar||0],Math.round(10/Z),3/Z,'700'),u.x,u.top-6/Z);
   drawFx(false);
+  if(typeof drawRings==='function')drawRings();
   drawAmbient();drawLight();drawBig();
   for(const p of projs){
     if(p.kind==='fire'){ctx.globalCompositeOperation='lighter';ctx.drawImage(fireS(),p.x-11,p.y-11,22,22);ctx.globalCompositeOperation='source-over';if(Math.random()<.6)pAdd(p.x,p.y,(Math.random()-.5)*30,-20,.4,'#ff9a3a',3,0,0)}
@@ -2583,6 +2616,25 @@ async function serverPull(kind,n){if(pullBusy)return;const feat=kind==='f';if(fe
       res.push({key:'h_'+h[0],name:h[1],r:x.r,extra,nw});G.hist=(G.hist||[]);G.hist.unshift([h[1],x.r,feat?'Destacado':'Héroes'])}}
   if(G.hist&&G.hist.length>40)G.hist.length=40;
   showResults(feat?'Héroe destacado':pk==='h'?'Portal de héroes':'Portal de reclutas',res);tutEvent('pull');buildHUD();renderSheet();save();refreshUI();netPush()}
+
+/* ---------- JEFES: entrada con banner y explosión final ---------- */
+const RINGS=[];
+function drawRings(){if(!RINGS.length)return;const now=performance.now();
+  for(let i=RINGS.length-1;i>=0;i--){const r=RINGS[i],p=(now-r.t0)/r.life;if(p>=1){RINGS.splice(i,1);continue}if(p<0)continue;
+    const rad=r.r0+(r.r1-r.r0)*(1-Math.pow(1-p,3));ctx.globalAlpha=(1-p)*.9;ctx.strokeStyle=r.col;ctx.lineWidth=r.w*(1-p)+1;
+    ctx.beginPath();ctx.ellipse(r.x,r.y,rad,rad*.42,0,0,7);ctx.stroke();ctx.globalAlpha=1}}
+function bossBlast(t){const x=t.x,y=t.y-20*t.s,s=t.s;
+  flash();camShake(16);hitStop=Math.max(hitStop,.12);sfx('fire2',{vol:1});sfx('roar2',{vol:.8});
+  fx('boom',x,y,{s:2.6*s/2,force:true});fx('shock',x,t.y,{s:9,force:true});
+  for(let k=0;k<5;k++)setTimeout(()=>{fx('boom',x+(Math.random()-.5)*70*s,y+(Math.random()-.5)*50*s,{s:1+Math.random()*.8,force:true});camShake(6)},80+k*90);
+  RINGS.push({x,y:t.y,r0:10,r1:WW*.9,w:10,col:'#fff6c0',t0:performance.now(),life:700},{x,y:t.y,r0:6,r1:WW*.6,w:6,col:'#ff8a3a',t0:performance.now()+90,life:650});
+  for(let q=0;q<70;q++){const a=Math.random()*Math.PI*2,sp=120+Math.random()*320;pAdd(x,y,Math.cos(a)*sp,Math.sin(a)*sp*.6-80,.9+Math.random()*.7,q%3?(q%2?'#ff8a3a':'#ffd24a'):'#3a2a1f',q%3?3.5:4.5,380,0)}
+  for(let q=0;q<40;q++)setTimeout(()=>pAdd(x+(Math.random()-.5)*40,y-10,(Math.random()-.5)*260,-200-Math.random()*200,1.6,Math.random()<.8?'#ffd24a':'#fff6b0',3,420,0),q*12)}
+function bossIntro(B){const o=$('bossIn');if(!o)return;
+  o.querySelector('.bn').textContent=B.bossName||'Jefe';o.querySelector('.bt').textContent=B.bossTitle||'';
+  const pc=o.querySelector('.bp');pc.textContent='';try{pc.append(cvIcon(B.key,96))}catch(e){}
+  o.hidden=false;o.classList.remove('go');void o.offsetWidth;o.classList.add('go');clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true;o.classList.remove('go')},2600);
+  sfx('roar2',{vol:.7});if(navigator.vibrate)try{navigator.vibrate([60,40,120])}catch(e){}}
 
 /* ================= gacha ================= */
 const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));
