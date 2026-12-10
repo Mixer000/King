@@ -1,0 +1,3 @@
+server/.wrangler/
+game/dist/dbg.html
+node_modules/
