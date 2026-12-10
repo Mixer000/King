@@ -10,7 +10,7 @@ migrations_dir = "migrations"
 
 [vars]
 # ID de cliente OAuth de Google (web). Vacío = solo cuentas invitado.
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "693511200417-siqhn73a1tc14rn3qplmb9nj4lvpq7dg.apps.googleusercontent.com"
 # Paquete de la app en Google Play (para validar compras).
 PLAY_PACKAGE = "com.marchadelegiones.app"
 # Orígenes permitidos para el navegador (coma). "*" mientras se prueba.
