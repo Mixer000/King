@@ -111,6 +111,9 @@ async function route(req, env, url) {
 
   if (p === '/' || p === '/health') return json({ ok: true, game: 'marcha-de-legiones', t: now() });
 
+  // Configuración pública para el juego (el ID de cliente de Google no es secreto)
+  if (p === '/config' && m === 'GET') return json({ googleClientId: env.GOOGLE_CLIENT_ID || null });
+
   // Crear cuenta invitado
   if (p === '/auth/guest' && m === 'POST') {
     const b = await readJson(req);

@@ -540,7 +540,7 @@ async function api(method,path,body){const h={'content-type':'application/json'}
     if(r.status===401&&ACC&&ACC.token&&path!=='/auth/guest'){ACC.token=null;ACC.local=1;saveAcc()}
     return{s:r.status,j:j||{}}}catch(e){return{s:0,j:{error:'offline'}}}finally{clearTimeout(to)}}
 async function netRegister(name){const r=await api('POST','/auth/guest',{name});if(r.s===201){ACC.token=r.j.token;ACC.id=r.j.account.id;delete ACC.local;saveAcc();return true}return false}
-async function netServers(){if(!online())return null;const r=await api('GET','/me');if(r.s===200){NET.srvs=r.j.servers;ACC.dev=!!r.j.account.dev;saveAcc();return NET.srvs}return null}
+async function netServers(){if(!online())return null;const r=await api('GET','/me');if(r.s===200){NET.srvs=r.j.servers;ACC.dev=!!r.j.account.dev;ACC.google=!!r.j.account.google;saveAcc();return NET.srvs}return null}
 // Al abrir: si la cuenta se creó sin conexión, registrarla y subir sus partidas locales.
 async function netBoot(){if(NET.booted&&online())return netServers();NET.booted=true;
   if(!online()){if(!await netRegister(ACC.name))return null;
@@ -574,3 +574,22 @@ async function showRank(){const r=await api('GET','/s/'+ACC.srv+'/rank?by=power'
   const b=el('div','rankl');r.j.top.forEach((x,i)=>b.append(el('div','rrow'+(x.id===ACC.id?' me':''),'<i>'+(i+1)+'</i><span>'+x.name+'<small>'+FAC[x.fac].name+' · oleada '+x.best+'</small></span><b>'+fmt(x.power)+'</b>')));
   if(r.j.me&&r.j.me.pos>50)b.append(el('div','rrow me','<i>'+r.j.me.pos+'</i><span>Tú</span><b>'+fmt(r.j.me.v)+'</b>'));
   popOpen('🏆 Ranking · '+srvName(ACC.srv),b,[['Cerrar','ghost',null]],'force')}
+
+/* ---------- Iniciar sesión con Google ---------- */
+let GCFG=null;
+async function gConfig(){if(GCFG)return GCFG;const r=await api('GET','/config');if(r.s===200)GCFG=r.j.googleClientId||'';return GCFG||''}
+function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=rej;document.head.append(s)})}
+// Dibuja el botón oficial de Google en `box`. Devuelve false si aún no está configurado.
+async function gButton(box,mode){const cid=await gConfig();if(!cid||!box.isConnected)return false;try{await gLoad()}catch(e){return false}
+  google.accounts.id.initialize({client_id:cid,callback:r=>gDone(r.credential),ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true});
+  box.textContent='';google.accounts.id.renderButton(box,{theme:'filled_black',size:'large',shape:'rectangular',text:mode==='link'?'continue_with':'signin_with',locale:'es',width:Math.min(320,Math.max(200,box.clientWidth||280))});return true}
+async function gDone(idToken){const prevId=ACC&&ACC.token?ACC.id:null;
+  if(prevId&&G&&!titleOn){save();await netPush()}
+  const r=await api('POST','/auth/google',{idToken,name:(ACC&&ACC.name)||(G&&G.name)||'Comandante'});
+  if(r.s!==200){toast(r.j.message||'No se pudo iniciar con Google',2600);return}
+  const sw=!!prevId&&r.j.account.id!==prevId;
+  if(sw){try{Object.keys(localStorage).filter(k=>k.startsWith('legiones_')||k.startsWith('legVer_')).forEach(k=>localStorage.removeItem(k))}catch(e){}}
+  ACC=Object.assign(ACC||{},{token:r.j.token,id:r.j.account.id,name:r.j.account.name,google:true,t:(ACC&&ACC.t)||Date.now()});delete ACC.local;
+  if(sw||!prevId)ACC.srv=null;saveAcc();NET.srvs=null;await netServers();
+  if(sw||!prevId){toast(sw?'Entraste a tu cuenta de Google':'¡Sesión iniciada con Google!',2400);if(G){G=null;stopGame()}$('menu').hidden=true;try{openTab(null)}catch(e){}showStart('servers')}
+  else{toast('Cuenta vinculada con Google ✓',2400);if(!titleOn)openMenu('ajustes')}}

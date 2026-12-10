@@ -627,6 +627,10 @@ body{background:#000}
 .rankl{max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
 .rrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:5px 8px;background:#0b0705aa}
 .rrow i{font-style:normal;font-weight:700;color:var(--yel);text-align:center}.rrow small{display:block;color:var(--mute);font-size:11px}.rrow.me{outline:2px solid var(--yel)}
+
+.tor{text-align:center;color:#fff;font-size:13px;text-shadow:1px 1px 0 #000}
+.gsi{display:flex;justify-content:center;min-height:44px}
+.glink{margin:8px 0;padding:8px;background:#0b0705aa;border:2px solid #000}.glink p{margin:0 0 6px;font-size:13px;color:var(--mute)}
 </style>
 
 <div id="app">
@@ -1442,7 +1446,7 @@ function openMenu(t){mtab=t||mtab;$('menu').hidden=false;document.querySelectorA
     const vz=el('div','zrow');[[.2,'Bajo'],[.5,'Medio'],[.85,'Alto']].forEach(([v,l])=>{const b=txt('button','pill'+(Math.abs(musicVol-v)<.01?' on':''),'Volumen '+l);b.dataset.vol=v;if(Math.abs(musicVol-v)>=.01)b.style.background='#170f0a';vz.append(b)});B.append(vz);
     B.append(txt('h3','fd','Efectos de sonido'));const sz=el('div','zrow');[['1','Activados'],['0','Desactivados']].forEach(([v,l])=>{const b=txt('button','pill'+((sfxOn?'1':'0')===v?' on':''),l);b.dataset.sfx=v;if((sfxOn?'1':'0')!==v)b.style.background='#170f0a';sz.append(b)});B.append(sz);
     B.append(txt('h3','fd','Margen inferior (barra del teléfono)'));const sbz=el('div','zrow'),cur=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sb'))||0;[[0,'Ninguno'],[24,'Pequeño'],[48,'Grande']].forEach(([v,l])=>{const b=txt('button','pill'+(cur===v?' on':''),l);b.dataset.sbm=v;if(cur!==v)b.style.background='#170f0a';sbz.append(b)});B.append(sbz);
-    if(ACC){B.append(txt('h3','fd','Cuenta'));B.append(el('div','accrow','<span>ID de jugador <b>#'+ACC.id+'</b></span><span>Servidor <b>'+srvName(ACC.srv)+'</b></span><span>Bando <b>'+FAC[G.fac].name+' (permanente)</b></span>'));B.lastChild.append(el('span','',online()?'Nube <b>'+(NET.last?'guardado hace '+Math.max(0,Math.round((Date.now()-NET.last)/60000))+' min':'conectado')+'</b>':'Nube <b>sin conexión</b>'));const cs=txt('button','gbtn','Cambiar de servidor');cs.id='chSrv';cs.style.width='100%';B.append(cs)}
+    if(ACC){B.append(txt('h3','fd','Cuenta'));B.append(el('div','accrow','<span>ID de jugador <b>#'+ACC.id+'</b></span><span>Servidor <b>'+srvName(ACC.srv)+'</b></span><span>Bando <b>'+FAC[G.fac].name+' (permanente)</b></span>'));B.lastChild.append(el('span','','Inicio de sesión <b>'+(ACC.google?'Google ✓':'invitado')+'</b>'));B.lastChild.append(el('span','',online()?'Nube <b>'+(NET.last?'guardado hace '+Math.max(0,Math.round((Date.now()-NET.last)/60000))+' min':'conectado')+'</b>':'Nube <b>sin conexión</b>'));if(online()&&!ACC.google){const gl=el('div','glink');gl.append(txt('p','s','Vincula tu cuenta con Google para no perder tu progreso si cambias o pierdes el teléfono.'));const gb=el('div','gsi');gl.append(gb);B.append(gl);setTimeout(()=>gButton(gb,'link').then(ok=>{if(!ok)gl.remove()}),0)}const cs=txt('button','gbtn','Cambiar de servidor');cs.id='chSrv';cs.style.width='100%';B.append(cs)}
     if(isDev()){B.append(txt('h3','fd devh','Modo desarrollador'));const dv=el('div','devbox');const a1=txt('button','gbtn','Cambiar de bando (borra este servidor)');a1.id='newGame';const a2=txt('button','gbtn','Borrar perfil completo');a2.id='devWipe';const a3=txt('button','gbtn','Salir del modo desarrollador');a3.id='devOff';dv.append(a1,a2,a3);B.append(dv)}
     const vv=txt('p','s','Tu progreso se guarda en este dispositivo. Versión 0.21');vv.id='verTap';vv.style.cssText='font-size:12px;color:var(--mute);margin-top:12px';B.append(vv);
   }else if(mtab==='coleccion'){renderCollection(B)}else{B.innerHTML=$('creditsTpl').innerHTML+$('credits').innerHTML}
@@ -1522,7 +1526,7 @@ function renderFlow(){
     P.append(txt('div','tft','Crea tu perfil de comandante'));
     const inp=document.createElement('input');inp.className='nmin tinp';inp.id='accName';inp.maxLength=16;inp.placeholder='Nombre del comandante';inp.setAttribute('aria-label','Nombre del comandante');P.append(inp);
     const b=txt('button','big','Crear perfil');b.id='accCreate';P.append(b);
-    const g=txt('button','gbtn gplay','Iniciar con Google Play Juegos · próximamente');g.disabled=true;P.append(g);
+    P.append(txt('div','tor','o'));const gb=el('div','gsi');gb.id='gsiLogin';gb.append(txt('button','gbtn gplay','Iniciar con Google · próximamente'));gb.firstChild.disabled=true;P.append(gb);gButton(gb,'login');
   }else if(tStep==='servers'){
     P.append(txt('div','tft','Elige tu servidor'));
     const L=el('div','srvl');
@@ -2183,7 +2187,7 @@ async function api(method,path,body){const h={'content-type':'application/json'}
     if(r.status===401&&ACC&&ACC.token&&path!=='/auth/guest'){ACC.token=null;ACC.local=1;saveAcc()}
     return{s:r.status,j:j||{}}}catch(e){return{s:0,j:{error:'offline'}}}finally{clearTimeout(to)}}
 async function netRegister(name){const r=await api('POST','/auth/guest',{name});if(r.s===201){ACC.token=r.j.token;ACC.id=r.j.account.id;delete ACC.local;saveAcc();return true}return false}
-async function netServers(){if(!online())return null;const r=await api('GET','/me');if(r.s===200){NET.srvs=r.j.servers;ACC.dev=!!r.j.account.dev;saveAcc();return NET.srvs}return null}
+async function netServers(){if(!online())return null;const r=await api('GET','/me');if(r.s===200){NET.srvs=r.j.servers;ACC.dev=!!r.j.account.dev;ACC.google=!!r.j.account.google;saveAcc();return NET.srvs}return null}
 // Al abrir: si la cuenta se creó sin conexión, registrarla y subir sus partidas locales.
 async function netBoot(){if(NET.booted&&online())return netServers();NET.booted=true;
   if(!online()){if(!await netRegister(ACC.name))return null;
@@ -2217,6 +2221,25 @@ async function showRank(){const r=await api('GET','/s/'+ACC.srv+'/rank?by=power'
   const b=el('div','rankl');r.j.top.forEach((x,i)=>b.append(el('div','rrow'+(x.id===ACC.id?' me':''),'<i>'+(i+1)+'</i><span>'+x.name+'<small>'+FAC[x.fac].name+' · oleada '+x.best+'</small></span><b>'+fmt(x.power)+'</b>')));
   if(r.j.me&&r.j.me.pos>50)b.append(el('div','rrow me','<i>'+r.j.me.pos+'</i><span>Tú</span><b>'+fmt(r.j.me.v)+'</b>'));
   popOpen('🏆 Ranking · '+srvName(ACC.srv),b,[['Cerrar','ghost',null]],'force')}
+
+/* ---------- Iniciar sesión con Google ---------- */
+let GCFG=null;
+async function gConfig(){if(GCFG)return GCFG;const r=await api('GET','/config');if(r.s===200)GCFG=r.j.googleClientId||'';return GCFG||''}
+function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=rej;document.head.append(s)})}
+// Dibuja el botón oficial de Google en `box`. Devuelve false si aún no está configurado.
+async function gButton(box,mode){const cid=await gConfig();if(!cid||!box.isConnected)return false;try{await gLoad()}catch(e){return false}
+  google.accounts.id.initialize({client_id:cid,callback:r=>gDone(r.credential),ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true});
+  box.textContent='';google.accounts.id.renderButton(box,{theme:'filled_black',size:'large',shape:'rectangular',text:mode==='link'?'continue_with':'signin_with',locale:'es',width:Math.min(320,Math.max(200,box.clientWidth||280))});return true}
+async function gDone(idToken){const prevId=ACC&&ACC.token?ACC.id:null;
+  if(prevId&&G&&!titleOn){save();await netPush()}
+  const r=await api('POST','/auth/google',{idToken,name:(ACC&&ACC.name)||(G&&G.name)||'Comandante'});
+  if(r.s!==200){toast(r.j.message||'No se pudo iniciar con Google',2600);return}
+  const sw=!!prevId&&r.j.account.id!==prevId;
+  if(sw){try{Object.keys(localStorage).filter(k=>k.startsWith('legiones_')||k.startsWith('legVer_')).forEach(k=>localStorage.removeItem(k))}catch(e){}}
+  ACC=Object.assign(ACC||{},{token:r.j.token,id:r.j.account.id,name:r.j.account.name,google:true,t:(ACC&&ACC.t)||Date.now()});delete ACC.local;
+  if(sw||!prevId)ACC.srv=null;saveAcc();NET.srvs=null;await netServers();
+  if(sw||!prevId){toast(sw?'Entraste a tu cuenta de Google':'¡Sesión iniciada con Google!',2400);if(G){G=null;stopGame()}$('menu').hidden=true;try{openTab(null)}catch(e){}showStart('servers')}
+  else{toast('Cuenta vinculada con Google ✓',2400);if(!titleOn)openMenu('ajustes')}}
 
 /* ================= gacha ================= */
 const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));

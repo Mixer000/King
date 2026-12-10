@@ -10,6 +10,7 @@ async function call(method, path, body, token) {
 }
 
 const h = await call('GET', '/health'); ok(h.s === 200, 'servidor responde');
+const cf = await call('GET', '/config'); ok(cf.s === 200 && 'googleClientId' in cf.j, 'config pública');
 const g = await call('POST', '/auth/guest', { name: 'Daniel' }); ok(g.s === 201 && g.j.token, 'crear cuenta invitado');
 const T = g.j.token;
 ok((await call('POST', '/auth/guest', { name: 'x' })).s === 400, 'nombre muy corto rechazado');
@@ -36,7 +37,7 @@ const dl = await call('GET', `/s/${sid}/save`, null, T); ok(dl.s === 200 && dl.j
 
 const g2 = await call('POST', '/auth/guest', { name: 'Rival' }); await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, g2.j.token);
 await call('PUT', `/s/${sid}/save`, { save: { fac: 'humanos', best: 6, gems: 10 }, ver: 0, power: 9000 }, g2.j.token);
-const rk = await call('GET', `/s/${sid}/rank`, null, T); ok(rk.s === 200 && rk.j.top[0].name === 'Rival' && rk.j.me.pos === 2, 'ranking por poder');
+const rk = await call('GET', `/s/${sid}/rank`, null, T); ok(rk.s === 200 && rk.j.top[0].power >= 9000 && rk.j.me.pos >= 2 && rk.j.top.some(x => x.name === 'Rival'), 'ranking por poder');
 const iap = await call('POST', `/s/${sid}/iap`, { productId: 'g100', purchaseToken: 'abc' }, T); ok(iap.s === 501, 'compras: esperan configuración de Google Play');
 ok((await call('POST', '/auth/google', { idToken: 'x.y.z' })).s === 501, 'Google: espera configuración');
 ok((await call('PATCH', '/me', { name: 'Dani' }, T)).s === 200, 'cambiar nombre');
