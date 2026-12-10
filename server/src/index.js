@@ -106,15 +106,16 @@ function armyOf(saveTxt) {
 
 // ---------- antitrampas ----------
 // Revisa que la partida nueva sea posible comparada con la anterior.
-function checkSave(prev, next, elapsedMs, allowGems) {
+// Límites calibrados al ritmo real del juego: generosos para jugar normal, bloquean saltos imposibles.
+function checkSave(prev, next, elapsedMs, allowGems, prevPow, newPow) {
   const issues = [];
-  const s = Math.max(1, elapsedMs / 1000);
-  const pBest = prev?.best || 1, pGems = prev?.gems || 0;
-  // Oleadas: como mucho 1 cada 12 s de juego (+ margen)
-  if ((next.best || 1) > pBest + 3 + s / 12) issues.push('best');
-  // Gemas: como máximo lo que se puede ganar jugando (+ compras entregadas)
-  const gemCap = pGems + 400 + (s / 60) * 25 + allowGems;
-  if ((next.gems || 0) > gemCap) issues.push('gems');
+  const s = Math.max(1, elapsedMs / 1000), min = s / 60;
+  // Oleadas: las primeras duran ~3 s; margen de 8 + 1 cada 3 s
+  if ((next.best || 1) > (prev.best || 1) + 8 + s / 3) issues.push('best');
+  // Gemas: recompensas grandes (jefe mundial, cofres, calendario) + 60 por minuto + compras entregadas
+  if ((next.gems || 0) > (prev.gems || 0) + 1500 + min * 60 + allowGems) issues.push('gems');
+  // Ejército: el poder no puede multiplicarse de golpe (invocaciones x10 y mejoras incluidas)
+  if (prevPow > 0 && newPow > prevPow * (2.5 + min / 30) + 20000) issues.push('power');
   if (!FACS.includes(next.fac)) issues.push('fac');
   return issues;
 }
@@ -231,7 +232,8 @@ async function route(req, env, url) {
         return json({ error: 'conflict', ver: c.ver, savedAt: c.saved_at }, 409);
       }
       const prev = c.save ? { best: c.best, gems: c.gems } : null;
-      const issues = prev ? checkSave(prev, data, now() - c.saved_at, c.allow_gems) : (data.gems > 3000 || data.best > 40 ? ['fresh'] : []);
+      const newPow = armyPower(data);
+      const issues = prev ? checkSave(prev, data, now() - c.saved_at, c.allow_gems, c.power, newPow) : (data.gems > 8000 || data.best > 80 ? ['fresh'] : []);
       if (issues.length) {
         await env.DB.prepare('UPDATE characters SET flags=flags+1 WHERE account_id=? AND server_id=?').bind(acc.id, sid).run();
         // ANTICHEAT="block" en producción; "flag" (solo marcar) mientras la tienda es de prueba.
@@ -239,7 +241,7 @@ async function route(req, env, url) {
       }
       const txt = JSON.stringify(data);
       const t = now();
-      const power = Math.max(0, Math.min(1e15, Math.floor(+b.power || 0)));
+      const power = Math.round(Math.min(1e15, newPow));
       await env.DB.prepare(
         `UPDATE characters SET save=?, ver=ver+1, best=?, power=?, gems=?, allow_gems=0, saved_at=? WHERE account_id=? AND server_id=?`)
         .bind(txt, Math.max(1, data.best | 0), power, Math.max(0, data.gems | 0), t, acc.id, sid).run();
@@ -261,6 +263,21 @@ async function route(req, env, url) {
       return json({ ok: true });
     }
 
+    // Compra SIMULADA (tienda en modo prueba): se registra para que el antitrampas cuente esas gemas.
+    if (sub === '/iap/test' && m === 'POST') {
+      if (env.TEST_SHOP !== '1') throw new HttpError(403, 'test_shop_off', 'La tienda de prueba está desactivada');
+      await getChar(env, acc.id, sid);
+      const b = await readJson(req);
+      const items = PRODUCTS[b.productId];
+      if (!items) throw new HttpError(400, 'bad_product');
+      const gems = items.filter(it => it.t === 'gems').reduce((a, it) => a + it.v, 0);
+      const t = now();
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO grants (account_id,server_id,items,reason,created_at,acked_at) VALUES (?,?,?,?,?,?)').bind(acc.id, sid, JSON.stringify(items), 'prueba:' + b.productId, t, t),
+        env.DB.prepare('UPDATE characters SET allow_gems=allow_gems+? WHERE account_id=? AND server_id=?').bind(gems, acc.id, sid),
+      ]);
+      return json({ ok: true, items, test: true });
+    }
     // Validar una compra de Google Play y entregar el producto
     if (sub === '/iap' && m === 'POST') {
       await getChar(env, acc.id, sid);

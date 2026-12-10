@@ -226,7 +226,11 @@ function openShop(t){shopTab=t||shopTab;const o=$('shop');o.hidden=false;documen
       const b=txt('button','ubtn',G.skin===k?'Equipado':own?'Equipar':SKP[k]?'Comprar':'Bloqueado');b.dataset.skin=k;b.disabled=G.skin===k||(!own&&!SKP[k]);if(!own&&SKP[k]){b.innerHTML='';b.append(el('span','cost',SV.gem));b.lastChild.append(SKP[k])}c.append(b);g.append(c)});B.append(g)}}
 const bpFree=l=>[l===15||l===30?{t:'mfr',v:10}:l%5===0?{t:'gems',v:50}:{t:'goldx',v:40*l}];
 const bpPrem=l=>[l===30?{t:'skin',v:'sombra'}:l%10===0?{t:'ten',v:1}:(l===5||l===15||l===25)?{t:'mfr',v:10}:{t:'gems',v:30}];
-function buyTest(label,price,fn){popOpen('Compra de prueba',txt('p','rsub',label+' · '+price+' US$. Esto es una simulación: no se cobra nada. En Google Play aquí se abrirá el pago.'),[['Cancelar','ghost',null],['Simular compra','big',fn]],'force')}
+let buyKey=null;
+// La compra simulada se registra en el servidor para que el antitrampas cuente esas gemas; después se entrega igual que antes.
+function buyTest(label,price,fn){const k=buyKey;popOpen('Compra de prueba',txt('p','rsub',label+' · '+price+' US$. Esto es una simulación: no se cobra nada. En Google Play aquí se abrirá el pago.'),[['Cancelar','ghost',null],['Simular compra','big',async()=>{
+    if(online()&&k){const r=await api('POST','/s/'+ACC.srv+'/iap/test',{productId:k});if(r.s!==200&&r.s!==0){toast(r.j.message||'No se pudo registrar la compra',2400);return}}
+    fn();save();netPush()}]],'force')}
 function watchAd(fn,force){const a=$('adv');a.hidden=false;let n=3;const t=$('advT');t.textContent=n;clearInterval(a._i);a._i=setInterval(()=>{n--;t.textContent=n;if(n<=0){clearInterval(a._i);a.hidden=true;fn()}},1000)}
 
 /* ---------- UI por tick ---------- */
@@ -272,7 +276,7 @@ function metaClick(b){
   if(b.dataset.form){G.form=b.dataset.form;if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();save();return true}
   if(b.dataset.fuse!==undefined){fuse(+b.dataset.fuse);return true}
   if(b.dataset.sh){openShop(b.dataset.sh);return true}if(b.id==='shClose'){$('shop').hidden=true;return true}
-  if(b.dataset.buy){const k=b.dataset.buy;if(k==='welcome')buyTest('Pack de bienvenida','0,99',()=>{G.shop.welcome=1;$('shop').hidden=true;rewardPop('¡Pack de bienvenida!',[{t:'gems',v:1000},{t:'ten',v:1},{t:'skin',v:'oro'}])});
+  if(b.dataset.buy){const k=b.dataset.buy;buyKey=k;if(k==='welcome')buyTest('Pack de bienvenida','0,99',()=>{G.shop.welcome=1;$('shop').hidden=true;rewardPop('¡Pack de bienvenida!',[{t:'gems',v:1000},{t:'ten',v:1},{t:'skin',v:'oro'}])});
     else if(k==='pass')buyTest('Pase premium','4,99',()=>{G.bp.prem=true;save();openShop('pase');rewardPop('¡Pase premium activado!',[{t:'text',v:'Reclama las recompensas premium de cada nivel'}],{nogrant:true,nochest:true})});
     else if(k==='mweek')buyTest('Pack mítico semanal','4,99',()=>{G.shop.mweek=weekNum();rewardPop('¡Pack mítico!',[{t:'mfr',v:30},{t:'gems',v:300}]);openShop('ofertas')});
     else if(k[0]==='m'){const n=+k.slice(1);buyTest(n+' fragmentos míticos',b.dataset.price,()=>{rewardPop('Compra completada',[{t:'mfr',v:n}],{nochest:true})})}

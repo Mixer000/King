@@ -16,7 +16,9 @@ PLAY_PACKAGE = "com.marchadelegiones.app"
 # Orígenes permitidos para el navegador (coma). "*" mientras se prueba.
 ALLOW_ORIGIN = "*"
 # "flag" = solo marca trampas (pruebas). "block" = las rechaza (lanzamiento).
-ANTICHEAT = "flag"
+ANTICHEAT = "block"
+# Tienda simulada: "1" mientras no haya compras reales (registra las compras de prueba en el servidor)
+TEST_SHOP = "1"
 
 # Secretos (no van aquí; se cargan con `wrangler secret put`):
 #   GOOGLE_SA   -> JSON de la cuenta de servicio de Google Play (validar compras)

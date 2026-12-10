@@ -313,13 +313,12 @@ function armyOf(saveTxt) {
   }
 }
 __name(armyOf, "armyOf");
-function checkSave(prev, next, elapsedMs, allowGems) {
+function checkSave(prev, next, elapsedMs, allowGems, prevPow, newPow) {
   const issues = [];
-  const s = Math.max(1, elapsedMs / 1e3);
-  const pBest = prev?.best || 1, pGems = prev?.gems || 0;
-  if ((next.best || 1) > pBest + 3 + s / 12) issues.push("best");
-  const gemCap = pGems + 400 + s / 60 * 25 + allowGems;
-  if ((next.gems || 0) > gemCap) issues.push("gems");
+  const s = Math.max(1, elapsedMs / 1e3), min = s / 60;
+  if ((next.best || 1) > (prev.best || 1) + 8 + s / 3) issues.push("best");
+  if ((next.gems || 0) > (prev.gems || 0) + 1500 + min * 60 + allowGems) issues.push("gems");
+  if (prevPow > 0 && newPow > prevPow * (2.5 + min / 30) + 2e4) issues.push("power");
   if (!FACS.includes(next.fac)) issues.push("fac");
   return issues;
 }
@@ -421,14 +420,15 @@ async function route(req, env, url) {
         return json({ error: "conflict", ver: c.ver, savedAt: c.saved_at }, 409);
       }
       const prev = c.save ? { best: c.best, gems: c.gems } : null;
-      const issues = prev ? checkSave(prev, data, now() - c.saved_at, c.allow_gems) : data.gems > 3e3 || data.best > 40 ? ["fresh"] : [];
+      const newPow = armyPower(data);
+      const issues = prev ? checkSave(prev, data, now() - c.saved_at, c.allow_gems, c.power, newPow) : data.gems > 8e3 || data.best > 80 ? ["fresh"] : [];
       if (issues.length) {
         await env.DB.prepare("UPDATE characters SET flags=flags+1 WHERE account_id=? AND server_id=?").bind(acc.id, sid).run();
         if (env.ANTICHEAT === "block" && !acc.is_dev) return json({ error: "rejected", issues, ver: c.ver }, 422);
       }
       const txt = JSON.stringify(data);
       const t = now();
-      const power = Math.max(0, Math.min(1e15, Math.floor(+b.power || 0)));
+      const power = Math.round(Math.min(1e15, newPow));
       await env.DB.prepare(
         `UPDATE characters SET save=?, ver=ver+1, best=?, power=?, gems=?, allow_gems=0, saved_at=? WHERE account_id=? AND server_id=?`
       ).bind(txt, Math.max(1, data.best | 0), power, Math.max(0, data.gems | 0), t, acc.id, sid).run();
@@ -446,6 +446,20 @@ async function route(req, env, url) {
       }
       if (gems) await env.DB.prepare("UPDATE characters SET allow_gems=allow_gems+? WHERE account_id=? AND server_id=?").bind(gems, acc.id, sid).run();
       return json({ ok: true });
+    }
+    if (sub === "/iap/test" && m === "POST") {
+      if (env.TEST_SHOP !== "1") throw new HttpError(403, "test_shop_off", "La tienda de prueba est\xE1 desactivada");
+      await getChar(env, acc.id, sid);
+      const b = await readJson(req);
+      const items = PRODUCTS[b.productId];
+      if (!items) throw new HttpError(400, "bad_product");
+      const gems = items.filter((it) => it.t === "gems").reduce((a, it) => a + it.v, 0);
+      const t = now();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO grants (account_id,server_id,items,reason,created_at,acked_at) VALUES (?,?,?,?,?,?)").bind(acc.id, sid, JSON.stringify(items), "prueba:" + b.productId, t, t),
+        env.DB.prepare("UPDATE characters SET allow_gems=allow_gems+? WHERE account_id=? AND server_id=?").bind(gems, acc.id, sid)
+      ]);
+      return json({ ok: true, items, test: true });
     }
     if (sub === "/iap" && m === "POST") {
       await getChar(env, acc.id, sid);
@@ -612,7 +626,7 @@ var jsonError = /* @__PURE__ */ __name(async (request, env, _ctx, middlewareCtx)
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
 
-// .wrangler/tmp/bundle-1MnXd8/middleware-insertion-facade.js
+// .wrangler/tmp/bundle-FiGO9B/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
@@ -644,7 +658,7 @@ function __facade_invoke__(request, env, ctx, dispatch, finalMiddleware) {
 }
 __name(__facade_invoke__, "__facade_invoke__");
 
-// .wrangler/tmp/bundle-1MnXd8/middleware-loader.entry.ts
+// .wrangler/tmp/bundle-FiGO9B/middleware-loader.entry.ts
 var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;

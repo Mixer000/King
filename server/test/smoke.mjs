@@ -28,12 +28,13 @@ const save1 = { fac: 'monstruos', wave: 3, best: 3, gems: 300, gold: 500, own: {
 const p1 = await call('PUT', `/s/${sid}/save`, { save: save1, ver: 0, power: 1200 }, T); ok(p1.s === 200 && p1.j.ver === 1, 'subir partida');
 const p2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 4 }, ver: 0 }, T); ok(p2.s === 409, 'versión vieja → conflicto');
 const wrongFac = await call('PUT', `/s/${sid}/save`, { save: { ...save1, fac: 'humanos' }, ver: 1 }, T); ok(wrongFac.s === 409, 'partida con otro bando rechazada');
-const STRICT = process.env.STRICT === '1';
-const cheat = await call('PUT', `/s/${sid}/save`, { save: { ...save1, gems: 999999 }, ver: 1 }, T); if (STRICT) ok(cheat.s === 422 && cheat.j.issues.includes('gems'), 'trampa de gemas bloqueada'); else ok(cheat.s === 200, 'trampa de gemas marcada (modo pruebas)');
-const cheat2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 500 }, ver: 1 }, T); if (STRICT) ok(cheat2.s === 422, 'trampa de oleadas bloqueada');
-const vNow = (await call('GET', `/s/${sid}/save`, null, T)).j.ver;
-const p3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 5, gems: 350 }, ver: vNow, power: 2500 }, T); ok(p3.s === 200, 'progreso normal aceptado');
-const dl = await call('GET', `/s/${sid}/save`, null, T); ok(dl.s === 200 && dl.j.save.best === 5, 'descargar partida');
+const cheat = await call('PUT', `/s/${sid}/save`, { save: { ...save1, gems: 999999 }, ver: 1 }, T); ok(cheat.s === 422 && cheat.j.issues.includes('gems'), 'antitrampas: 999.999 gemas bloqueadas');
+const cheat2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 500 }, ver: 1 }, T); ok(cheat2.s === 422 && cheat2.j.issues.includes('best'), 'antitrampas: 500 oleadas de golpe bloqueadas');
+const cheat3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, own: { goblin: 999, orco: 999 }, lvl: { goblin: 90, orco: 90 } }, ver: 1 }, T); ok(cheat3.s === 422 && cheat3.j.issues.includes('power'), 'antitrampas: ejército inflado bloqueado');
+const legit = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 9, gems: 700, own: { goblin: 14, orco: 8 }, lvl: { goblin: 7, orco: 4 } }, ver: 1 }, T); ok(legit.s === 200, 'antitrampas: progreso normal rápido aceptado');
+const tb = await call('POST', `/s/${sid}/iap/test`, { productId: 'g2600' }, T); ok(tb.s === 200, 'compra de prueba registrada');
+const p3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 10, gems: 3350, own: { goblin: 14, orco: 8 }, lvl: { goblin: 7, orco: 4 } }, ver: legit.j.ver, power: 2500 }, T); ok(p3.s === 200, 'antitrampas: gemas de compra de prueba aceptadas');
+const dl = await call('GET', `/s/${sid}/save`, null, T); ok(dl.s === 200 && dl.j.save.best === 10, 'descargar partida');
 
 const g2 = await call('POST', '/auth/guest', { name: 'Rival' }); await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, g2.j.token);
 await call('PUT', `/s/${sid}/save`, { save: { fac: 'humanos', best: 6, gems: 10, own: { soldado: 8, arquera: 4 }, lvl: { soldado: 5 }, team: [], heroes: {}, up: { atk: 3, hp: 2 } }, ver: 0, power: 2600 }, g2.j.token);
