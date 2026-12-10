@@ -1,0 +1,10 @@
+// Publica el juego (archivos estáticos de game/dist) como Worker "kinggame".
+// Cloudflare lo despliega solo en cada push a main.
+{
+  "name": "kinggame",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./game/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
