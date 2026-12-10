@@ -1,3 +1,5 @@
 server/.wrangler/
 game/dist/dbg.html
 node_modules/
+game/tools/sim/out/
+game/tools/sim/node_modules/

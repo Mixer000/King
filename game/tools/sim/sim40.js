@@ -1,49 +1,70 @@
-// Partida simulada: jugador automático sobre el motor real, tiempo acelerado.
-const {chromium,devices}=require('playwright');const fs=require('fs');
-(async()=>{const FAC=+(process.argv[2]||0),TARGET=+(process.argv[3]||40),MAXSIM=+(process.argv[4]||5400);
-const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],deviceScaleFactor:1});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('http://localhost:8768/dbg.html');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('legApi','http://127.0.0.1:1')});await p.reload();await p.waitForTimeout(1500);
-await p.fill('#accName','Sim');await p.click('#accCreate');await p.waitForTimeout(500);await p.click('[data-srv="s1"]');await p.click('.fac >> nth='+FAC);await p.click('#popF button >> nth=-1');await p.waitForTimeout(800);await p.click('#storyS');await p.waitForTimeout(2500);
-const E=s=>p.evaluate(x=>__e(x),s);
-// cerrar ventanas que aparezcan (como haría un jugador)
-const closeAll=async()=>{for(let i=0;i<6;i++){const v=await p.evaluate(()=>{const vis=id=>{const e=document.getElementById(id);return e&&!e.hidden};
-  if(vis('gacha')){const b=document.getElementById('gClose');if(b&&b.offsetParent){b.click();return 'g'}const s=document.getElementById('gSkip');s&&s.click();return 'gs'}
-  if(vis('story')){const b=document.getElementById('storyB');if(b&&!b.hidden){b.click();return 's'}const k=document.querySelector('#story button:not([hidden])');k&&k.click();return 'ss'}
-  if(vis('pop')){const bs=[...document.querySelectorAll('#popF button')].filter(b=>!b.disabled);const b=bs.find(b=>/Reponer todo|Reponer lo que alcance|Reclamar|Continuar|Aceptar|Genial|Cerrar|OK|Listo/i.test(b.textContent))||bs[bs.length-1];b&&b.click();return 'p:'+(b?b.textContent:'')}
-  if(vis('evo')){document.getElementById('evo').click();return 'e'}
-  return ''});if(!v)break;await p.waitForTimeout(250)}};
-await closeAll();
-await E(`(()=>{G.tut=99;G.auto=true;window.SIM={t:0,log:[],lw:G.wave,deaths:0,losses:{},fs:0,ws:0,pulls:{t:0,h:0}};
-const oL=window.onLose;window.onLose=function(){SIM.losses[G.wave+1]=(SIM.losses[G.wave+1]||0)+1;return oL.apply(this,arguments)};
-window.AI=function(){const g0=G.gold;
-  if(lostN()&&phase!=='battle')refill(false);
-  // 1) tropas mientras haya espacio
-  for(let k=0;k<6&&totalOwn()<cap();k++){const n=cap()-totalOwn()>=10&&G.gold>=pullCost('t',10)?10:1;if(G.gold<pullCost('t',n)*(n===1?1.5:1))break;pull('t',n);SIM.pulls.t+=n}
-  // 1b) con el cuartel lleno, seguir invocando por fichas (25% del oro)
-  if(totalOwn()>=cap()){let bud=G.gold*.15;while(bud>=pullCost('t',10)){bud-=pullCost('t',10);pull('t',10);SIM.pulls.t+=10}}
-  // 2) cuartel si el ejército está lleno
-  if(totalOwn()>=cap()&&G.up.cuartel<ECO.cuartel.max){const cc=ecoCost('cuartel',G.up.cuartel);if(cc<=G.gold*.6){G.gold-=cc;G.up.cuartel++}}
-  // 3) niveles con 70% del oro, 4) ataque/vida/tesorería con el resto
-  const keep=G.gold*.3;G.gold-=keep;upAll();G.gold+=keep;
-  for(const k of ['atk','hp','tesoro']){const cc=ecoCost(k,G.up[k]);if(cc<=G.gold*.34){G.gold-=cc;G.up[k]++}}
-  // gemas: tiradas x10 de héroes, gratis diarias
-  try{pull('h',0)}catch(e){}if(G.gems>=900){pull('h',10);SIM.pulls.h+=10}
+// Partida simulada: un jugador automático juega el juego real (mismo motor) con el tiempo acelerado.
+// Uso:  node game/tools/sim/sim40.js --fac 0 --target 40 --max-min 150
+//   --fac       0 = Humanos, 1 = Monstruos
+//   --target    oleada a alcanzar (por defecto 40)
+//   --max-min   minutos de juego simulados como máximo (por defecto 150)
+//   --out       carpeta de resultados (por defecto game/tools/sim/out)
+// Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
+const fs = require('fs'), path = require('path');
+const { args, startGame, closeAll, mmss, FACN } = require('./common');
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'real-max-min': 25, out: path.join(__dirname, 'out') });
+
+(async () => {
+  const FAC = A.fac, TARGET = A.target, MAXSIM = A['max-min'] * 60;
+  fs.mkdirSync(A.out, { recursive: true });
+  const { p, E, errs, close } = await startGame(FAC, 'Sim');
+  await closeAll(p);
+  // Jugador automático: decide cada 10 s de juego, como un jugador razonable.
+  await E(`(()=>{G.tut=99;G.auto=true;window.SIM={t:0,log:[],lw:G.wave,fs:0,pulls:{t:0,h:0},loss:{}};
+window.AI=function(){
+  if(lostN()&&phase!=='battle')refill(false);                       // 1) reponer bajas
+  for(let k=0;k<6&&totalOwn()<cap();k++){const n=cap()-totalOwn()>=10&&G.gold>=pullCost('t',10)?10:1;if(G.gold<pullCost('t',n)*(n===1?1.5:1))break;pull('t',n);SIM.pulls.t+=n} // 2) llenar el cuartel
+  if(totalOwn()>=cap()){let bud=G.gold*.15;while(bud>=pullCost('t',10)){bud-=pullCost('t',10);pull('t',10);SIM.pulls.t+=10}} // 3) seguir invocando por fichas
+  if(totalOwn()>=cap()&&G.up.cuartel<ECO.cuartel.max){const cc=ecoCost('cuartel',G.up.cuartel);if(cc<=G.gold*.6){G.gold-=cc;G.up.cuartel++}} // 4) cuartel
+  const keep=G.gold*.3;G.gold-=keep;upAll();G.gold+=keep;            // 5) "Mejorar todo" con el 70%
+  for(const k of ['atk','hp','tesoro']){const cc=ecoCost(k,G.up[k]);if(cc<=G.gold*.34){G.gold-=cc;G.up[k]++}} // 6) Reino
+  try{pull('h',0)}catch(e){}if(G.gems>=900){pull('h',10);SIM.pulls.h+=10} // 7) héroes con gemas
   G.team=HEROES[G.fac].filter(h=>G.heroes[h[0]]).sort((a,c)=>(c[3]*10+G.heroes[c[0]].stars)-(a[3]*10+G.heroes[a[0]].stars)).slice(0,3).map(h=>h[0]);
-  // desafiar al jefe cuando la probabilidad es buena o tras 4 min entrenando
-  if(G.farm){SIM.fs+=10;if(winP(power(true),wavePow(G.wave+1))>=.6||SIM.fs>240){SIM.fs=0;challenge()}}else SIM.fs=0};
-window.SNAP=function(){const r=ids().map(id=>vetRank(id));return{wave:G.wave,t:Math.round(SIM.t),pow:Math.round(power()),rec:Math.round(wavePow(G.wave)),gold:Math.round(G.gold),gems:G.gems,own:totalOwn(),cap:cap(),lvl:ids().map(id=>G.lvl[id]).join('/'),vet:r.join(''),combos:Object.keys(COMBO).join(','),fb:FACB,heroes:Object.keys(G.heroes).length,team:G.team.join(','),farm:G.farm,up:G.up.atk+'/'+G.up.hp+'/'+G.up.tesoro+'/'+G.up.cuartel,lost:lostN()}};
+  if(G.farm){SIM.fs+=10;if(winP(power(true),wavePow(G.wave+1))>=.6||SIM.fs>240){SIM.fs=0;challenge()}}else SIM.fs=0}; // 8) revancha
+window.SNAP=function(){return{wave:G.wave,t:Math.round(SIM.t),pow:Math.round(power()),rec:Math.round(wavePow(G.wave)),gold:Math.round(G.gold),gems:G.gems,own:totalOwn(),cap:cap(),lvl:ids().map(id=>G.lvl[id]).join('/'),vet:ids().map(id=>vetRank(id)).join(''),combos:Object.keys(COMBO).join(','),heroes:Object.keys(G.heroes).length,team:G.team.join(','),up:G.up.atk+'/'+G.up.hp+'/'+G.up.tesoro+'/'+G.up.cuartel,lost:lostN()}};
 requestAnimationFrame=()=>0;})()`);
-await p.waitForTimeout(200);
-const t0=Date.now();let lastAI=0,best=0;const OUT='/tmp/claude-0/s/392762298194/scratchpad/sim_'+FAC+'.json';
-while(true){
-  const r=await E(`(()=>{let n=0;while(n<600){if(phase==='pause'||!document.getElementById('pop').hidden||!document.getElementById('gacha').hidden||!document.getElementById('story').hidden)break;step(1/30);SIM.t+=1/30;n++;if(G.wave!==SIM.lw){SIM.log.push(SNAP());SIM.lw=G.wave}}
-    return [SIM.t,G.wave,phase,G.best]})()`);
-  if(r[0]-lastAI>=10){lastAI=r[0];await E('AI()')}
-  await closeAll();
-  if(r[2]==='pause'){await p.waitForTimeout(300)} // deja correr los setTimeout del juego (cofres, capítulos)
-  if(r[3]>best){best=r[3];console.log('oleada',best,'t='+Math.floor(r[0]/60)+'m',Math.round((Date.now()-t0)/1000)+'s reales')}
-  if(r[3]>=TARGET+1||r[0]>MAXSIM)break;
-  if((Date.now()-t0)>25*60*1000)break;
+  const t0 = Date.now(); let lastAI = 0, best = 0, lastW = 0;
+  while (true) {
+    const r = await E(`(()=>{let n=0;while(n<600){if(phase==='pause'||!document.getElementById('pop').hidden||!document.getElementById('gacha').hidden||!document.getElementById('story').hidden)break;
+      const w0=G.wave;step(1/30);SIM.t+=1/30;n++;if(G.wave<w0)SIM.loss[w0]=(SIM.loss[w0]||0)+1;if(G.wave!==SIM.lw){SIM.log.push(SNAP());SIM.lw=G.wave}}
+      return [SIM.t,G.wave,phase,G.best]})()`);
+    if (r[0] - lastAI >= 10) { lastAI = r[0]; await E('AI()'); }
+    await closeAll(p);
+    if (r[2] === 'pause') await p.waitForTimeout(300); // deja correr los temporizadores del juego (cofres, capítulos)
+    if (r[3] > best) { best = r[3]; console.log('oleada', best, 'a los', mmss(r[0])); }
+    if (r[3] >= TARGET + 1 || r[0] > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
+  }
+  const d = JSON.parse(await E('JSON.stringify({log:SIM.log,loss:SIM.loss,pulls:SIM.pulls,end:SNAP()})'));
+  d.fac = FACN[FAC]; d.errors = errs.slice(0, 10); d.build = await E('window.BUILD||""');
+  fs.writeFileSync(path.join(A.out, 'sim_' + FAC + '.json'), JSON.stringify(d));
+  const md = report(d, TARGET, MAXSIM);
+  fs.writeFileSync(path.join(A.out, 'informe_sim_' + FAC + '.md'), md);
+  console.log('\n' + md);
+  await close();
+})();
+
+// Informe corto (para pegar en el chat): hitos, muros, estado final.
+function report(d, TARGET, MAXSIM) {
+  const L = d.log, e = d.end, first = {}; let best = 0, prev = 0; const walls = [];
+  for (const r of L) if (r.wave > best) { const dt = r.t - prev; if (dt > 240) walls.push([r.wave - 1, dt]); best = r.wave; prev = r.t; first[r.wave] = r; }
+  const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
+  const lines = [];
+  lines.push(`# Partida simulada · ${d.fac} · build ${d.build}`);
+  lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
+  lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');
+  lines.push('| Oleada | Tiempo | Poder | Recom. | Tropas | Niveles (tier 1→9) | Veteranía | Combos |', '|---|---|---|---|---|---|---|---|');
+  for (const w of Object.keys(first).map(Number).filter(w => w % 5 === 0)) { const r = first[w]; lines.push(`| ${w} | ${mmss(r.t)} | ${fmt(r.pow)} | ${fmt(r.rec)} | ${r.own}/${r.cap} | ${r.lvl} | ${r.vet} | ${r.combos || '—'} |`); }
+  lines.push('', '## Muros (oleadas donde se quedó trabado más de 4 min)');
+  if (!walls.length) lines.push('Ninguno.');
+  for (const [w, dt] of walls) lines.push(`- Oleada ${w}: ${mmss(dt)}${d.loss[w] ? ' · ' + d.loss[w] + ' derrotas' : ''}`);
+  lines.push('', '## Estado final');
+  lines.push(`Oleada ${e.wave} · poder ${fmt(e.pow)} (recom. ${fmt(e.rec)}) · tropas ${e.own}/${e.cap} · bajas pendientes ${e.lost} · niveles ${e.lvl} · veteranía ${e.vet} · combos ${e.combos || '—'} · héroes ${e.heroes} (${e.team}) · Reino atk/vida/tesoro/cuartel ${e.up} · oro ${fmt(e.gold)} · gemas ${e.gems} · invocaciones tropas ${d.pulls.t}, héroes ${d.pulls.h}`);
+  if (d.errors.length) lines.push('', '## Errores del juego', ...d.errors.map(x => '- ' + x));
+  return lines.join('\n') + '\n';
 }
-const out=await E('JSON.stringify({log:SIM.log,losses:SIM.losses,pulls:SIM.pulls,end:SNAP(),bes:Object.keys(G.heroes)})');
-fs.writeFileSync('/tmp/claude-0/s/392762298194/scratchpad/sim_'+FAC+'.json',out);console.log('real',Math.round((Date.now()-t0)/1000),'s');console.log(errs.slice(0,5));await b.close()})();
+function fmt(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); }
