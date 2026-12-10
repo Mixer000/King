@@ -1,0 +1,19 @@
+{
+  "name": "Marcha de Legiones",
+  "short_name": "Legiones",
+  "description": "Juego idle de ejércitos: invoca héroes, evoluciona tropas y conquista.",
+  "id": "/",
+  "start_url": "/?src=app",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#120d0b",
+  "theme_color": "#2b2019",
+  "lang": "es",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
