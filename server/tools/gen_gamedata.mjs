@@ -7,7 +7,7 @@ const code = src.slice(src.indexOf('const FW='), src.indexOf('\n', end)) ;
 const fn = new Function('window', 'document', code + '\nreturn {TIERS,FAC,HEROES,HROLE,HR,RMULT,EVO,HODDS,TODDS,TRAR,PITY};');
 const D = fn({}, { getElementById: () => null, createElement: () => ({ getContext: () => ({}) }) });
 const out = {
-  tiers: D.TIERS.map(t => ({ hp: t.hp, atk: t.atk, unlock: t.unlock })),
+  tiers: D.TIERS.map(t => ({ hp: t.hp, atk: t.atk, unlock: t.unlock, role: t.role })),
   hodds: D.HODDS, todds: D.TODDS, trar: D.TRAR, pity: D.PITY,
   heroesByFac: Object.fromEntries(Object.entries(D.HEROES).map(([f, L]) => [f, L.map(h => [h[0], h[3]])])),
   fac: Object.fromEntries(Object.entries(D.FAC).map(([k, f]) => [k, f.ids])),

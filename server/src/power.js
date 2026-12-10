@@ -7,6 +7,15 @@ const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
 // Veteranía: XP promedio por tropa → ★ (≥8) +10%, ★★ (≥25) +20%, ★★★ (≥60) +35%
 const vetMult = (s, id) => { const n = num(s.own && s.own[id], 2000); if (!n) return 1; const a = Math.min(100, num(s.vx && s.vx[id], 200000) / n); return a >= 60 ? 1.35 : a >= 25 ? 1.2 : a >= 8 ? 1.1 : 1; };
 
+// Combos de clase (igual que el juego): cada combo activo +4%, bono de bando con 2+ combos +6%.
+const COMBOS = [[['fast', .10, 3], ['melee', .20, 6]], [['ranged', .20, 6], ['magic', .06, 2]], [['tank', .12, 4], ['healer', .08, 3]], [['fast', .10, 3], ['ranged', .16, 5]]];
+function comboMult(s) {
+  const ids = D.fac[s.fac], cap = Math.min(150, 50 + 10 * num(s.up && s.up.cuartel, 1000)), c = {}; let tot = 0;
+  ids.forEach((id, i) => { if (s.off && s.off[id]) return; const n = num(s.own && s.own[id], 2000), r = D.tiers[i].role; c[r] = (c[r] || 0) + n; tot += n; });
+  const k = tot > cap ? cap / tot : 1; for (const r in c) c[r] = Math.floor(c[r] * k);
+  const n = COMBOS.filter(req => req.every(([r, pct, min]) => (c[r] || 0) >= Math.max(min, Math.ceil(cap * pct)))).length;
+  return 1 + .04 * n + (n >= 2 ? .06 : 0);
+}
 export function armyPower(s) {
   if (!s || !D.fac[s.fac]) return 0;
   let p = 0;
@@ -22,7 +31,7 @@ export function armyPower(s) {
     const k = 1 + .25 * (num(st(id).stars, 5) - 1 || 0);
     for (const [t, v] of h.bonus) { if (t === 'atk') atk += v * k; else if (t === 'hp') hp += v * k; }
   }
-  p *= Math.sqrt((1 + atk) * (1 + hp));
+  p *= Math.sqrt((1 + atk) * (1 + hp)) * comboMult(s);
   for (const id of team) {
     const h = D.heroes[id]; if (!h || !st(id)) continue;
     const T = D.hrole[D.hr[id] || 'warrior'];

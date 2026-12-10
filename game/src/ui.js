@@ -305,6 +305,7 @@ function initUI(){
     if(b.id==='rankBtn'&&G){rankPop('power');return}
     if(b.id==='recP'&&G){openTab('army');return}
     if(b.id==='chalB'&&G){challenge();return}
+    if(b.dataset&&b.dataset.combo&&G){comboCard(b.dataset.combo);return}
     if(b.id==='bossI'&&G){if(G.farm&&!G.mode&&!G.pro)challenge();else if(!G.mode&&!G.pro){const nx=Math.ceil(G.wave/5)*5,bi=bossInfo(nx),l=nx-G.wave;toast(l?'Jefe en '+l+' oleada'+(l>1?'s':'')+': '+bi.name:'¡Este es el jefe: '+bi.name+'!',2200)}return}
     if(b.dataset&&b.dataset.go&&G){$('menu').hidden=true;openTab(b.dataset.go);return}
     if(b.id==='verTap'){b._n=(b._n||0)+1;if(b._n>=7){try{localStorage.setItem('legDev','1')}catch(_){}toast('Modo desarrollador activado',1600);openMenu('ajustes')}return}

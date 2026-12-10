@@ -119,7 +119,7 @@ function tutEvent(k){if(!G||G.pro)return;
 
 /* ---------- combos ---------- */
 let comboN=0,comboLast=0,comboTop=0;
-function onKill(t){if(!G||t.side!==1)return;if(!G.pro){G.bes[t.key]=(G.bes[t.key]||0)+1}
+function onKill(t){if(!G||t.side!==1)return;if(FACB&&G.fac==='monstruos'&&!G.pro){frenzy=Math.min(5,frenzy+1);frenzyT=3}if(!G.pro){G.bes[t.key]=(G.bes[t.key]||0)+1}
   const now=performance.now();if(now-comboLast>1800){comboN=0;comboTop=0}comboN++;comboLast=now;
   const c=$('combo');if(comboN>=5&&$('pop').hidden&&$('shop').hidden&&$('menu').hidden&&$('gacha').hidden){c.hidden=false;c.querySelector('b').textContent='x'+comboN;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
   const M=[[25,'¡MASACRE!'],[50,'¡IMPARABLE!'],[100,'¡LEGENDARIO!'],[200,'¡DIVINO!']];for(const [n,l] of M)if(comboN===n&&comboTop<n){comboTop=n;c.querySelector('span').textContent=l;c.classList.add('cbig');setTimeout(()=>c.classList.remove('cbig'),1200);sfx('buff',{vol:.9});camShake(3)}}
@@ -247,10 +247,10 @@ function metaUI(){if(!G)return;comboTick();
   tutTick()}
 function metaSheet(H,Bd){
   if(tab==='army'){const ln=lostN();if(ln){const rb=el('div','lostbar');const bt=txt('button','ubtn evo','');bt.id='refillBtn';rb.append(txt('span','','⚔ '+ln+' bajas'),bt);Bd.prepend(rb);sheetUpd.push(()=>{const ok=phase!=='battle';bt.disabled=!ok||!lostN();bt.textContent=ok?'Reponer ('+fmt(refillCost())+' oro)':'Tras el jefe';})}
-    const fr=el('div','formrow');fr.append(txt('span','s','Formación:'));const p=el('div','pills');Object.entries(FORMS).forEach(([k,f])=>{const b=txt('button','pill'+(G.form===k?' on':''),f[0]);b.dataset.form=k;p.append(b)});fr.append(p,txt('div','s fdesc',FORMS[G.form][1]));Bd.prepend(fr);
+    const fr=el('div','formrow');fr.append(txt('span','s','Formación:'));const p=el('div','pills');Object.entries(FORMS).forEach(([k,f])=>{const b=txt('button','pill'+(G.form===k?' on':''),f[0]);b.dataset.form=k;p.append(b)});fr.append(p,txt('div','s fdesc',FORMS[G.form][1]));Bd.prepend(fr);fr.after(comboPanel());
     Bd.querySelectorAll('[data-up]').forEach(ub=>{const i=+ub.dataset.up,T=TRAITS[ids()[i]];if(T){const tl=el('div','trait','<b style="color:'+TCOL[T[0]]+'">◆ '+T[1]+':</b> '+T[2]);ub.closest('.tc').insertBefore(tl,ub.parentNode)}const tc=ub.closest('.tc'),id=ids()[i],tg=el('button','fieldtg'+(G.off[id]?' off':''));tg.dataset.field=id;tg.textContent=G.off[id]?'Reserva':'En campo';tg.title='Elegir si esta tropa va a la batalla';tc.append(tg);tc.classList.toggle('benched',!!G.off[id]);
     if(i>=8)return;const fb=el('button','fbtn');fb.dataset.fuse=i;fb.title='Fusionar 3 en 1 tropa superior';fb.textContent='3→1';ub.parentNode.classList.add('two');ub.parentNode.append(fb);sheetUpd.push(()=>{fb.disabled=!canFuse(i)})})}
-  if(tab==='heroes'){Bd.append(txt('h3','fd','Sinergias'));Bd.lastChild.style.margin='10px 0 6px';(SYN[G.fac]||[]).forEach(s=>{const on=G.team.includes(s[0])&&G.team.includes(s[1]);const r=el('div','syn'+(on?' on':''));r.append(cvIcon('h_'+s[0],32,!G.heroes[s[0]]),cvIcon('h_'+s[1],32,!G.heroes[s[1]]));const m=el('div','');m.append(txt('b','',s[2]),txt('div','s',s[3]+(on?' · ACTIVA':' · equipa a ambos')));r.append(m);Bd.append(r)})}
+  if(tab==='heroes'){Bd.append(txt('h3','fd','Vínculos de héroes'));Bd.lastChild.style.margin='10px 0 6px';(SYN[G.fac]||[]).forEach(s=>{const on=G.team.includes(s[0])&&G.team.includes(s[1]);const r=el('div','syn'+(on?' on':''));r.append(cvIcon('h_'+s[0],32,!G.heroes[s[0]]),cvIcon('h_'+s[1],32,!G.heroes[s[1]]));const m=el('div','');m.append(txt('b','',s[2]),txt('div','s',s[3]+(on?' · ACTIVA':' · equipa a ambos')));r.append(m);Bd.append(r)})}
   if(tab==='eco'){const p=H.querySelector('.pills');if(p&&!p.querySelector('[data-rs="ren"]')){const b=txt('button','pill'+(reinoSub==='ren'?' on':''),'Renacer');b.dataset.rs='ren';p.append(b)}}}
 function metaClick(b){
   if(G.pro&&(b.dataset.nav||b.id==='menuBtn'||b.id==='profBtn'||b.closest('#sideB'))){toast('Primero termina la batalla del prólogo.',1500);return true}
@@ -749,3 +749,23 @@ setInterval(()=>{try{
   if(open||cineBusy||(typeof POPQ!=='undefined'&&POPQ.length)){pauseIdle=0;return}
   if((pauseIdle+=500)>=1500){pauseIdle=0;units=units.filter(u=>u.side===0&&!u.dead);startMarch()}
 }catch(e){}},500);
+
+/* ---------- combos de clase: panel y HUD ---------- */
+function comboCounts(){return roleCount(formation().map(p=>p.tier))}
+function comboPanel(){const box=el('div','combox'),cnt=comboCounts(),S=comboEval(cnt);
+  box.append(txt('h3','fd','Combos de clase'),txt('div','s','Se activan al desplegar según las tropas en campo y valen toda la oleada.'));
+  const tag=(now,nx)=>now&&nx?' <i>ACTIVO</i>':now?' <i class="warn">ACTIVO · repón bajas o se pierde</i>':nx?' <i class="nx">LISTO · próxima oleada</i>':'';
+  COMBOS.forEach(c=>{const on=COMBO[c.k]||S.on[c.k],r=el('div','cbrow'+(on?' on':''));
+    const reqs=c.req.map(q=>{const have=cnt[q[0]]||0,need=comboNeed(q),R=RLI[q[0]];return '<span class="'+(have>=need?'ok':'no')+'">'+R[0]+' '+R[1]+' '+have+'/'+need+'</span>'}).join(' ');
+    r.innerHTML='<div class="cic">'+c.ic+'</div><div><b>'+c.n+tag(!!COMBO[c.k],!!S.on[c.k])+'</b><div class="creq">'+reqs+'</div><div class="s">'+c.d+'</div></div>';box.append(r)});
+  const F=FBON[G.fac];if(F){const r=el('div','cbrow fb'+(S.fac||FACB?' on':''));r.innerHTML='<div class="cic">'+F[1]+'</div><div><b>'+F[0]+tag(FACB,S.fac)+'</b><div class="s">'+F[2]+' ('+S.n+'/2)</div></div>';box.append(r)}
+  return box}
+function comboHud(){const e=$('combos');if(!e||!G)return;const hide=G.pro||G.mode==='wb';e.hidden=hide;if(hide)return;
+  const sig=COMBOS.map(c=>COMBO[c.k]?1:0).join('')+(FACB?1:0);if(e._s===sig)return;e._s=sig;e.textContent='';
+  COMBOS.forEach(c=>{const b=txt('button','cchip'+(COMBO[c.k]?' on':''),c.ic);b.dataset.combo=c.k;e.append(b)});
+  const F=FBON[G.fac];if(F){const b=txt('button','cchip fb'+(FACB?' on':''),F[1]);b.dataset.combo='fac';e.append(b)}}
+setInterval(()=>{try{comboHud()}catch(e){}},500);
+function comboCard(k){const cnt=comboCounts(),S=comboEval(cnt);
+  if(k==='fac'){const F=FBON[G.fac];toast(F[1]+' '+F[0]+(FACB?' · ACTIVO':' · inactivo')+' — '+F[2]+' (ahora '+S.n+'/2 combos)',4200);return}
+  const c=COMBOS.find(x=>x.k===k);if(!c)return;
+  toast(c.ic+' '+c.n+(COMBO[k]?' · ACTIVO':' · inactivo')+' — '+c.req.map(q=>RLI[q[0]][1]+' '+(cnt[q[0]]||0)+'/'+comboNeed(q)).join(', ')+'. '+c.d,4200)}

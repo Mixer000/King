@@ -225,3 +225,18 @@
 /* ---- portada con arte propio ---- */
 html.tart .title .sky{background:#140c22 url(bg/title.webp) center top/cover no-repeat!important}
 html.tart .title .sky::after{content:'';position:absolute;inset:0;background:linear-gradient(#0000 55%,#0a0614cc 85%,#0a0614 100%)}
+
+/* ---- combos de clase ---- */
+.combos{display:flex;gap:4px;margin:4px 0 0 6px;pointer-events:auto}
+.combos .cchip{min-width:34px;height:22px;padding:0 5px;border-radius:999px;border:2px solid #3a3360;background:#0e0b1dcc;font:700 11px/18px sans-serif;filter:grayscale(1);opacity:.55}
+.combos .cchip.on{filter:none;opacity:1;border-color:var(--t-gold);background:linear-gradient(#3a2f78,#1d1640);box-shadow:0 0 8px #ffd24a88;animation:pwp 1.6s infinite}
+.combos .cchip.fb.on{border-color:#ff8a4a;box-shadow:0 0 10px #ff6a2a99}
+#app.open .combos{display:none}
+.combox{margin:8px 0;padding:8px;border-radius:12px;border:2px solid #3a3360;background:#120e28cc}
+.combox h3{margin:0 0 2px}
+.combox .cbrow{display:flex;gap:8px;align-items:flex-start;margin-top:6px;padding:6px;border-radius:10px;background:#0b0816;border:1px solid #2a2450;opacity:.75}
+.combox .cbrow.on{opacity:1;border-color:var(--t-gold);background:linear-gradient(90deg,#2a2160,#120e28)}
+.combox .cic{font-size:18px;min-width:44px;text-align:center;filter:grayscale(1)}.combox .cbrow.on .cic{filter:none}
+.combox b i.warn{background:#ff9a5a}.combox b i.nx{background:#8affa0}
+.combox b i{font-style:normal;font-size:10px;color:#2a1600;background:#ffd24a;border-radius:6px;padding:0 5px;margin-left:4px}
+.combox .creq{font-size:11px;margin:2px 0}.combox .creq .ok{color:#8affa0}.combox .creq .no{color:#ff9a8a}
