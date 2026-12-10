@@ -51,8 +51,8 @@ function refreshUI(){
   $('gold').textContent=fmt(G.gold);$('gps').textContent='+'+(gps()<10?gps().toFixed(1):fmt(gps()))+'/s';$('gems').textContent=fmt(G.gems);$('pPow').textContent=fmt(power());try{powTick()}catch(e){}
   // oleada
   $('stTitle').textContent=ZONES[zoneIdx(G.wave)].sh+' · Oleada '+G.wave;const B=units.find(u=>u.boss&&!u.dead),bar=$('stBar');
-  if(B){bar.classList.add('boss');bar.style.width=Math.max(0,B.hp/B.max*100)+'%';$('stKc').textContent=(B.wild?WILD[B.id].name:'Jefe')+' · '+fmt(Math.max(0,B.hp))}
-  else{bar.classList.remove('boss');const p=phase==='battle'?Math.min(1,waveKills/Math.max(1,waveTotal*.75)):phase==='won'?1:0;bar.style.width=(p*100)+'%';$('stKc').textContent=phase==='march'?'En marcha…':Math.min(waveKills,waveTotal)+'/'+waveTotal}
+  if(B){bar.classList.add('boss');bar.style.width=Math.max(0,B.hp/B.max*100)+'%';$('stKc').textContent=(B.bossName||(B.wild?WILD[B.id].name:'Jefe'))+' · '+fmt(Math.max(0,B.hp))}
+  else{bar.classList.remove('boss');const p=phase==='battle'?Math.min(1,waveKills/Math.max(1,waveTotal*(waveBoss?.75:1))):phase==='won'?1:0;bar.style.width=(p*100)+'%';$('stKc').textContent=phase==='march'?'En marcha…':Math.min(waveKills,waveTotal)+'/'+waveTotal}
   $('bossI').classList.toggle('on',!!B);
   // guía
   const g=guidePick(),gb=$('guide');gb.hidden=!g;
@@ -97,6 +97,7 @@ function renderSheet(){
       c.append(pt,n,s,ev,bt);g.append(c);
       const upd=()=>{const l=G.lvl[id],fo=formOf(l),nE=EVO.find(e=>e>l);
         s.innerHTML='';s.append(txt('span','r'+TRAR[i],RAR[TRAR[i]]),' · Nv '+(l+1)+' · '+G.own[id]+' en filas');
+        {const ro=RLI[T.role],sc=ADV[T.role];s.append(txt('span','cls',ro[0]+' '+ro[1]+(sc?' · fuerte vs '+sc.map(k=>RLI[k][0]+' '+RLI[k][1]).join(', '):'')));if(G.own[id]){const vr=vetRank(id),va=vetAvg(id),nx=VR[vr];s.append(txt('span','cls vet',(vr?'★'.repeat(vr)+' ':'')+VN[vr]+(nx?' · '+Math.floor(va)+'/'+nx+' XP':' · máx.')));if(nx){const vb=el('div','vbar'),vi=el('i','');vi.style.width=Math.min(100,va/nx*100)+'%';vb.append(vi);s.append(vb)}}}
         ev.textContent='';if(lock){ev.append(txt('div','s','Se desbloquea en la oleada '+T.unlock))}
         else if(nE!==undefined){const need=EVOF[EVO.indexOf(nE)],br=el('div','bar');const bi=el('i');bi.style.width=Math.min(100,G.fichas[id]/need*100)+'%';br.append(bi);ev.append(br,txt('div','s','Fichas '+G.fichas[id]+'/'+need+' · evoluciona en nv '+(nE+1)))}
         else ev.append(txt('div','s','Forma final · fichas '+G.fichas[id]));

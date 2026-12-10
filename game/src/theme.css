@@ -183,3 +183,15 @@
 @keyframes coreshake{25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}100%{transform:translate(0,0)}}
 @keyframes coreout{to{transform:scale(0);opacity:0}}
 @media(prefers-reduced-motion:reduce){.bossin .tape span{animation:none}}
+
+/* ---- jefes / revancha / aviso de oleada ---- */
+.goal.bw{border-color:#ff5a3a!important;color:#ffd0b0;animation:pwp 1.2s infinite}
+.intel{display:block;width:max-content;max-width:92vw;margin:4px 0 0 6px;padding:2px 10px;border-radius:999px;border:2px solid #3a8ad8;background:#0b1a30e6;color:#cfe8ff;font:700 12px JerseyUI,Pixelify Sans,sans-serif;box-shadow:var(--t-frame)}
+.chalb.rev{flex-direction:row;gap:8px;padding:6px 14px 6px 8px;border-radius:14px;white-space:nowrap;background:linear-gradient(#5a2a8a 0 50%,#3e1a66 50%);border:2px solid #c8a0ff;animation:none}
+.chalb.rev .rvp{width:44px;height:44px;border-radius:10px;background:#0b0716;box-shadow:inset 0 0 0 2px #000}
+.chalb.rev .rvt{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.chalb.rev b{font-size:15px}.chalb.rev small{font-size:11px}.chalb.rev .rvc{color:#ffd0f0}
+.chalb.rev.ready{background:linear-gradient(#f2c23a 0 50%,#c8901a 50%);border-color:#fff2b0;color:#2a1600;animation:chb .7s ease-in-out infinite}
+.chalb.rev.ready b,.chalb.rev.ready small{text-shadow:none;color:#2a1600}
+.tc .cls{display:block;font-size:11px;color:#bcd8ff;margin-top:2px}.tc .vet{color:#ffd24a;font-weight:700}
+.tc .vbar{height:4px;background:#000;border-radius:2px;margin-top:3px;overflow:hidden}.tc .vbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd24a,#ff8af0)}

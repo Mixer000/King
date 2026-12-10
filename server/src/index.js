@@ -99,11 +99,12 @@ const ARENA_TRIES = 5;
 function arenaTries(c) { const day = new Date().toISOString().slice(0, 10); return ARENA_TRIES - (c.arena_day === day ? c.arena_n : 0); }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // Extrae del guardado solo lo necesario para combatir contra ese ejército.
+function vxOf(s) { const o = {}; if (s.vx && typeof s.vx === 'object') for (const k of Object.keys(s.own || {})) { const v = Number(s.vx[k]) || 0; if (v > 0) o[k] = Math.min(v, ((s.own[k] | 0) || 0) * 100); } return o; }
 function armyOf(saveTxt) {
   try {
     const s = JSON.parse(saveTxt); if (!s || !s.own || !s.fac) return null;
     const heroes = {}; for (const id of (s.team || []).slice(0, 3)) if (s.heroes && s.heroes[id]) heroes[id] = { stars: s.heroes[id].stars | 0, lvl: s.heroes[id].lvl | 0 };
-    return { fac: s.fac, own: s.own, lvl: s.lvl || {}, team: Object.keys(heroes), heroes, up: { atk: (s.up && s.up.atk) | 0, hp: (s.up && s.up.hp) | 0, cuartel: (s.up && s.up.cuartel) | 0 }, best: s.best | 0, form: s.form || null };
+    return { fac: s.fac, own: s.own, lvl: s.lvl || {}, team: Object.keys(heroes), heroes, up: { atk: (s.up && s.up.atk) | 0, hp: (s.up && s.up.hp) | 0, cuartel: (s.up && s.up.cuartel) | 0 }, best: s.best | 0, form: s.form || null, vx: vxOf(s) };
   } catch { return null; }
 }
 
