@@ -1,7 +1,9 @@
 let last=performance.now(),uiT=0;
 let lastF=0;
 function frame(now){
-  if(now-lastF<15){requestAnimationFrame(frame);return}lastF=now;
+  // cuadros por segundo según la situación: 60 en batalla, 30 fuera de ella o en ahorro, 10 con el menú abierto
+  const iv=(!G||titleOn)?33:!$('menu').hidden?100:(saving()||phase!=='battle')?33:15;
+  if(now-lastF<iv){requestAnimationFrame(frame);return}lastF=now;
   const rdt=Math.min(.05,(now-last)/1000);last=now;
   if(hitStop>0){hitStop-=rdt;TS=.04}else if(slowT>0){slowT-=rdt;TS=slowT>.35?.2:.2+.8*(1-Math.max(0,slowT)/.35)}else TS=1;
   hsCD=Math.max(0,hsCD-rdt);
