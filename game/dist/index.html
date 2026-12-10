@@ -2176,7 +2176,7 @@ function powBox(){const P=powParts(),T=P.reduce((a,p)=>a+p[1],0)||1,box=el('div'
   const r=wavePow(G.wave+1);box.append(el('div','prec','Poder recomendado para la oleada '+(G.wave+1)+': <b style="color:'+(power()>=r?'#8dff8a':'#ff8a7a')+'">'+fmt(r)+'</b>'));return box}
 
 /* ---------- RED: servidor en Cloudflare ---------- */
-const API_URL=(()=>{try{return localStorage.getItem('legApi')}catch(e){return null}})()||'https://marcha-api.marcha-backend.workers.dev';
+const API_URL=(()=>{try{return localStorage.getItem('legApi')}catch(e){return null}})()||(/^kinggame\./.test(location.hostname)?location.origin+'/api':'https://marcha-api.marcha-backend.workers.dev');
 const NET={srvs:null,busy:false,last:0,booted:false};
 const online=()=>!!(ACC&&ACC.token);
 const getVer=()=>{try{return +(localStorage.getItem('legVer_'+ACC.srv)||0)}catch(e){return 0}};
