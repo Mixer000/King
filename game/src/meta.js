@@ -601,3 +601,15 @@ addEventListener('appinstalled',()=>{instEvt=null;instUpd();toast('¡App instala
 const isApp=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 function instUpd(){document.querySelectorAll('.instb').forEach(b=>b.hidden=!instEvt||isApp())}
 async function instGo(){if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;instUpd()}
+
+/* ---------- Aviso de versión nueva ---------- */
+let updShown=false;
+async function checkUpdate(){if(updShown||!window.BUILD||location.protocol!=='https:')return;
+  try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(j.build&&j.build!==window.BUILD){updShown=true;const b=el('button','updb','🔄 Nueva versión · Actualizar');b.id='updBtn';$('app').append(b)}}catch(e){}}
+setTimeout(checkUpdate,8000);setInterval(checkUpdate,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+document.addEventListener('click',async e=>{if(!e.target.closest('#updBtn'))return;const b=$('updBtn');b.disabled=true;b.textContent='Actualizando…';
+  try{if(G&&!G.pro){save();await netPush()}}catch(_){}
+  try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update()}catch(_){}
+  location.reload()});

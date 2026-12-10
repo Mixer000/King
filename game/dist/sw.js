@@ -1,5 +1,5 @@
 // Service worker: carga rápida y juego sin conexión. Nunca guarda respuestas de /api.
-const V = 'legiones-v1';
+const V = 'legiones-v2';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
@@ -9,7 +9,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api')) return;
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api') || url.pathname === '/version.json') return;
   // La página: primero red (para recibir actualizaciones), si no hay red, la copia guardada.
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
     e.respondWith((async () => {

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script>window.BUILD="c064b7e56f"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -849,6 +850,40 @@ html{background:#000}
 .toast{border-radius:14px!important;border:2px solid var(--t-gold2)!important;background:linear-gradient(180deg,#2e2660f2,#17122df2)!important}
 .goal{border-radius:999px!important;border:2px solid #6a5ab8!important;background:#110d26e6!important;box-shadow:var(--t-frame)!important}
 .goal b i{border-radius:3px}
+
+.updb{position:absolute;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top,0px));z-index:40;padding:10px 16px;border-radius:999px;border:2px solid #fff1b8;
+  background:linear-gradient(180deg,#fff7c8,#ffd75e 45%,#f0a51f 55%,#d9850d);color:#3d1f00;font:700 15px JerseyUI,Pixelify Sans,sans-serif;box-shadow:0 0 0 2px #0008,0 6px 16px #000a;animation:t-pulse 1.6s infinite}
+
+/* ---------- resto de pantallas ---------- */
+/* portal de invocación */
+.ptab3{border-radius:14px!important;border:2px solid var(--t-line)!important;background:linear-gradient(180deg,#2e2660,#17122d)!important;box-shadow:var(--t-frame)!important}
+.ptab3.on{border-color:var(--tc,#f5cf6a)!important;box-shadow:0 0 0 2px var(--tc,#f5cf6a),0 0 14px var(--tc,#f5cf6a),var(--t-frame)!important}
+.ptab3.km{background:linear-gradient(135deg,#5a1a6a,#1a2a7a)!important}
+.pbanner{border:2px solid var(--t-gold2)!important}
+.pity{border-radius:14px;border:1.5px solid #5546a0;background:linear-gradient(180deg,#221b45,#120e28)!important;box-shadow:var(--t-frame)!important}
+.pb.free{background:linear-gradient(180deg,#ffd3ee 0%,#ff7ccb 45%,#d43c9a 55%,#a3206f 100%)!important;border-color:#ffe0f4!important;color:#fff!important;text-shadow:0 1px 0 #6a0a40}
+.pb.one{background:linear-gradient(180deg,#d9f6ff 0%,#7ad8ff 45%,#2b8ad6 55%,#1a62a8 100%)!important;border-color:#e0f8ff!important;color:#062a4a!important}
+.pbar{border-radius:999px;overflow:hidden}
+/* cartas de invocación */
+.card .bk{border-radius:14px!important;border:3px solid var(--t-gold2)!important;
+  background:radial-gradient(circle at 50% 40%,#4d3fa8,#1d1640 70%)!important;box-shadow:0 0 0 1px #000,0 6px 14px #000a}
+.card .fr{border-radius:14px!important;background:linear-gradient(180deg,#2e2660,#120e28)!important;box-shadow:0 0 0 1px #000,0 6px 14px #000a}
+/* pase de batalla */
+.bpc{border-radius:12px!important;border:1.5px solid #4a3f88!important;background:linear-gradient(180deg,#2a2356,#17122f)!important;box-shadow:var(--t-frame)!important}
+.bpc.p{border-color:#a874e0!important;background:linear-gradient(180deg,#43266e,#211238)!important}
+/* calendario */
+.cday{border-radius:12px!important;border:1.5px solid #4a3f88;background:linear-gradient(180deg,#2e2660,#17122d)!important;box-shadow:var(--t-frame)!important}
+.cday.today{border-color:var(--t-gold)!important;background:linear-gradient(180deg,#4a3d98,#2a2165)!important;box-shadow:0 0 0 2px var(--t-gold),0 0 14px #f5cf6aaa!important}
+/* filas, íconos y cajas de información */
+.mc .mi,.colc{border-radius:12px!important;border:1.5px solid #5546a0;background:radial-gradient(circle at 50% 35%,#3a3078,#120e28)!important;box-shadow:var(--t-frame)!important}
+.ri,.hrow,.syn,.minfo,.mhow,.cr,.bl,.lostbar{border-radius:12px!important;border:1px solid #3d3478;background:linear-gradient(180deg,#221b45,#130f2a)!important;box-shadow:none!important}
+.bl{color:var(--t-ink)}
+.lostbar{border-color:#a8433a!important;background:linear-gradient(180deg,#4a1d2a,#2a0f18)!important}
+.testnote{border-radius:12px!important;border:1px solid #3a6aa8;background:linear-gradient(180deg,#16284a,#0e1a33)!important;box-shadow:none!important}
+.offer{border-radius:16px!important;border:2px solid #ff9ad8!important;background:linear-gradient(180deg,#7a2a6e,#3a1240)!important;box-shadow:0 0 16px #ff6ac066,var(--t-frame)!important}
+/* equipo de héroes */
+.team button{background:linear-gradient(180deg,#6a8cff 0 48%,#3046a8 52%)!important}
+.team button.empty{background:linear-gradient(180deg,#2e2660,#17122d)!important;color:#8f83d6!important}
 </style>
 <script>
 {
@@ -2408,6 +2443,18 @@ addEventListener('appinstalled',()=>{instEvt=null;instUpd();toast('¡App instala
 const isApp=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 function instUpd(){document.querySelectorAll('.instb').forEach(b=>b.hidden=!instEvt||isApp())}
 async function instGo(){if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;instUpd()}
+
+/* ---------- Aviso de versión nueva ---------- */
+let updShown=false;
+async function checkUpdate(){if(updShown||!window.BUILD||location.protocol!=='https:')return;
+  try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(j.build&&j.build!==window.BUILD){updShown=true;const b=el('button','updb','🔄 Nueva versión · Actualizar');b.id='updBtn';$('app').append(b)}}catch(e){}}
+setTimeout(checkUpdate,8000);setInterval(checkUpdate,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+document.addEventListener('click',async e=>{if(!e.target.closest('#updBtn'))return;const b=$('updBtn');b.disabled=true;b.textContent='Actualizando…';
+  try{if(G&&!G.pro){save();await netPush()}}catch(_){}
+  try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update()}catch(_){}
+  location.reload()});
 
 /* ================= gacha ================= */
 const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));
