@@ -89,6 +89,20 @@ async function getChar(env, accountId, serverId) {
   return c;
 }
 
+
+// ---------- Arena: utilidades ----------
+const ARENA_TRIES = 5;
+function arenaTries(c) { const day = new Date().toISOString().slice(0, 10); return ARENA_TRIES - (c.arena_day === day ? c.arena_n : 0); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Extrae del guardado solo lo necesario para combatir contra ese ejército.
+function armyOf(saveTxt) {
+  try {
+    const s = JSON.parse(saveTxt); if (!s || !s.own || !s.fac) return null;
+    const heroes = {}; for (const id of (s.team || []).slice(0, 3)) if (s.heroes && s.heroes[id]) heroes[id] = { stars: s.heroes[id].stars | 0, lvl: s.heroes[id].lvl | 0 };
+    return { fac: s.fac, own: s.own, lvl: s.lvl || {}, team: Object.keys(heroes), heroes, up: { atk: (s.up && s.up.atk) | 0, hp: (s.up && s.up.hp) | 0, cuartel: (s.up && s.up.cuartel) | 0 }, best: s.best | 0, form: s.form || null };
+  } catch { return null; }
+}
+
 // ---------- antitrampas ----------
 // Revisa que la partida nueva sea posible comparada con la anterior.
 function checkSave(prev, next, elapsedMs, allowGems) {
@@ -265,11 +279,50 @@ async function route(req, env, url) {
       return json({ ok: true, items });
     }
 
+    // ---------- Arena PvP asíncrona ----------
+    if (sub === '/arena' && m === 'GET') {
+      const c = await getChar(env, acc.id, sid);
+      const tries = arenaTries(c);
+      const rows = (await env.DB.prepare(
+        `SELECT account_id, name, fac, power, arena, save FROM characters
+         WHERE server_id=? AND account_id<>? AND save IS NOT NULL ORDER BY ABS(power-?) LIMIT 10`).bind(sid, acc.id, c.power).all()).results;
+      shuffle(rows);
+      const opps = rows.map(r => ({ id: r.account_id, name: r.name, fac: r.fac, power: r.power, rating: r.arena, army: armyOf(r.save) })).filter(o => o.army).slice(0, 3);
+      const bots = [['Guardián de la Arena', .85], ['Campeón de la Arena', 1], ['Señor de la Arena', 1.15]];
+      for (let k = 0; opps.length < 3; k++) {
+        const [name, mult] = bots[k % 3];
+        opps.push({ id: 'bot' + k, bot: true, name, mult, power: Math.round(c.power * mult), rating: c.arena + Math.round((mult - 1) * 200) });
+      }
+      return json({ me: { rating: c.arena, w: c.arena_w, l: c.arena_l, tries, max: ARENA_TRIES }, opps });
+    }
+    if (sub === '/arena/fight' && m === 'POST') {
+      const c = await getChar(env, acc.id, sid);
+      const b = await readJson(req);
+      const tries = arenaTries(c);
+      if (tries <= 0) throw new HttpError(429, 'no_tries', 'Ya usaste tus combates de hoy');
+      const win = !!b.win;
+      let oppRating = c.arena, opp = null;
+      if (typeof b.opp === 'string' && !b.opp.startsWith('bot')) {
+        opp = await env.DB.prepare('SELECT account_id, arena FROM characters WHERE account_id=? AND server_id=?').bind(b.opp, sid).first();
+        if (!opp) throw new HttpError(404, 'no_opponent');
+        oppRating = opp.arena;
+      } else if (typeof b.oppRating === 'number') oppRating = Math.max(0, Math.min(c.arena + 400, b.oppRating));
+      const exp = 1 / (1 + Math.pow(10, (oppRating - c.arena) / 400));
+      const delta = Math.round(32 * ((win ? 1 : 0) - exp));
+      const day = new Date().toISOString().slice(0, 10);
+      const used = (c.arena_day === day ? c.arena_n : 0) + 1;
+      const stmts = [env.DB.prepare(`UPDATE characters SET arena=MAX(0,arena+?), arena_w=arena_w+?, arena_l=arena_l+?, arena_day=?, arena_n=? WHERE account_id=? AND server_id=?`)
+        .bind(delta, win ? 1 : 0, win ? 0 : 1, day, used, acc.id, sid)];
+      if (opp) stmts.push(env.DB.prepare('UPDATE characters SET arena=MAX(0,arena-?) WHERE account_id=? AND server_id=?').bind(Math.round(delta / 2), opp.account_id, sid));
+      await env.DB.batch(stmts);
+      return json({ ok: true, win, delta, rating: Math.max(0, c.arena + delta), tries: ARENA_TRIES - used });
+    }
+
     // Ranking del servidor
     if (sub === '/rank' && m === 'GET') {
-      const by = url.searchParams.get('by') === 'best' ? 'best' : 'power';
+      const qb = url.searchParams.get('by'), by = qb === 'best' ? 'best' : qb === 'arena' ? 'arena' : 'power';
       const top = await env.DB.prepare(
-        `SELECT account_id AS id, name, fac, best, power FROM characters WHERE server_id=? ORDER BY ${by} DESC LIMIT 50`).bind(sid).all();
+        `SELECT account_id AS id, name, fac, best, power, arena FROM characters WHERE server_id=? ORDER BY ${by} DESC LIMIT 50`).bind(sid).all();
       const me = await env.DB.prepare(`SELECT ${by} AS v FROM characters WHERE account_id=? AND server_id=?`).bind(acc.id, sid).first();
       const pos = me ? (await env.DB.prepare(`SELECT COUNT(*)+1 AS n FROM characters WHERE server_id=? AND ${by}>?`).bind(sid, me.v).first()).n : null;
       return json({ by, top: top.results, me: pos ? { pos, v: me.v } : null });

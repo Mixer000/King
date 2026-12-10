@@ -5,7 +5,8 @@ let certCache = { at: 0, keys: [] };
 
 async function googleKeys() {
   if (Date.now() - certCache.at < 3600_000 && certCache.keys.length) return certCache.keys;
-  const r = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+  let r;
+  try { r = await fetch('https://www.googleapis.com/oauth2/v3/certs'); } catch { throw new HttpError(502, 'google_certs'); }
   if (!r.ok) throw new HttpError(502, 'google_certs');
   const j = await r.json();
   certCache = { at: Date.now(), keys: j.keys || [] };
@@ -17,8 +18,11 @@ export async function verifyGoogleIdToken(idToken, clientId) {
   if (!clientId) throw new HttpError(501, 'google_not_configured', 'Inicio con Google aún no configurado');
   const parts = String(idToken || '').split('.');
   if (parts.length !== 3) throw new HttpError(401, 'bad_token');
-  const head = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[0])));
-  const body = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1])));
+  let head, body;
+  try {
+    head = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[0])));
+    body = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1])));
+  } catch { throw new HttpError(401, 'bad_token'); }
   if (head.alg !== 'RS256') throw new HttpError(401, 'bad_token');
   const jwk = (await googleKeys()).find(k => k.kid === head.kid);
   if (!jwk) throw new HttpError(401, 'bad_token');

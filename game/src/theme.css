@@ -146,3 +146,16 @@
 /* equipo de héroes */
 .team button{background:linear-gradient(180deg,#6a8cff 0 48%,#3046a8 52%)!important}
 .team button.empty{background:linear-gradient(180deg,#2e2660,#17122d)!important;color:#8f83d6!important}
+
+/* ---------- misiones flotante, íconos derechos, arena, ranking ---------- */
+#app.fl .sheet{position:absolute;left:12px;right:12px;top:calc(96px + env(safe-area-inset-top,0px));bottom:auto;height:auto;max-height:68%;z-index:15;border-radius:18px;border:2px solid var(--t-gold2)!important;box-shadow:0 0 0 100vmax #05030daa,0 12px 40px #000c!important;overflow:hidden}
+#app.fl .shead{border-radius:16px 16px 0 0}
+.shx{width:38px!important;height:38px!important;margin-left:auto;font-size:18px!important}
+.sideR{left:auto!important;right:6px;top:calc(256px + env(safe-area-inset-top,0px))!important}
+.combo{top:calc(392px + env(safe-area-inset-top,0px))!important}
+.arhead{display:flex;flex-direction:column;gap:2px;padding:8px 10px;margin-bottom:8px;border-radius:12px;border:1px solid #5546a0;background:linear-gradient(180deg,#2e2660,#17122d)}
+.arhead b{color:var(--t-gold)}.arhead span{font-size:12px;color:var(--t-mute)}
+.arop .arok{color:#8dff8a}.arop .arhard{color:#ff8a7a}
+.rktabs{display:flex;justify-content:center;margin:0 auto 8px;width:max-content}
+.rrow.top1{border:1.5px solid #ffd24a}.rrow.top2{border:1.5px solid #d8e0ff}.rrow.top3{border:1.5px solid #e0a070}
+.rrow{border-radius:10px}

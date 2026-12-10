@@ -38,12 +38,13 @@ function buildHUD(){
 }
 function buildNav(){
   const n=$('nav');n.textContent='';
-  const items=[['army','Ejército',()=>cvIcon(ids()[0]+'_'+formOf(G.lvl[ids()[0]]),38)],['heroes','Héroes',()=>G.team[0]&&G.heroes[G.team[0]]?cvIcon('h_'+G.team[0],38):el('span','',SV.helm)],['portal','Invocar'],['missions','Misiones',()=>el('span','',SV.scroll)],['eco','Reino',()=>el('span','',SV.castle)]];
+  const items=[['army','Ejército',()=>cvIcon(ids()[0]+'_'+formOf(G.lvl[ids()[0]]),38)],['heroes','Héroes',()=>G.team[0]&&G.heroes[G.team[0]]?cvIcon('h_'+G.team[0],38):el('span','',SV.helm)],['portal','Invocar'],['dungeon','Mazmorras',()=>el('span','',SV.tower)],['arena','Arena',()=>el('span','',SV.sword)]];
   items.forEach(([k,l,ic])=>{
     if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb','<span>'+(tab?'✕':'Invocar')+'</span>'));b.append(el('i','dot'));b.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
-    const b=el('button','nb'+(tab===k?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id='dot-'+k;d.hidden=true;b.append(d);n.append(b)});
+    const b=el('button','nb'+(tab===k?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='dungeon'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
-function openTab(t){tab=t;$('sheet').hidden=!t;$('app').classList.toggle('open',!!t);if(t)renderSheet();buildNav();requestAnimationFrame(resize)}
+const FLOAT_TABS=['missions'];
+function openTab(t){tab=t;$('sheet').hidden=!t;const fl=FLOAT_TABS.includes(t);$('app').classList.toggle('fl',fl);$('app').classList.toggle('open',!!t&&!fl);if(t)renderSheet();buildNav();requestAnimationFrame(resize)}
 function guidePick(){if(!G.ms)return null;const L=G.ms.list;let i=L.findIndex(m=>!m.c&&m.p>=m.n);if(i<0)i=L.findIndex(m=>!m.c);if(i>=0)return{i,m:L[i]};if(!G.ms.bonus)return{chest:true};return null}
 function refreshUI(){
   if(!G)return;ensureMissions();
@@ -120,9 +121,13 @@ function renderSheet(){
     F.hidden=false;const a=txt('button','ybtn','Equipar mejores');a.id='autoEq';F.append(a);
   }
   else if(tab==='portal'){renderPortal(H,Bd)}
+  else if(tab==='dungeon'){
+    H.append(txt('h2','','Mazmorras'),txt('span','chip','Torre · Jefe mundial'));Bd.append(chalBody());
+  }
+  else if(tab==='arena'){arenaRender(H,Bd,F)}
   else if(tab==='missions'){
     const now=new Date(),md=new Date(now);md.setHours(24,0,0,0);const mins=Math.ceil((md-now)/60000);
-    H.append(txt('h2','','Misiones diarias'),txt('span','chip','Se renuevan en '+Math.floor(mins/60)+' h '+(mins%60)+' min'));
+    H.append(txt('h2','','Misiones diarias'),txt('span','chip','Se renuevan en '+Math.floor(mins/60)+' h '+(mins%60)+' min'));{const x=txt('button','xbtn shx','✕');x.dataset.nav='missions';x.setAttribute('aria-label','Cerrar');H.append(x)}
     G.ms.list.forEach((m,i)=>{const def=MPOOL.find(x=>x[0]===m.k),c=el('div','mc');const mi=el('div','mi',SV[MICO[m.k]]);const mid=el('div','');mid.append(txt('div','n',def[1].replace('{n}',fmt(m.n))));const br=el('div','bar'),bi=el('i');br.append(bi);mid.append(br);const rw=el('div','rw',SV.gem+'+'+m.g+' · '+SV.coin+'+'+fmt(50*G.best));mid.append(rw);
       const b=el('button','ubtn cl');b.dataset.claim=i;c.append(mi,mid,b);Bd.append(c);
       sheetUpd.push(()=>{bi.style.width=(m.p/m.n*100)+'%';b.textContent=m.c?'Hecho':m.p>=m.n?'Reclamar':fmt(m.p)+'/'+fmt(m.n);b.disabled=m.c||m.p<m.n;c.classList.toggle('done',m.c)})});
@@ -295,7 +300,7 @@ function initUI(){
     if(b.id==='enterBtn'){b.disabled=true;b.textContent='Conectando…';const st=await netEnter();if(!st){b.disabled=false;renderFlow();return}
       const away=Math.min(8*3600,(Date.now()-(st.t||Date.now()))/1000);begin(st);if(away>30){offlinePop(away,gps()*away);refreshUI()}netGrants();return}
     if(b.id==='instBtn'||b.id==='instBtn2'){instGo();return}
-    if(b.id==='rankBtn'&&G){showRank();return}
+    if(b.id==='rankBtn'&&G){rankPop('power');return}
     if(b.id==='recP'&&G){openTab('army');return}
     if(b.id==='chalB'&&G){challenge();return}
     if(b.dataset&&b.dataset.go&&G){$('menu').hidden=true;openTab(b.dataset.go);return}

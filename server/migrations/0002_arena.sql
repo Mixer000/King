@@ -1,0 +1,7 @@
+-- Arena PvP asíncrona
+ALTER TABLE characters ADD COLUMN arena INTEGER NOT NULL DEFAULT 1000;
+ALTER TABLE characters ADD COLUMN arena_w INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE characters ADD COLUMN arena_l INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE characters ADD COLUMN arena_day TEXT;
+ALTER TABLE characters ADD COLUMN arena_n INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX chars_arena ON characters(server_id, arena DESC);

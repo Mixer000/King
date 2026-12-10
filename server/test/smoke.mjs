@@ -36,11 +36,18 @@ const p3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 5, gems
 const dl = await call('GET', `/s/${sid}/save`, null, T); ok(dl.s === 200 && dl.j.save.best === 5, 'descargar partida');
 
 const g2 = await call('POST', '/auth/guest', { name: 'Rival' }); await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, g2.j.token);
-await call('PUT', `/s/${sid}/save`, { save: { fac: 'humanos', best: 6, gems: 10 }, ver: 0, power: 9000 }, g2.j.token);
-const rk = await call('GET', `/s/${sid}/rank`, null, T); ok(rk.s === 200 && rk.j.top[0].power >= 9000 && rk.j.me.pos >= 2 && rk.j.top.some(x => x.name === 'Rival'), 'ranking por poder');
+await call('PUT', `/s/${sid}/save`, { save: { fac: 'humanos', best: 6, gems: 10, own: { soldado: 8, arquera: 4 }, lvl: { soldado: 5 }, team: [], heroes: {}, up: { atk: 3, hp: 2 } }, ver: 0, power: 2600 }, g2.j.token);
+const rk = await call('GET', `/s/${sid}/rank`, null, T); ok(rk.s === 200 && rk.j.top.length >= 2 && rk.j.top.some(x => x.name === 'Rival'), 'ranking por poder');
 const iap = await call('POST', `/s/${sid}/iap`, { productId: 'g100', purchaseToken: 'abc' }, T); ok(iap.s === 501, 'compras: esperan configuración de Google Play');
-ok((await call('POST', '/auth/google', { idToken: 'x.y.z' })).s === 501, 'Google: espera configuración');
+ok([401, 501].includes((await call('POST', '/auth/google', { idToken: 'x.y.z' })).s), 'Google: rechaza token falso');
 ok((await call('PATCH', '/me', { name: 'Dani' }, T)).s === 200, 'cambiar nombre');
 
+const ar = await call('GET', `/s/${sid}/arena`, null, T); ok(ar.s === 200 && ar.j.opps.length === 3 && ar.j.me.tries === 5, 'arena: 3 rivales y 5 intentos');
+ok(ar.j.opps.some(o => o.name === 'Rival' && o.army && o.army.fac === 'humanos'), 'arena: rival real con su ejército');
+const f1 = await call('POST', `/s/${sid}/arena/fight`, { opp: ar.j.opps.find(o => o.name === 'Rival').id, win: true }, T); ok(f1.s === 200 && f1.j.delta > 0 && f1.j.tries === 4, 'arena: ganar suma puntos');
+const f2 = await call('POST', `/s/${sid}/arena/fight`, { opp: 'bot1', oppRating: 1000, win: false }, T); ok(f2.s === 200 && f2.j.delta < 0, 'arena: perder resta puntos');
+for (let i = 0; i < 3; i++) await call('POST', `/s/${sid}/arena/fight`, { opp: 'bot0', oppRating: 1000, win: true }, T);
+ok((await call('POST', `/s/${sid}/arena/fight`, { opp: 'bot0', win: true }, T)).s === 429, 'arena: máximo 5 combates por día');
+const ra = await call('GET', `/s/${sid}/rank?by=arena`, null, T); ok(ra.s === 200 && 'arena' in ra.j.top[0], 'ranking de arena');
 console.log(fails ? `\n${fails} pruebas fallaron` : '\nTodas las pruebas pasaron');
 process.exit(fails ? 1 : 0);

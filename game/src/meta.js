@@ -156,23 +156,25 @@ function onWin(w){if(G.pro||G.mode)return;const ch=checkChapter(w);if(ch)phase='
   afterBattle(false)}
 
 /* ---------- desafíos: torre y jefe mundial ---------- */
-let wbT=0,wbDmg=0;
-function startMode(m){$('pop').hidden=true;POPQ.length=0;openTab(null);G.mode=m;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;wbDmg=0;wbT=40;curZone=-1;startMarch();banner(m==='tower'?'Torre infinita · Piso '+G.tw.f:'Jefe mundial','¡A por todas!')}
+let wbT=0,wbDmg=0,arT=0;
+function startMode(m){$('pop').hidden=true;POPQ.length=0;openTab(null);G.mode=m;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;wbDmg=0;wbT=40;arT=75;curZone=-1;startMarch();banner(m==='tower'?'Torre infinita · Piso '+G.tw.f:m==='arena'?'Arena':'Jefe mundial',m==='arena'?'vs '+ARENA.opp.name:'¡A por todas!')}
 function endMode(){G.mode=null;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;$('pop').hidden=true;startMarch();refreshUI()}
 function spawnWB(){const m=.7*Math.pow(1.11,Math.max(10,G.best)-1);const B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*1.2,3.6);B.key='w_dragon';B.s=3;B.ds=1.5;B.wb=true;B.max=B.hp=1e13;B.atk*=.35;pendingBoss=B;waveTotal=1;waveKills=0;bossSaid=false}
 function modeCheck(live,dt){
   if(G.pro){if(!pendingBoss&&(!live(1)||!live(0)))proEnd();return}
+  if(G.mode==='arena'){arT-=dt;if(!live(1)||!live(0)||arT<=0){phase='pause';arenaEnd(!live(1)&&live(0))}return}
   if(G.mode==='wb'){wbT-=dt;if(wbT<=0||!live(0)){phase='pause';const gm=Math.min(400,Math.round(15+Math.pow(wbDmg,.3)/2)),gd=Math.round(Math.min(wbDmg*.02,5e7));G.wb.best=Math.max(G.wb.best,Math.round(wbDmg));
     rewardPop('Jefe mundial',[{t:'text',v:'Daño total: '+fmt(wbDmg)},{t:'gems',v:gm},{t:'gold',v:gd},{t:'mfr',v:Math.min(10,2+Math.floor(gm/40))}],{sub:'Récord: '+fmt(G.wb.best),btns:[['Volver a la campaña','big',endMode]]})}return}
   if(G.mode==='tower'){if(!live(1)&&!pendingBoss){phase='pause';const f=G.tw.f;G.tw.best=Math.max(G.tw.best,f);G.tw.f++;track('wins');
       rewardPop('¡Piso '+f+' superado!',[{t:'gems',v:10+f*3},{t:'gold',v:Math.round(150*f*(1+f*.3))}].concat(f%5===0?[{t:'mfr',v:5}]:[]),{btns:[['Salir','gbtn',endMode],['Piso '+(f+1),'big',()=>startMode('tower')]]})}
     else if(!live(0)){phase='pause';popOpen('La torre te venció',txt('p','rsub','Caíste en el piso '+G.tw.f+'. Mejora tu ejército y vuelve a intentarlo.'),[['Volver a la campaña','big',endMode]],'force')}}}
-function challengesPop(){const d=dayNum();if(G.wb.day!==d){G.wb.day=d;G.wb.tries=3}
+function chalBody(){const d=dayNum();if(G.wb.day!==d){G.wb.day=d;G.wb.tries=3}
   const b=el('div','chal');
   const t=el('div','mc');t.append(el('div','mi',SV.tower));const tm=el('div','');tm.append(txt('div','n','Torre infinita'),txt('div','s','Piso actual '+G.tw.f+' · Récord '+G.tw.best),el('div','rw',SV.gem+' gemas y oro por cada piso'));const tb=txt('button','ubtn cl','Entrar');tb.dataset.mode='tower';t.append(tm,tb);
   const w=el('div','mc chest');w.append(el('div','mi',SV.crown));const wm=el('div','');wm.append(txt('div','n','Jefe mundial: Dragón ancestral'),txt('div','s','40 s para hacer todo el daño posible · récord '+fmt(G.wb.best)),el('div','rw','Intentos hoy: '+G.wb.tries+'/3'));const wbb=txt('button','ubtn evo cl','Atacar');wbb.dataset.mode='wb';wbb.disabled=G.wb.tries<=0;w.append(wm,wbb);
   b.append(t,w);if(G.best<8){b.append(txt('p','rsub','Se desbloquean en la oleada 8.'));tb.disabled=wbb.disabled=true}
-  popOpen('Desafíos',b,[['Cerrar','ghost',null]])}
+  return b}
+function challengesPop(){openTab('dungeon')}
 
 /* ---------- Ruta de 7 días ---------- */
 function r7Pop(){const day=dayNum()-G.r7.start+1,b=el('div','');b.append(txt('p','rsub','Una meta nueva cada día. El día 7: ¡héroe legendario!'));
@@ -230,6 +232,7 @@ function watchAd(fn,force){const a=$('adv');a.hidden=false;let n=3;const t=$('ad
 /* ---------- UI por tick ---------- */
 function metaUI(){if(!G)return;comboTick();
   const gl=$('goal');if(G.pro||G.mode){gl.hidden=true}else{gl.hidden=false;const nx=Math.ceil(G.wave/5)*5,left=nx-G.wave+1,done=5-left;gl.querySelector('span').textContent='Cofre en '+left+' oleada'+(left>1?'s':'');gl.querySelectorAll('i').forEach((s,i)=>s.classList.toggle('on',i<done))}
+  if(G.mode==='arena'&&ARENA&&ARENA.opp){$('stTitle').textContent='Arena · '+Math.max(0,Math.ceil(arT))+' s';$('stKc').textContent='vs '+ARENA.opp.name}
   if(G.mode==='wb'){$('stTitle').textContent='Jefe mundial · '+Math.max(0,Math.ceil(wbT))+' s';$('stKc').textContent='Daño: '+fmt(wbDmg)}
   else if(G.mode==='tower')$('stTitle').textContent='Torre infinita · Piso '+G.tw.f;
   else if(G.pro)$('stTitle').textContent='Prólogo · La última batalla';
@@ -256,7 +259,11 @@ function metaClick(b){
   if(b.dataset.pk==='m'){mythPop();return true}
   if(b.id==='histBtn'){histPop();return true}
   if(b.id==='gAgain'){if(!lastPull)return true;$('gacha').hidden=true;cancelAnimationFrame(GX.raf);pull(lastPull[0],lastPull[1]);buildHUD();return true}
-  if(b.id==='sbCal'){calendarPop();return true}if(b.id==='sbR7'){r7Pop();return true}if(b.id==='sbChal'){challengesPop();return true}if(b.id==='sbShop'){openShop();return true}if(b.id==='sbPass'){openShop('pase');return true}
+  if(b.id==='sbCal'){calendarPop();return true}if(b.id==='sbR7'){r7Pop();return true}if(b.id==='sbEco'){openTab(tab==='eco'?null:'eco');return true}if(b.id==='sbMis'){openTab(tab==='missions'?null:'missions');return true}if(b.id==='sbRank'){rankPop('power');return true}if(b.id==='sbShop'){openShop();return true}if(b.id==='sbPass'){openShop('pase');return true}
+  if(b.dataset.arena!==undefined){arenaFight(+b.dataset.arena);return true}
+  if(b.id==='arRef'){ARENA=null;renderSheet();return true}
+  if(b.id==='arRank'){rankPop('arena');return true}
+  if(b.dataset.rk){rankPop(b.dataset.rk);return true}
   if(b.dataset.mode){if(b.dataset.mode==='wb'){if(G.wb.tries<=0)return true;G.wb.tries--}startMode(b.dataset.mode);return true}
   if(b.dataset.r7!==undefined){const i=+b.dataset.r7;if(G.r7.c.includes(i)||!R7[i][1]())return true;G.r7.c.push(i);rewardPop('Ruta · Día '+(i+1),R7[i][2].map(x=>Object.assign({},x)));return true}
   if(b.id==='refillBtn'){if(phase==='battle')return true;if(G.gold>=refillCost())refill(true);else refill(false);if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();return true}
@@ -275,7 +282,7 @@ function metaClick(b){
   if(b.dataset.skin!==undefined){const k=b.dataset.skin;if(k&&!G.skins.includes(k)){if(!SKP[k]||G.gems<SKP[k]){toast('Te faltan gemas',1500);return true}G.gems-=SKP[k];G.skins.push(k);sfx('gem',{vol:.8})}G.skin=k;save();openShop('aspectos');return true}
   return false}
 
-(function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbChal','tower']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
+(function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbEco','castle'],['sbMis','scroll'],['sbRank','crown']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
   const h=document.querySelector('#hand .hf');if(h)h.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(SV.hand.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")'})();
 
 /* ---------- bajas y refuerzos ---------- */
@@ -570,10 +577,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!titleO
 async function netGrants(){const L=NET.grants||[];NET.grants=[];if(!L.length)return;
   for(const g of L){const items=g.items.filter(it=>{if(it.t==='pass'){G.bp.prem=true;return false}return true});if(items.length)rewardPop(g.reason.startsWith('compra')?'¡Compra entregada!':'Regalo',items,{nochest:true})}
   save();await api('POST','/s/'+ACC.srv+'/grants/ack',{ids:L.map(g=>g.id)});netPush()}
-async function showRank(){const r=await api('GET','/s/'+ACC.srv+'/rank?by=power');if(r.s!==200){toast('Sin conexión',1600);return}
-  const b=el('div','rankl');r.j.top.forEach((x,i)=>b.append(el('div','rrow'+(x.id===ACC.id?' me':''),'<i>'+(i+1)+'</i><span>'+x.name+'<small>'+FAC[x.fac].name+' · oleada '+x.best+'</small></span><b>'+fmt(x.power)+'</b>')));
-  if(r.j.me&&r.j.me.pos>50)b.append(el('div','rrow me','<i>'+r.j.me.pos+'</i><span>Tú</span><b>'+fmt(r.j.me.v)+'</b>'));
-  popOpen('🏆 Ranking · '+srvName(ACC.srv),b,[['Cerrar','ghost',null]],'force')}
+async function rankPop(by){by=by||'power';if(!online()){toast('Necesitas conexión para ver el ranking',2000);return}
+  const r=await api('GET','/s/'+ACC.srv+'/rank?by='+by);if(r.s!==200){toast('Sin conexión',1600);return}
+  const b=el('div','');const tb=el('div','pills rktabs');[['power','Poder'],['best','Oleada'],['arena','Arena']].forEach(([k,l])=>{const x=txt('button','pill'+(k===by?' on':''),l);x.dataset.rk=k;tb.append(x)});b.append(tb);
+  const L=el('div','rankl');const val=x=>by==='best'?'Oleada '+x.best:by==='arena'?x.arena+' pts':fmt(x.power);
+  r.j.top.forEach((x,i)=>{const row=el('div','rrow'+(x.id===ACC.id?' me':'')+(i<3?' top'+(i+1):''));row.append(txt('i','',i<3?['🥇','🥈','🥉'][i]:String(i+1)));const sp=el('span','');sp.append(document.createTextNode(x.name),txt('small','',FAC[x.fac].name+' · oleada '+x.best));row.append(sp,txt('b','',val(x)));L.append(row)});
+  if(!r.j.top.length)L.append(txt('p','rsub','Aún no hay jugadores en este servidor.'));
+  if(r.j.me&&r.j.me.pos>50){const row=el('div','rrow me');row.append(txt('i','',String(r.j.me.pos)),txt('span','','Tú'),txt('b','',by==='best'?'Oleada '+r.j.me.v:by==='arena'?r.j.me.v+' pts':fmt(r.j.me.v)));L.append(row)}
+  b.append(L);popOpen('🏆 Clasificaciones · '+srvName(ACC.srv),b,[['Cerrar','ghost',null]],'force')}
+const showRank=()=>rankPop('power');
 
 /* ---------- Iniciar sesión con Google ---------- */
 let GCFG=null;
@@ -613,3 +625,39 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#updBtn'))retu
   try{if(G&&!G.pro){save();await netPush()}}catch(_){}
   try{const rg=await navigator.serviceWorker?.getRegistration();if(rg)await rg.update()}catch(_){}
   location.reload()});
+
+/* ---------- ARENA (PvP asíncrono contra ejércitos reales del servidor) ---------- */
+let ARENA=null;
+async function arenaLoad(){const r=await api('GET','/s/'+ACC.srv+'/arena');if(r.s===200){ARENA=r.j;return true}ARENA={err:r.s===0?'Sin conexión':'No se pudo cargar la Arena'};return false}
+function arenaRender(H,Bd,F){H.append(txt('h2','','Arena'));
+  if(!online()){Bd.append(txt('p','rsub','Necesitas conexión a internet para la Arena.'));return}
+  if(G.best<5){Bd.append(txt('p','rsub','La Arena se desbloquea en la oleada 5.'));return}
+  if(!ARENA){Bd.append(txt('p','rsub','Buscando rivales…'));arenaLoad().then(()=>{if(tab==='arena')renderSheet()});return}
+  if(ARENA.err){Bd.append(txt('p','rsub',ARENA.err));F.hidden=false;const rf=txt('button','gbtn','Reintentar');rf.id='arRef';F.append(rf);return}
+  const me=ARENA.me;H.append(txt('span','chip','🏆 '+me.rating+' pts · '+me.w+'V '+me.l+'D'));
+  const hd=el('div','arhead');hd.append(txt('b','','Combates hoy: '+me.tries+'/'+me.max),txt('span','','Vence ejércitos de otros jugadores de tu servidor para subir puntos.'));Bd.append(hd);
+  ARENA.opps.forEach((o,i)=>{const c=el('div','mc arop');c.append(el('div','mi',o.bot?SV.tower:SV.sword));const mid=el('div','');
+    mid.append(txt('div','n',o.name),txt('div','s',(o.bot?'Guardián de la Arena':FAC[o.fac].name)+' · ⚔ '+fmt(o.power)+' · '+o.rating+' pts'));
+    const ok=power()>=o.power;mid.append(txt('div','rw '+(ok?'arok':'arhard'),ok?'Tu poder es mayor':'Rival más fuerte'));
+    const b=txt('button','ubtn cl','Desafiar');b.dataset.arena=i;b.disabled=me.tries<=0;c.append(mid,b);Bd.append(c)});
+  F.hidden=false;const rf=txt('button','gbtn','🔄 Otros rivales');rf.id='arRef';const rk=txt('button','ybtn','🏆 Ranking');rk.id='arRank';F.append(rf,rk)}
+function arenaBot(mult){const fac=enemyFac(),a={fac,own:{},lvl:{},team:[],heroes:{},up:Object.assign({},G.up),best:G.best};
+  FAC[fac].ids.forEach((id,i)=>{const mine=ids()[i];a.own[id]=G.own[mine]||0;a.lvl[id]=G.lvl[mine]||0});return a}
+function arenaFight(i){if(!ARENA||!ARENA.opps)return;const o=ARENA.opps[i];if(!o||ARENA.me.tries<=0)return;
+  ARENA.opp=o;ARENA.army=o.bot?arenaBot(o.mult):JSON.parse(JSON.stringify(o.army));startMode('arena')}
+function spawnArena(){const A=ARENA.army,o=ARENA.opp,before=units.length;
+  const keep={fac:G.fac,own:G.own,lvl:G.lvl,heroes:G.heroes,team:G.team,up:G.up,best:G.best,off:G.off,lost:G.lost,fichas:G.fichas,form:G.form};
+  Object.assign(G,{fac:A.fac,own:A.own,lvl:A.lvl,heroes:A.heroes||{},team:(A.team||[]).filter(id=>A.heroes&&A.heroes[id]),up:Object.assign({},keep.up,A.up),best:A.best||keep.best,off:{},lost:{},fichas:{},form:A.form&&FORMS[A.form]?A.form:keep.form});
+  try{FAC[G.fac].ids.forEach(id=>{G.own[id]=G.own[id]|0;G.lvl[id]=G.lvl[id]|0});
+    formation().forEach(p=>{const id=ids()[p.tier],l=G.lvl[id];const u=mkUnit(id,p.tier,formOf(l),1,WW-p.x+WW*.12,p.y,statMult(l));applyBonus(u);if(o.bot){u.atk*=o.mult;u.max*=o.mult;u.hp*=o.mult}units.push(u)});
+    G.team.forEach((id,k)=>{if(!heroOf(id))return;const u=mkHero(id,WW*.64-30+WW*.12,WH/2+(k-1)*46);u.side=1;u.dir=1;u.en=0;units.push(u)});
+  }finally{Object.assign(G,keep)}
+  waveTotal=Math.max(1,units.length-before);waveKills=0;pendingBoss=null;bossSaid=false}
+async function arenaEnd(win){const o=ARENA.opp;
+  const r=await api('POST','/s/'+ACC.srv+'/arena/fight',{opp:o.id,oppRating:o.rating,win});
+  const items=win?[{t:'gems',v:15},{t:'gold',v:Math.round(40*G.best*(1+G.best*.1))}]:[{t:'gems',v:3}];
+  const head=r.s===200?(r.j.delta>=0?'+':'')+r.j.delta+' pts · ahora '+r.j.rating+' pts':'No se pudo registrar el resultado (sin conexión)';
+  if(r.s===200&&ARENA.me){ARENA.me.rating=r.j.rating;ARENA.me.tries=r.j.tries;if(win)ARENA.me.w++;else ARENA.me.l++}
+  ARENA.opps=null;const keepMe=ARENA.me;ARENA=null;
+  rewardPop(win?'¡Victoria en la Arena!':'Derrota en la Arena',[{t:'text',v:head}].concat(items),{sub:win?'Venciste a '+o.name:o.name+' resistió. Mejora tu ejército y vuelve.',btns:[['Volver a la Arena','big',()=>{endMode();openTab('arena')}]]});
+  if(win)sfx('legend',{vol:.8});save()}
