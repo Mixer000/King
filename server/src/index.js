@@ -1,0 +1,294 @@
+// Marcha de Legiones — API del juego (Cloudflare Worker + D1)
+import { HttpError, now, randomToken, sha256, cleanName, readJson } from './util.js';
+import { verifyGoogleIdToken, verifyPlayPurchase } from './google.js';
+
+// Catálogo de compras: lo que entrega el servidor por cada producto de Google Play.
+// Los IDs deben coincidir con los productos creados en Play Console.
+export const PRODUCTS = {
+  welcome: [{ t: 'gems', v: 1000 }, { t: 'ten', v: 1 }, { t: 'skin', v: 'oro' }],
+  pass:    [{ t: 'pass', v: 1 }],
+  mweek:   [{ t: 'mfr', v: 30 }, { t: 'gems', v: 300 }],
+  g100:    [{ t: 'gems', v: 100 }],
+  g550:    [{ t: 'gems', v: 550 }],
+  g1200:   [{ t: 'gems', v: 1200 }],
+  g2600:   [{ t: 'gems', v: 2600 }],
+  m10:     [{ t: 'mfr', v: 10 }],
+  m50:     [{ t: 'mfr', v: 50 }],
+  m110:    [{ t: 'mfr', v: 110 }],
+  m250:    [{ t: 'mfr', v: 250 }],
+};
+
+const FACS = ['humanos', 'monstruos'];
+const DAY = 86_400_000;
+
+// ---------- respuesta / CORS ----------
+function cors(env, req) {
+  const allow = (env.ALLOW_ORIGIN || '*').split(',').map(s => s.trim());
+  const origin = req.headers.get('origin') || '';
+  return {
+    'access-control-allow-origin': allow.includes('*') ? '*' : (allow.includes(origin) ? origin : allow[0]),
+    'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+    'access-control-allow-headers': 'authorization,content-type',
+    'access-control-max-age': '86400',
+  };
+}
+const json = (data, status = 200, h = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
+
+// ---------- sesiones ----------
+async function newSession(env, accountId) {
+  const token = randomToken();
+  const t = now();
+  await env.DB.prepare('INSERT INTO sessions (token_hash,account_id,created_at,last_seen) VALUES (?,?,?,?)')
+    .bind(await sha256(token), accountId, t, t).run();
+  return token;
+}
+
+async function auth(env, req) {
+  const h = req.headers.get('authorization') || '';
+  const tok = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!tok) throw new HttpError(401, 'no_session');
+  const th = await sha256(tok);
+  const row = await env.DB.prepare(
+    'SELECT a.*, s.last_seen FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=?').bind(th).first();
+  if (!row) throw new HttpError(401, 'no_session');
+  if (row.banned) throw new HttpError(403, 'banned', 'Cuenta suspendida');
+  if (now() - row.last_seen > 3600_000) await env.DB.prepare('UPDATE sessions SET last_seen=? WHERE token_hash=?').bind(now(), th).run();
+  return row;
+}
+
+async function newAccountId(env) {
+  for (let i = 0; i < 8; i++) {
+    const id = String(100000 + Math.floor(Math.random() * 899_999_999)).slice(0, 6 + Math.min(3, i));
+    const ex = await env.DB.prepare('SELECT 1 FROM accounts WHERE id=?').bind(id).first();
+    if (!ex) return id;
+  }
+  throw new HttpError(500, 'id_gen');
+}
+
+// ---------- servidores ----------
+async function serverList(env, accountId) {
+  const rs = await env.DB.prepare(
+    `SELECT s.id,s.name,s.opened_at,s.cap,(SELECT COUNT(*) FROM characters c WHERE c.server_id=s.id) AS n
+     FROM servers s WHERE s.hidden=0 ORDER BY s.opened_at DESC`).all();
+  const mine = accountId ? (await env.DB.prepare(
+    'SELECT server_id,fac,best,power FROM characters WHERE account_id=?').bind(accountId).all()).results : [];
+  const newest = rs.results[0]?.id;
+  return rs.results.map(s => {
+    const full = s.n >= s.cap, ratio = s.n / s.cap;
+    const status = full ? 'Lleno' : (now() - s.opened_at < 14 * DAY ? 'Nuevo' : ratio > .6 ? 'Ocupado' : 'Fluido');
+    const c = mine.find(m => m.server_id === s.id);
+    return { id: s.id, name: s.name, status, recommended: s.id === newest && !full, full,
+      me: c ? { fac: c.fac, best: c.best, power: c.power } : null };
+  });
+}
+
+async function getChar(env, accountId, serverId) {
+  const c = await env.DB.prepare('SELECT * FROM characters WHERE account_id=? AND server_id=?').bind(accountId, serverId).first();
+  if (!c) throw new HttpError(404, 'no_character', 'No tienes personaje en este servidor');
+  return c;
+}
+
+// ---------- antitrampas ----------
+// Revisa que la partida nueva sea posible comparada con la anterior.
+function checkSave(prev, next, elapsedMs, allowGems) {
+  const issues = [];
+  const s = Math.max(1, elapsedMs / 1000);
+  const pBest = prev?.best || 1, pGems = prev?.gems || 0;
+  // Oleadas: como mucho 1 cada 12 s de juego (+ margen)
+  if ((next.best || 1) > pBest + 3 + s / 12) issues.push('best');
+  // Gemas: como máximo lo que se puede ganar jugando (+ compras entregadas)
+  const gemCap = pGems + 400 + (s / 60) * 25 + allowGems;
+  if ((next.gems || 0) > gemCap) issues.push('gems');
+  if (!FACS.includes(next.fac)) issues.push('fac');
+  return issues;
+}
+
+// ---------- rutas ----------
+async function route(req, env, url) {
+  const p = url.pathname.replace(/\/+$/, '') || '/';
+  const m = req.method;
+
+  if (p === '/' || p === '/health') return json({ ok: true, game: 'marcha-de-legiones', t: now() });
+
+  // Crear cuenta invitado
+  if (p === '/auth/guest' && m === 'POST') {
+    const b = await readJson(req);
+    const name = cleanName(b.name);
+    const id = await newAccountId(env);
+    await env.DB.prepare('INSERT INTO accounts (id,name,created_at) VALUES (?,?,?)').bind(id, name, now()).run();
+    return json({ token: await newSession(env, id), account: { id, name, google: false } }, 201);
+  }
+
+  // Iniciar sesión con Google (crea la cuenta si no existe; o vincula un invitado)
+  if (p === '/auth/google' && m === 'POST') {
+    const b = await readJson(req);
+    const g = await verifyGoogleIdToken(b.idToken, env.GOOGLE_CLIENT_ID);
+    let acc = await env.DB.prepare('SELECT * FROM accounts WHERE google_sub=?').bind(g.sub).first();
+    if (!acc && req.headers.get('authorization')) {
+      // vincular la cuenta invitado actual a Google
+      const cur = await auth(env, req);
+      if (!cur.google_sub) {
+        await env.DB.prepare('UPDATE accounts SET google_sub=? WHERE id=?').bind(g.sub, cur.id).run();
+        acc = { ...cur, google_sub: g.sub };
+      }
+    }
+    if (!acc) {
+      const id = await newAccountId(env);
+      const name = cleanName(b.name || g.name || 'Comandante');
+      await env.DB.prepare('INSERT INTO accounts (id,name,google_sub,created_at) VALUES (?,?,?,?)').bind(id, name, g.sub, now()).run();
+      acc = { id, name, google_sub: g.sub };
+    }
+    return json({ token: await newSession(env, acc.id), account: { id: acc.id, name: acc.name, google: true } });
+  }
+
+  if (p === '/servers' && m === 'GET') {
+    let accId = null;
+    if (req.headers.get('authorization')) accId = (await auth(env, req)).id;
+    return json({ servers: await serverList(env, accId) });
+  }
+
+  // ----- todo lo de abajo requiere sesión -----
+  const acc = await auth(env, req);
+
+  if (p === '/me' && m === 'GET') {
+    return json({ account: { id: acc.id, name: acc.name, google: !!acc.google_sub, dev: !!acc.is_dev },
+      servers: await serverList(env, acc.id) });
+  }
+  if (p === '/me' && m === 'PATCH') {
+    const b = await readJson(req);
+    const name = cleanName(b.name);
+    await env.DB.prepare('UPDATE accounts SET name=? WHERE id=?').bind(name, acc.id).run();
+    await env.DB.prepare('UPDATE characters SET name=? WHERE account_id=?').bind(name, acc.id).run();
+    return json({ ok: true, name });
+  }
+  if (p === '/auth/logout' && m === 'POST') {
+    const tok = (req.headers.get('authorization') || '').slice(7);
+    await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(tok)).run();
+    return json({ ok: true });
+  }
+
+  const sm = p.match(/^\/s\/([a-z0-9]{1,8})(\/.*)?$/);
+  if (sm) {
+    const sid = sm[1], sub = sm[2] || '';
+    const srv = await env.DB.prepare('SELECT * FROM servers WHERE id=?').bind(sid).first();
+    if (!srv) throw new HttpError(404, 'no_server');
+
+    // Crear personaje: el bando es permanente
+    if (sub === '/character' && m === 'POST') {
+      const b = await readJson(req);
+      if (!FACS.includes(b.fac)) throw new HttpError(400, 'bad_fac');
+      const ex = await env.DB.prepare('SELECT fac FROM characters WHERE account_id=? AND server_id=?').bind(acc.id, sid).first();
+      if (ex) throw new HttpError(409, 'fac_locked', 'Ya elegiste bando en este servidor: ' + ex.fac);
+      const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM characters WHERE server_id=?').bind(sid).first()).n;
+      if (n >= srv.cap) throw new HttpError(409, 'server_full', 'Servidor lleno');
+      const t = now();
+      await env.DB.prepare('INSERT INTO characters (account_id,server_id,fac,name,created_at,saved_at) VALUES (?,?,?,?,?,?)')
+        .bind(acc.id, sid, b.fac, acc.name, t, t).run();
+      return json({ ok: true, fac: b.fac }, 201);
+    }
+    // Solo cuentas de desarrollador: borrar personaje para cambiar de bando
+    if (sub === '/character' && m === 'DELETE') {
+      if (!acc.is_dev) throw new HttpError(403, 'not_dev', 'El bando es permanente');
+      await env.DB.prepare('DELETE FROM characters WHERE account_id=? AND server_id=?').bind(acc.id, sid).run();
+      return json({ ok: true });
+    }
+
+    // Descargar partida (+ recompensas pendientes)
+    if (sub === '/save' && m === 'GET') {
+      const c = await getChar(env, acc.id, sid);
+      const g = await env.DB.prepare('SELECT id,items,reason FROM grants WHERE account_id=? AND server_id=? AND acked_at IS NULL').bind(acc.id, sid).all();
+      return json({ fac: c.fac, ver: c.ver, savedAt: c.saved_at, save: c.save ? JSON.parse(c.save) : null,
+        grants: g.results.map(x => ({ id: x.id, items: JSON.parse(x.items), reason: x.reason })) });
+    }
+
+    // Subir partida
+    if (sub === '/save' && m === 'PUT') {
+      const c = await getChar(env, acc.id, sid);
+      const b = await readJson(req, 300_000);
+      const data = b.save;
+      if (!data || typeof data !== 'object') throw new HttpError(400, 'bad_save');
+      if (data.fac !== c.fac) throw new HttpError(409, 'fac_locked', 'El bando no coincide con tu personaje');
+      if (typeof b.ver === 'number' && b.ver !== c.ver && !b.force) {
+        return json({ error: 'conflict', ver: c.ver, savedAt: c.saved_at }, 409);
+      }
+      const prev = c.save ? { best: c.best, gems: c.gems } : null;
+      const issues = prev ? checkSave(prev, data, now() - c.saved_at, c.allow_gems) : (data.gems > 3000 || data.best > 40 ? ['fresh'] : []);
+      if (issues.length) {
+        await env.DB.prepare('UPDATE characters SET flags=flags+1 WHERE account_id=? AND server_id=?').bind(acc.id, sid).run();
+        // ANTICHEAT="block" en producción; "flag" (solo marcar) mientras la tienda es de prueba.
+        if (env.ANTICHEAT === 'block' && !acc.is_dev) return json({ error: 'rejected', issues, ver: c.ver }, 422);
+      }
+      const txt = JSON.stringify(data);
+      const t = now();
+      const power = Math.max(0, Math.min(1e15, Math.floor(+b.power || 0)));
+      await env.DB.prepare(
+        `UPDATE characters SET save=?, ver=ver+1, best=?, power=?, gems=?, allow_gems=0, saved_at=? WHERE account_id=? AND server_id=?`)
+        .bind(txt, Math.max(1, data.best | 0), power, Math.max(0, data.gems | 0), t, acc.id, sid).run();
+      return json({ ok: true, ver: c.ver + 1, savedAt: t });
+    }
+
+    // Confirmar que el juego aplicó las recompensas
+    if (sub === '/grants/ack' && m === 'POST') {
+      const b = await readJson(req);
+      const ids = (b.ids || []).map(Number).filter(Number.isFinite).slice(0, 50);
+      let gems = 0;
+      for (const id of ids) {
+        const g = await env.DB.prepare('SELECT items FROM grants WHERE id=? AND account_id=? AND server_id=? AND acked_at IS NULL').bind(id, acc.id, sid).first();
+        if (!g) continue;
+        for (const it of JSON.parse(g.items)) if (it.t === 'gems') gems += it.v;
+        await env.DB.prepare('UPDATE grants SET acked_at=? WHERE id=?').bind(now(), id).run();
+      }
+      if (gems) await env.DB.prepare('UPDATE characters SET allow_gems=allow_gems+? WHERE account_id=? AND server_id=?').bind(gems, acc.id, sid).run();
+      return json({ ok: true });
+    }
+
+    // Validar una compra de Google Play y entregar el producto
+    if (sub === '/iap' && m === 'POST') {
+      await getChar(env, acc.id, sid);
+      const b = await readJson(req);
+      const items = PRODUCTS[b.productId];
+      if (!items) throw new HttpError(400, 'bad_product');
+      const used = await env.DB.prepare('SELECT 1 FROM purchases WHERE token=?').bind(String(b.purchaseToken || '')).first();
+      if (used) throw new HttpError(409, 'purchase_used', 'Esta compra ya fue entregada');
+      const v = await verifyPlayPurchase(env, b.productId, b.purchaseToken);
+      const t = now();
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO purchases (token,account_id,server_id,product,order_id,created_at) VALUES (?,?,?,?,?,?)')
+          .bind(b.purchaseToken, acc.id, sid, b.productId, v.orderId, t),
+        env.DB.prepare('INSERT INTO grants (account_id,server_id,items,reason,created_at) VALUES (?,?,?,?,?)')
+          .bind(acc.id, sid, JSON.stringify(items), 'compra:' + b.productId, t),
+      ]);
+      return json({ ok: true, items });
+    }
+
+    // Ranking del servidor
+    if (sub === '/rank' && m === 'GET') {
+      const by = url.searchParams.get('by') === 'best' ? 'best' : 'power';
+      const top = await env.DB.prepare(
+        `SELECT account_id AS id, name, fac, best, power FROM characters WHERE server_id=? ORDER BY ${by} DESC LIMIT 50`).bind(sid).all();
+      const me = await env.DB.prepare(`SELECT ${by} AS v FROM characters WHERE account_id=? AND server_id=?`).bind(acc.id, sid).first();
+      const pos = me ? (await env.DB.prepare(`SELECT COUNT(*)+1 AS n FROM characters WHERE server_id=? AND ${by}>?`).bind(sid, me.v).first()).n : null;
+      return json({ by, top: top.results, me: pos ? { pos, v: me.v } : null });
+    }
+  }
+
+  throw new HttpError(404, 'not_found');
+}
+
+export default {
+  async fetch(req, env) {
+    const h = cors(env, req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    const url = new URL(req.url);
+    try {
+      const res = await route(req, env, url);
+      for (const [k, v] of Object.entries(h)) res.headers.set(k, v);
+      return res;
+    } catch (e) {
+      if (e instanceof HttpError) return json({ error: e.code, message: e.message }, e.status, h);
+      console.error(e);
+      return json({ error: 'server_error' }, 500, h);
+    }
+  },
+};

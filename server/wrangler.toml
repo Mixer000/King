@@ -1,0 +1,22 @@
+name = "marcha-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "marcha"
+database_id = "df4d168c-73c3-4425-9888-09dceb7d5294"
+migrations_dir = "migrations"
+
+[vars]
+# ID de cliente OAuth de Google (web). Vacío = solo cuentas invitado.
+GOOGLE_CLIENT_ID = ""
+# Paquete de la app en Google Play (para validar compras).
+PLAY_PACKAGE = "com.marchadelegiones.app"
+# Orígenes permitidos para el navegador (coma). "*" mientras se prueba.
+ALLOW_ORIGIN = "*"
+# "flag" = solo marca trampas (pruebas). "block" = las rechaza (lanzamiento).
+ANTICHEAT = "flag"
+
+# Secretos (no van aquí; se cargan con `wrangler secret put`):
+#   GOOGLE_SA   -> JSON de la cuenta de servicio de Google Play (validar compras)

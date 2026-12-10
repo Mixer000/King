@@ -1,0 +1,45 @@
+// Pruebas rápidas contra el servidor local (npm run dev en otra terminal)
+const API = process.env.API || 'http://127.0.0.1:8787';
+let fails = 0;
+const ok = (c, msg) => { console.log((c ? '✔ ' : '✘ ') + msg); if (!c) fails++; };
+async function call(method, path, body, token) {
+  const r = await fetch(API + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  let j = null; try { j = await r.json(); } catch {}
+  return { s: r.status, j };
+}
+
+const h = await call('GET', '/health'); ok(h.s === 200, 'servidor responde');
+const g = await call('POST', '/auth/guest', { name: 'Daniel' }); ok(g.s === 201 && g.j.token, 'crear cuenta invitado');
+const T = g.j.token;
+ok((await call('POST', '/auth/guest', { name: 'x' })).s === 400, 'nombre muy corto rechazado');
+ok((await call('GET', '/me')).s === 401, 'sin sesión → 401');
+const me = await call('GET', '/me', null, T); ok(me.s === 200 && me.j.account.name === 'Daniel', 'ver perfil');
+ok(me.j.servers.length >= 2 && me.j.servers[0].recommended, 'lista de servidores con recomendado');
+const sid = me.j.servers[0].id;
+ok((await call('GET', `/s/${sid}/save`, null, T)).s === 404, 'sin personaje aún');
+ok((await call('POST', `/s/${sid}/character`, { fac: 'monstruos' }, T)).s === 201, 'crear personaje (monstruos)');
+const again = await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, T);
+ok(again.s === 409 && again.j.error === 'fac_locked', 'bando permanente: no se puede cambiar');
+ok((await call('DELETE', `/s/${sid}/character`, null, T)).s === 403, 'borrar personaje bloqueado (no es dev)');
+
+const save1 = { fac: 'monstruos', wave: 3, best: 3, gems: 300, gold: 500 };
+const p1 = await call('PUT', `/s/${sid}/save`, { save: save1, ver: 0, power: 1200 }, T); ok(p1.s === 200 && p1.j.ver === 1, 'subir partida');
+const p2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 4 }, ver: 0 }, T); ok(p2.s === 409, 'versión vieja → conflicto');
+const wrongFac = await call('PUT', `/s/${sid}/save`, { save: { ...save1, fac: 'humanos' }, ver: 1 }, T); ok(wrongFac.s === 409, 'partida con otro bando rechazada');
+const STRICT = process.env.STRICT === '1';
+const cheat = await call('PUT', `/s/${sid}/save`, { save: { ...save1, gems: 999999 }, ver: 1 }, T); if (STRICT) ok(cheat.s === 422 && cheat.j.issues.includes('gems'), 'trampa de gemas bloqueada'); else ok(cheat.s === 200, 'trampa de gemas marcada (modo pruebas)');
+const cheat2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 500 }, ver: 1 }, T); if (STRICT) ok(cheat2.s === 422, 'trampa de oleadas bloqueada');
+const vNow = (await call('GET', `/s/${sid}/save`, null, T)).j.ver;
+const p3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 5, gems: 350 }, ver: vNow, power: 2500 }, T); ok(p3.s === 200, 'progreso normal aceptado');
+const dl = await call('GET', `/s/${sid}/save`, null, T); ok(dl.s === 200 && dl.j.save.best === 5, 'descargar partida');
+
+const g2 = await call('POST', '/auth/guest', { name: 'Rival' }); await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, g2.j.token);
+await call('PUT', `/s/${sid}/save`, { save: { fac: 'humanos', best: 6, gems: 10 }, ver: 0, power: 9000 }, g2.j.token);
+const rk = await call('GET', `/s/${sid}/rank`, null, T); ok(rk.s === 200 && rk.j.top[0].name === 'Rival' && rk.j.me.pos === 2, 'ranking por poder');
+const iap = await call('POST', `/s/${sid}/iap`, { productId: 'g100', purchaseToken: 'abc' }, T); ok(iap.s === 501, 'compras: esperan configuración de Google Play');
+ok((await call('POST', '/auth/google', { idToken: 'x.y.z' })).s === 501, 'Google: espera configuración');
+ok((await call('PATCH', '/me', { name: 'Dani' }, T)).s === 200, 'cambiar nombre');
+
+console.log(fails ? `\n${fails} pruebas fallaron` : '\nTodas las pruebas pasaron');
+process.exit(fails ? 1 : 0);
