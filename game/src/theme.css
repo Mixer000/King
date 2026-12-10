@@ -195,3 +195,29 @@
 .chalb.rev.ready b,.chalb.rev.ready small{text-shadow:none;color:#2a1600}
 .tc .cls{display:block;font-size:11px;color:#bcd8ff;margin-top:2px}.tc .vet{color:#ffd24a;font-weight:700}
 .tc .vbar{height:4px;background:#000;border-radius:2px;margin-top:3px;overflow:hidden}.tc .vbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd24a,#ff8af0)}
+
+/* ---- HUD compacto ---- */
+.curs{flex-direction:row!important;align-items:center!important;gap:4px!important}
+.curs .cur{margin:0!important}
+@media(max-width:380px){#gps{display:none}}
+.stagebox{top:calc(54px + env(safe-area-inset-top,0px))!important}
+.stagebox h3{display:inline-block;vertical-align:middle;font-size:18px!important;margin:0 6px 4px 0!important}
+.stagebox .recp{vertical-align:middle;margin:0 0 4px!important;font-size:12px}
+.sbar .tr{position:relative;height:22px!important}
+.sbar .tr .kc{position:absolute;left:12px;top:50%;transform:translateY(-50%);margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;font:700 12px JerseyUI,Pixelify Sans,sans-serif;color:#fff;text-shadow:1px 1px 0 #000,-1px 0 0 #000,0 -1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;text-align:left}
+.sbar .tr .goal{position:absolute;right:14px;top:50%;transform:translateY(-50%);margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;gap:5px;font-size:11px;text-shadow:1px 1px 0 #000}
+.sbar .tr .goal.bw{animation:none;color:#ffb0a0}
+.sbar .tr.bf .goal{display:none!important}
+.sbar .tr.bf .kc{left:10px;right:22px;max-width:none;text-align:center}
+.sbar .bossi{pointer-events:auto;cursor:pointer;padding:0}
+.sbar .bossi.chal{border-color:#c8a0ff!important;animation:bpulse 1s infinite alternate}
+.sbar .bossi.rdy{border-color:#ffe27a!important;background:radial-gradient(#ffd24a,#a06a00)!important;animation:bpulse .45s infinite alternate;filter:drop-shadow(0 0 8px #ffd24a)}
+.sideB{top:calc(128px + env(safe-area-inset-top,0px))!important}
+.ctrlB{top:calc(128px + env(safe-area-inset-top,0px))!important}
+.sideR{top:calc(234px + env(safe-area-inset-top,0px))!important}
+.banner small{display:block!important;width:max-content;margin:4px auto 0!important}
+/* menú inferior abierto: fuera retratos, habilidades compactas a la derecha */
+#app.open .intel,#app.open #chalB,#app.open .stagebox .recp{display:none!important}
+#app.open .skillbar .hslot,#app.open .skillbar .sp{display:none!important}
+#app.open .skillbar{left:auto!important;right:8px!important;bottom:10px!important;top:auto;transform:none!important;flex-direction:column;gap:6px!important}
+#app.open .skillbar .rbtn{width:40px!important;height:40px!important}

@@ -53,7 +53,7 @@ function refreshUI(){
   $('stTitle').textContent=ZONES[zoneIdx(G.wave)].sh+' · Oleada '+G.wave;const B=units.find(u=>u.boss&&!u.dead),bar=$('stBar');
   if(B){bar.classList.add('boss');bar.style.width=Math.max(0,B.hp/B.max*100)+'%';$('stKc').textContent=(B.bossName||(B.wild?WILD[B.id].name:'Jefe'))+' · '+fmt(Math.max(0,B.hp))}
   else{bar.classList.remove('boss');const p=phase==='battle'?Math.min(1,waveKills/Math.max(1,waveTotal*(waveBoss?.75:1))):phase==='won'?1:0;bar.style.width=(p*100)+'%';$('stKc').textContent=phase==='march'?'En marcha…':Math.min(waveKills,waveTotal)+'/'+waveTotal}
-  $('bossI').classList.toggle('on',!!B);
+  $('bossI').classList.toggle('on',!!B);$('stTr').classList.toggle('bf',!!B||!!G.mode);
   // guía
   const g=guidePick(),gb=$('guide');gb.hidden=!g;
   if(g){if(g.chest){const ok=G.ms.list.every(m=>m.c);$('gT').textContent='Cofre diario';$('gD').textContent=ok?'¡Listo para abrir!':'Completa las 5 misiones';$('gR').innerHTML=SV.gem+'100';gb.classList.toggle('ok',ok)}
@@ -304,6 +304,7 @@ function initUI(){
     if(b.id==='rankBtn'&&G){rankPop('power');return}
     if(b.id==='recP'&&G){openTab('army');return}
     if(b.id==='chalB'&&G){challenge();return}
+    if(b.id==='bossI'&&G){if(G.farm&&!G.mode&&!G.pro)challenge();else if(!G.mode&&!G.pro){const nx=Math.ceil(G.wave/5)*5,bi=bossInfo(nx),l=nx-G.wave;toast(l?'Jefe en '+l+' oleada'+(l>1?'s':'')+': '+bi.name:'¡Este es el jefe: '+bi.name+'!',2200)}return}
     if(b.dataset&&b.dataset.go&&G){$('menu').hidden=true;openTab(b.dataset.go);return}
     if(b.id==='verTap'){b._n=(b._n||0)+1;if(b._n>=7){try{localStorage.setItem('legDev','1')}catch(_){}toast('Modo desarrollador activado',1600);openMenu('ajustes')}return}
   });
