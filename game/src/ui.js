@@ -264,7 +264,8 @@ function renderFlow(){
     const b=txt('button','big','Entrar · '+(fac?FAC[fac].name:'')+' · oleada '+wv);b.id='enterBtn';P.append(b);
   }
 }
-function drawTitle(t,dt){const c=$('scv'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width)return;if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
+let TART=0;{const ti=new Image();ti.onload=()=>{TART=1;document.documentElement.classList.add('tart')};ti.src='bg/title.webp'}
+function drawTitle(t,dt){const c=$('scv'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width)return;if(TART){if(c.width){c.width=0;c.height=0}return}if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
   const x=c.getContext('2d'),W=c.width,H=c.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.imageSmoothingEnabled=false;
   // montañas
   x.fillStyle='#6f8fb0';x.beginPath();x.moveTo(0,H*.5);for(let i=0;i<=8;i++)x.lineTo(W*i/8,H*(i%2?.4:.5));x.lineTo(W,H*.62);x.lineTo(0,H*.62);x.fill();

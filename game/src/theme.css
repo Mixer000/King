@@ -221,3 +221,7 @@
 #app.open .skillbar .hslot,#app.open .skillbar .sp{display:none!important}
 #app.open .skillbar{left:auto!important;right:8px!important;bottom:10px!important;top:auto;transform:none!important;flex-direction:column;gap:6px!important}
 #app.open .skillbar .rbtn{width:40px!important;height:40px!important}
+
+/* ---- portada con arte propio ---- */
+html.tart .title .sky{background:#140c22 url(bg/title.webp) center top/cover no-repeat!important}
+html.tart .title .sky::after{content:'';position:absolute;inset:0;background:linear-gradient(#0000 55%,#0a0614cc 85%,#0a0614 100%)}

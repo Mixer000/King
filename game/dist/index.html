@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="bfd7f8a7b5"</script>
+<script>window.BUILD="28a5380b31"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -961,6 +961,10 @@ html{background:#000}
 #app.open .skillbar .hslot,#app.open .skillbar .sp{display:none!important}
 #app.open .skillbar{left:auto!important;right:8px!important;bottom:10px!important;top:auto;transform:none!important;flex-direction:column;gap:6px!important}
 #app.open .skillbar .rbtn{width:40px!important;height:40px!important}
+
+/* ---- portada con arte propio ---- */
+html.tart .title .sky{background:#140c22 url(bg/title.webp) center top/cover no-repeat!important}
+html.tart .title .sky::after{content:'';position:absolute;inset:0;background:linear-gradient(#0000 55%,#0a0614cc 85%,#0a0614 100%)}
 </style>
 <script>
 {
@@ -1202,7 +1206,7 @@ function spawnWave(){if(G.mode==='wb'){spawnWB();return}if(G.mode==='arena'){spa
 }
 function banner(t,s){const b=$('banner');b.textContent=t;if(s){const sm=document.createElement('small');sm.textContent=s;b.append(sm)}b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),1500)}
 function toast(t,ms=3500){const b=$('toast');b.textContent=t;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),ms)}
-function startMarch(){phase='march';phaseT=0;setZone(G.mode==='wb'?4:G.mode==='tower'?2:zoneIdx(G.wave),curZone>=0);deploy()}
+function startMarch(){phase='march';phaseT=0;setZone(G.mode==='wb'?4:G.mode==='tower'?2:zoneIdx(G.wave),curZone>=0,G.mode==='wb'||G.mode==='tower'||G.mode==='arena'?G.mode:null);deploy()}
 function startBattle(){phase='battle';phaseT=0;spawnWave();if(G.mode)return;if(G.pro){banner('La última batalla','Derrota al Dragón rojo');return}
   const bi=bossInfo(G.wave),it=intelTxt(G.wave);if(bi)banner(bi.sup?'⚠ Jefe supremo':'⚠ Oleada de jefe');else banner('Oleada '+G.wave)}
 function intelTxt(w){const P=planWave(w);if(!P.role||P.share<.38||w<3)return '';const R=RLI[P.role],c=counterOf(P.role);return 'Muchos '+R[0]+' '+R[1]+(c.length?' → usa '+RLI[c[0]][0]+' '+RLI[c[0]][1]:'')}
@@ -1487,7 +1491,10 @@ function getBg(z){if(bgs[z])return bgs[z];const Z=ZONES[z],c=document.createElem
     else if(o.t==='basalt'){sh(x+3,y+2,r*.6,r*.25);b.fillStyle='#1e1614';b.fillRect(x-r*.4,y-r*.9,r*.35,r*.9);b.fillRect(x,y-r*1.2,r*.35,r*1.2);b.fillStyle='#3a2c28';b.fillRect(x-r*.4,y-r*.9,r*.12,r*.9);b.fillRect(x,y-r*1.2,r*.12,r*1.2)}}
   bgs[z]=c;return c}
 function makeBg(){bg=getBg(0)}
-function setZone(z,announce){if(z===curZone)return;curZone=z;bg=getBg(z);if(announce){cine(2);banner('Zona '+(z+1)+': '+ZONES[z].n,'¡Nuevos enemigos, nuevo terreno!');if(typeof jingle==='function')jingle('legend')}}
+// fondos pintados (arte propio, dist/bg/*.webp); mientras cargan se usa el procedural
+const ART={},ARTL={};let bgKey='';
+function artBg(k){if(ART[k])return ART[k];if(!ARTL[k]){ARTL[k]=1;const i=new Image();i.onload=()=>{i.fixed=k==='wb'||k==='arena';ART[k]=i;if(bgKey===k)bg=i};i.src='bg/'+k+'.webp'}return null}
+function setZone(z,announce,key){key=key||'z'+z;if(z===curZone&&key===bgKey)return;const nz=z!==curZone;curZone=z;bgKey=key;bg=artBg(key)||getBg(z);try{artBg('z'+((z+1)%ZONES.length))}catch(e){}announce=announce&&nz;if(announce){cine(2);banner('Zona '+(z+1)+': '+ZONES[z].n,'¡Nuevos enemigos, nuevo terreno!');if(typeof jingle==='function')jingle('legend')}}
 let VIG={z:-1};if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{TXC.clear();bubbles.forEach(b=>b.cv=null)});
 function drawLight(){const z=curZone<0?0:curZone,t=performance.now()/1000;
   if(z!==4){const x0=cam.x-WW/(2*cam.z),w=WW/cam.z;ctx.fillStyle=z===2?'rgba(10,0,30,.16)':'rgba(10,20,40,.10)';
@@ -1536,8 +1543,8 @@ function draw(){
   ctx.fillStyle='#5e9c44';ctx.fillRect(0,0,cv.width,cv.height);
   const shx=(Math.random()-.5)*cam.sh*2,shy=(Math.random()-.5)*cam.sh*2;
   ctx.setTransform(K*cam.z,0,0,K*cam.z,(WW/2-cam.x*cam.z+shx)*K,(WH/2-cam.y*cam.z+shy)*K);
-  const oy=Math.round(WH/2-BH/2);
-  for(let x=-Math.floor(scroll%TW);x<WW;x+=TW)ctx.drawImage(bg,x,oy);
+  const oy=Math.round(WH/2-bg.height/2),BW=bg.width;
+  if(bg.fixed)ctx.drawImage(bg,Math.round(WW/2-BW/2),oy);else for(let x=-Math.floor(scroll%BW);x<WW;x+=BW)ctx.drawImage(bg,x,oy);
   drawFx(true);
   const list=units.slice().sort((a,b)=>a.y-b.y);
   const SKC=skinCol();
@@ -1872,7 +1879,8 @@ function renderFlow(){
     const b=txt('button','big','Entrar · '+(fac?FAC[fac].name:'')+' · oleada '+wv);b.id='enterBtn';P.append(b);
   }
 }
-function drawTitle(t,dt){const c=$('scv'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width)return;if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
+let TART=0;{const ti=new Image();ti.onload=()=>{TART=1;document.documentElement.classList.add('tart')};ti.src='bg/title.webp'}
+function drawTitle(t,dt){const c=$('scv'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width)return;if(TART){if(c.width){c.width=0;c.height=0}return}if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
   const x=c.getContext('2d'),W=c.width,H=c.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.imageSmoothingEnabled=false;
   // montañas
   x.fillStyle='#6f8fb0';x.beginPath();x.moveTo(0,H*.5);for(let i=0;i<=8;i++)x.lineTo(W*i/8,H*(i%2?.4:.5));x.lineTo(W,H*.62);x.lineTo(0,H*.62);x.fill();
