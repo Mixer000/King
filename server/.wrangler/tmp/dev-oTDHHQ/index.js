@@ -158,7 +158,7 @@ async function verifyPlayPurchase(env, productId, purchaseToken) {
 __name(verifyPlayPurchase, "verifyPlayPurchase");
 
 // src/gamedata.js
-var gamedata_default = { "tiers": [{ "hp": 55, "atk": 7 }, { "hp": 85, "atk": 11 }, { "hp": 40, "atk": 9 }, { "hp": 70, "atk": 15 }, { "hp": 38, "atk": 13 }, { "hp": 55, "atk": 21 }, { "hp": 45, "atk": 4 }, { "hp": 270, "atk": 22 }, { "hp": 520, "atk": 38 }], "fac": { "humanos": ["soldado", "lancero", "arquera", "barbaro", "mago", "ballestero", "clerigo", "caballero", "paladin"], "monstruos": ["goblin", "orco", "esqueleto", "lobo", "chaman", "lagarto", "vampira", "troll", "minotauro"] }, "heroes": { "tobias": { "r": 0, "bonus": [] }, "nell": { "r": 0, "bonus": [] }, "kiri": { "r": 1, "bonus": [] }, "bram": { "r": 1, "bonus": [] }, "mara": { "r": 1, "bonus": [["gold", 0.15]] }, "aria": { "r": 2, "bonus": [["atk", 0.15]] }, "lumi": { "r": 2, "bonus": [["heal", 0.3], ["hp", 0.1]] }, "aldric": { "r": 3, "bonus": [["atk", 0.2], ["hp", 0.2]] }, "tinta": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "pip": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "novia": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "oriel": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "grub": { "r": 0, "bonus": [] }, "chillido": { "r": 0, "bonus": [["gold", 0.1]] }, "sssira": { "r": 1, "bonus": [] }, "lupa": { "r": 1, "bonus": [] }, "huesos": { "r": 1, "bonus": [] }, "gorrak": { "r": 2, "bonus": [["atk", 0.15]] }, "morgana": { "r": 2, "bonus": [["heal", 0.3], ["hp", 0.1]] }, "asterion": { "r": 3, "bonus": [["atk", 0.2], ["hp", 0.2]] }, "vorthak": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] } }, "hrole": { "tank": { "hp": 520, "atk": 22 }, "warrior": { "hp": 320, "atk": 42 }, "assassin": { "hp": 200, "atk": 38 }, "ranger": { "hp": 170, "atk": 40 }, "mage": { "hp": 150, "atk": 46 }, "support": { "hp": 230, "atk": 16 } }, "hr": { "tobias": "tank", "nell": "ranger", "kiri": "ranger", "bram": "mage", "mara": "assassin", "aria": "warrior", "lumi": "support", "aldric": "tank", "tinta": "mage", "pip": "tank", "novia": "tank", "oriel": "mage", "grub": "tank", "chillido": "assassin", "sssira": "warrior", "lupa": "assassin", "huesos": "mage", "gorrak": "tank", "morgana": "support", "asterion": "warrior", "vorthak": "mage" }, "rmult": [1, 1.5, 2.2, 3.2, 4.4], "evo": [4, 9] };
+var gamedata_default = { "tiers": [{ "hp": 55, "atk": 7, "unlock": 1 }, { "hp": 85, "atk": 11, "unlock": 2 }, { "hp": 40, "atk": 9, "unlock": 3 }, { "hp": 70, "atk": 15, "unlock": 5 }, { "hp": 38, "atk": 13, "unlock": 7 }, { "hp": 55, "atk": 21, "unlock": 9 }, { "hp": 45, "atk": 4, "unlock": 12 }, { "hp": 270, "atk": 22, "unlock": 15 }, { "hp": 520, "atk": 38, "unlock": 20 }], "hodds": [50, 35, 12, 3], "todds": [60, 28, 10, 2], "trar": [0, 0, 1, 1, 2, 2, 3, 3, 3], "pity": 60, "heroesByFac": { "humanos": [["tobias", 0], ["nell", 0], ["kiri", 1], ["bram", 1], ["mara", 1], ["aria", 2], ["lumi", 2], ["aldric", 3], ["tinta", 4], ["pip", 4], ["novia", 4], ["oriel", 4]], "monstruos": [["grub", 0], ["chillido", 0], ["sssira", 1], ["lupa", 1], ["huesos", 1], ["gorrak", 2], ["morgana", 2], ["asterion", 3], ["vorthak", 4]] }, "fac": { "humanos": ["soldado", "lancero", "arquera", "barbaro", "mago", "ballestero", "clerigo", "caballero", "paladin"], "monstruos": ["goblin", "orco", "esqueleto", "lobo", "chaman", "lagarto", "vampira", "troll", "minotauro"] }, "heroes": { "tobias": { "r": 0, "bonus": [] }, "nell": { "r": 0, "bonus": [] }, "kiri": { "r": 1, "bonus": [] }, "bram": { "r": 1, "bonus": [] }, "mara": { "r": 1, "bonus": [["gold", 0.15]] }, "aria": { "r": 2, "bonus": [["atk", 0.15]] }, "lumi": { "r": 2, "bonus": [["heal", 0.3], ["hp", 0.1]] }, "aldric": { "r": 3, "bonus": [["atk", 0.2], ["hp", 0.2]] }, "tinta": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "pip": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "novia": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "oriel": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] }, "grub": { "r": 0, "bonus": [] }, "chillido": { "r": 0, "bonus": [["gold", 0.1]] }, "sssira": { "r": 1, "bonus": [] }, "lupa": { "r": 1, "bonus": [] }, "huesos": { "r": 1, "bonus": [] }, "gorrak": { "r": 2, "bonus": [["atk", 0.15]] }, "morgana": { "r": 2, "bonus": [["heal", 0.3], ["hp", 0.1]] }, "asterion": { "r": 3, "bonus": [["atk", 0.2], ["hp", 0.2]] }, "vorthak": { "r": 4, "bonus": [["atk", 0.25], ["hp", 0.25]] } }, "hrole": { "tank": { "hp": 520, "atk": 22 }, "warrior": { "hp": 320, "atk": 42 }, "assassin": { "hp": 200, "atk": 38 }, "ranger": { "hp": 170, "atk": 40 }, "mage": { "hp": 150, "atk": 46 }, "support": { "hp": 230, "atk": 16 } }, "hr": { "tobias": "tank", "nell": "ranger", "kiri": "ranger", "bram": "mage", "mara": "assassin", "aria": "warrior", "lumi": "support", "aldric": "tank", "tinta": "mage", "pip": "tank", "novia": "tank", "oriel": "mage", "grub": "tank", "chillido": "assassin", "sssira": "warrior", "lupa": "assassin", "huesos": "mage", "gorrak": "tank", "morgana": "support", "asterion": "warrior", "vorthak": "mage" }, "rmult": [1, 1.5, 2.2, 3.2, 4.4], "evo": [4, 9] };
 
 // src/power.js
 var formOf = /* @__PURE__ */ __name((l) => l >= gamedata_default.evo[1] ? 3 : l >= gamedata_default.evo[0] ? 2 : 1, "formOf");
@@ -198,6 +198,87 @@ var winChance = /* @__PURE__ */ __name((pMe, pOpp) => {
   const r = Math.pow(Math.max(1, pMe) / Math.max(1, pOpp), 4);
   return r / (r + 1);
 }, "winChance");
+
+// src/economy.js
+var rnd = /* @__PURE__ */ __name(() => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, "rnd");
+var pick = /* @__PURE__ */ __name((a) => a[Math.floor(rnd() * a.length)], "pick");
+var SKIN_PRICE = { fuego: 300, hielo: 300, esmeralda: 500 };
+var HERO_COST = { 1: 100, 10: 900 };
+var day = /* @__PURE__ */ __name(() => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), "day");
+var weekNum = /* @__PURE__ */ __name(() => Math.floor((Math.floor(Date.now() / 864e5) + 3) / 7), "weekNum");
+var slv = /* @__PURE__ */ __name((n) => Math.min(10, 1 + Math.floor(n / 40)), "slv");
+function oddsFor(k, sl) {
+  const b = (k === "h" ? gamedata_default.hodds : gamedata_default.todds).slice(), l = slv(sl) - 1;
+  b[3] += l * (k === "h" ? 0.2 : 0.3);
+  b[2] += l * 0.5;
+  b[0] -= l * (k === "h" ? 0.7 : 0.8);
+  return b;
+}
+__name(oddsFor, "oddsFor");
+function rollR(odds) {
+  let r = rnd() * 100;
+  for (let i = odds.length - 1; i >= 0; i--) {
+    if (r < odds[i]) return i;
+    r -= odds[i];
+  }
+  return 0;
+}
+__name(rollR, "rollR");
+function acceptEarned(c, earned, tens, nowMs) {
+  const since = c.gem_t || c.saved_at || nowMs;
+  const min = Math.max(0, (nowMs - since) / 6e4);
+  const cap = Math.round(1500 + min * 60);
+  const e = Math.max(0, Math.floor(Number(earned) || 0));
+  const okE = Math.min(e, cap);
+  const okT = Math.min(Math.max(0, Math.floor(Number(tens) || 0)), 2);
+  return { gems: okE, tens: okT, dropped: e - okE };
+}
+__name(acceptEarned, "acceptEarned");
+function summon(c, fac, kind, n, best) {
+  const st = { pity: c.pity, sl_h: c.sl_h, sl_t: c.sl_t, fg: c.fg };
+  const res = [];
+  if (kind === "t") {
+    st.sl_t += n;
+    const ok = gamedata_default.tiers.map((t, i) => i).filter((i) => gamedata_default.tiers[i].unlock <= Math.max(1, best));
+    for (let k = 0; k < n; k++) {
+      let r = rollR(oddsFor("t", st.sl_t));
+      if (n === 10 && k === 9 && !res.some((x) => x.r >= 1)) r = Math.max(r, 1);
+      let pool = ok.filter((i) => gamedata_default.trar[i] === r);
+      while (!pool.length && r > 0) {
+        r--;
+        pool = ok.filter((i) => gamedata_default.trar[i] === r);
+      }
+      const tier = pick(pool);
+      res.push({ tier, id: gamedata_default.fac[fac][tier], r: gamedata_default.trar[tier] });
+    }
+  } else {
+    st.sl_h += n;
+    const L = gamedata_default.heroesByFac[fac], feat = kind === "f";
+    const epics = L.filter((h) => h[1] === 2), fh = epics[weekNum() % epics.length];
+    for (let k = 0; k < n; k++) {
+      st.pity++;
+      let r = rollR(oddsFor("h", st.sl_h));
+      if (st.pity >= gamedata_default.pity) r = 3;
+      if (n === 10 && k === 9 && !res.some((x) => x.r >= 1)) r = Math.max(r, 1);
+      if (c._tut && k === 9 && !res.some((x) => x.r >= 2)) r = Math.max(r, 2);
+      if (r === 3) st.pity = 0;
+      let h = pick(L.filter((x) => x[1] === r));
+      if (feat && r === 2) {
+        if (st.fg || rnd() < 0.5) {
+          h = fh;
+          st.fg = 0;
+        } else {
+          h = pick(epics.filter((x) => x[0] !== fh[0]));
+          st.fg = 1;
+        }
+      }
+      res.push({ id: h[0], r });
+    }
+  }
+  return { res, st };
+}
+__name(summon, "summon");
+var today = day;
 
 // src/index.js
 var PRODUCTS = {
@@ -287,10 +368,11 @@ async function getChar(env, accountId, serverId) {
   return c;
 }
 __name(getChar, "getChar");
+var econState = /* @__PURE__ */ __name((c) => ({ gems: c.gems, pity: c.pity, sl: { h: c.sl_h, t: c.sl_t }, freeTen: c.free_ten, fg: c.fg, free: { h: c.free_h === today(), t: c.free_t === today() }, tut10: !!c.tut10 }), "econState");
 var ARENA_TRIES = 5;
 function arenaTries(c) {
-  const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-  return ARENA_TRIES - (c.arena_day === day ? c.arena_n : 0);
+  const day2 = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  return ARENA_TRIES - (c.arena_day === day2 ? c.arena_n : 0);
 }
 __name(arenaTries, "arenaTries");
 function shuffle(a) {
@@ -317,7 +399,6 @@ function checkSave(prev, next, elapsedMs, allowGems, prevPow, newPow) {
   const issues = [];
   const s = Math.max(1, elapsedMs / 1e3), min = s / 60;
   if ((next.best || 1) > (prev.best || 1) + 8 + s / 3) issues.push("best");
-  if ((next.gems || 0) > (prev.gems || 0) + 1500 + min * 60 + allowGems) issues.push("gems");
   if (prevPow > 0 && newPow > prevPow * (2.5 + min / 30) + 2e4) issues.push("power");
   if (!FACS.includes(next.fac)) issues.push("fac");
   return issues;
@@ -406,6 +487,7 @@ async function route(req, env, url) {
         fac: c.fac,
         ver: c.ver,
         savedAt: c.saved_at,
+        econ: econState(c),
         save: c.save ? JSON.parse(c.save) : null,
         grants: g.results.map((x) => ({ id: x.id, items: JSON.parse(x.items), reason: x.reason }))
       });
@@ -419,6 +501,8 @@ async function route(req, env, url) {
       if (typeof b.ver === "number" && b.ver !== c.ver && !b.force) {
         return json({ error: "conflict", ver: c.ver, savedAt: c.saved_at }, 409);
       }
+      if (c.save) data.gems = c.gems;
+      else data.gems = Math.max(0, Math.min(3e3, data.gems | 0));
       const prev = c.save ? { best: c.best, gems: c.gems } : null;
       const newPow = armyPower(data);
       const issues = prev ? checkSave(prev, data, now() - c.saved_at, c.allow_gems, c.power, newPow) : data.gems > 8e3 || data.best > 80 ? ["fresh"] : [];
@@ -432,7 +516,7 @@ async function route(req, env, url) {
       await env.DB.prepare(
         `UPDATE characters SET save=?, ver=ver+1, best=?, power=?, gems=?, allow_gems=0, saved_at=? WHERE account_id=? AND server_id=?`
       ).bind(txt, Math.max(1, data.best | 0), power, Math.max(0, data.gems | 0), t, acc.id, sid).run();
-      return json({ ok: true, ver: c.ver + 1, savedAt: t });
+      return json({ ok: true, ver: c.ver + 1, savedAt: t, gems: data.gems });
     }
     if (sub === "/grants/ack" && m === "POST") {
       const b = await readJson(req);
@@ -453,13 +537,14 @@ async function route(req, env, url) {
       const b = await readJson(req);
       const items = PRODUCTS[b.productId];
       if (!items) throw new HttpError(400, "bad_product");
-      const gems = items.filter((it) => it.t === "gems").reduce((a, it) => a + it.v, 0);
+      const gems = items.filter((it) => it.t === "gems").reduce((a, it) => a + it.v, 0), tens = items.filter((it) => it.t === "ten").reduce((a, it) => a + it.v, 0);
       const t = now();
       await env.DB.batch([
         env.DB.prepare("INSERT INTO grants (account_id,server_id,items,reason,created_at,acked_at) VALUES (?,?,?,?,?,?)").bind(acc.id, sid, JSON.stringify(items), "prueba:" + b.productId, t, t),
-        env.DB.prepare("UPDATE characters SET allow_gems=allow_gems+? WHERE account_id=? AND server_id=?").bind(gems, acc.id, sid)
+        env.DB.prepare("UPDATE characters SET gems=gems+?, free_ten=free_ten+? WHERE account_id=? AND server_id=?").bind(gems, tens, acc.id, sid)
       ]);
-      return json({ ok: true, items, test: true });
+      const c2 = await getChar(env, acc.id, sid);
+      return json({ ok: true, items, test: true, ...econState(c2) });
     }
     if (sub === "/iap" && m === "POST") {
       await getChar(env, acc.id, sid);
@@ -472,9 +557,72 @@ async function route(req, env, url) {
       const t = now();
       await env.DB.batch([
         env.DB.prepare("INSERT INTO purchases (token,account_id,server_id,product,order_id,created_at) VALUES (?,?,?,?,?,?)").bind(b.purchaseToken, acc.id, sid, b.productId, v.orderId, t),
-        env.DB.prepare("INSERT INTO grants (account_id,server_id,items,reason,created_at) VALUES (?,?,?,?,?)").bind(acc.id, sid, JSON.stringify(items), "compra:" + b.productId, t)
+        env.DB.prepare("INSERT INTO grants (account_id,server_id,items,reason,created_at) VALUES (?,?,?,?,?)").bind(acc.id, sid, JSON.stringify(items), "compra:" + b.productId, t),
+        env.DB.prepare("UPDATE characters SET gems=gems+?, free_ten=free_ten+? WHERE account_id=? AND server_id=?").bind(items.filter((it) => it.t === "gems").reduce((a, it) => a + it.v, 0), items.filter((it) => it.t === "ten").reduce((a, it) => a + it.v, 0), acc.id, sid)
       ]);
       return json({ ok: true, items });
+    }
+    async function syncEarned(c, b) {
+      const a = acceptEarned(c, b.earned, b.tens, now());
+      c.gems += a.gems;
+      c.free_ten += a.tens;
+      c.gem_t = now();
+      await env.DB.prepare("UPDATE characters SET gems=?, free_ten=?, gem_t=?, flags=flags+? WHERE account_id=? AND server_id=?").bind(c.gems, c.free_ten, c.gem_t, a.dropped > 0 ? 1 : 0, acc.id, sid).run();
+      return a;
+    }
+    __name(syncEarned, "syncEarned");
+    if (sub === "/gems/sync" && m === "POST") {
+      const c = await getChar(env, acc.id, sid);
+      if (!c.save) return json({ nosave: true });
+      const a = await syncEarned(c, await readJson(req));
+      return json({ ...econState(c), accepted: a.gems, dropped: a.dropped });
+    }
+    if (sub === "/gems/spend" && m === "POST") {
+      const c = await getChar(env, acc.id, sid);
+      if (!c.save) throw new HttpError(409, "no_save", "Sincronizando tu partida, intenta de nuevo");
+      const b = await readJson(req);
+      await syncEarned(c, b);
+      const price = b.item === "skin" ? SKIN_PRICE[b.id] : null;
+      if (!price) throw new HttpError(400, "bad_item");
+      if (c.gems < price) return json({ error: "not_enough", message: "Te faltan gemas", ...econState(c) }, 402);
+      c.gems -= price;
+      await env.DB.prepare("UPDATE characters SET gems=? WHERE account_id=? AND server_id=?").bind(c.gems, acc.id, sid).run();
+      return json({ ok: true, ...econState(c) });
+    }
+    if (sub === "/summon" && m === "POST") {
+      const c = await getChar(env, acc.id, sid);
+      if (!c.save) throw new HttpError(409, "no_save", "Sincronizando tu partida, intenta de nuevo");
+      const b = await readJson(req);
+      await syncEarned(c, b);
+      const kind = ["h", "f", "t"].includes(b.kind) ? b.kind : null, n0 = Number(b.n);
+      if (!kind || ![0, 1, 10].includes(n0) || kind === "f" && n0 === 0) throw new HttpError(400, "bad_summon");
+      const pk = kind === "t" ? "t" : "h";
+      let n = n0, paid = 0;
+      const upd = {};
+      if (n0 === 0) {
+        if (c["free_" + pk] === today()) return json({ error: "free_used", message: "Ya usaste la invocaci\xF3n gratis de hoy", ...econState(c) }, 409);
+        upd["free_" + pk] = today();
+        n = 1;
+      } else if (pk === "h" && n0 === 10 && b.tut && !c.tut10) {
+        upd.tut10 = 1;
+        c._tut = true;
+      } else if (pk === "h" && n0 === 10 && c.free_ten > 0) {
+        upd.free_ten = c.free_ten - 1;
+      } else if (pk === "h") {
+        paid = HERO_COST[n0];
+        if (c.gems < paid) return json({ error: "not_enough", message: "Te faltan gemas", ...econState(c) }, 402);
+      }
+      let save;
+      try {
+        save = JSON.parse(c.save || "null");
+      } catch {
+        save = null;
+      }
+      const { res, st } = summon(c, c.fac, kind, n, Math.max(c.best, save && save.best || 1));
+      Object.assign(c, st, upd);
+      c.gems -= paid;
+      await env.DB.prepare(`UPDATE characters SET gems=?, pity=?, sl_h=?, sl_t=?, fg=?, free_h=?, free_t=?, free_ten=?, tut10=? WHERE account_id=? AND server_id=?`).bind(c.gems, c.pity, c.sl_h, c.sl_t, c.fg, c.free_h, c.free_t, c.free_ten, c.tut10, acc.id, sid).run();
+      return json({ ok: true, kind, n, results: res, ...econState(c) });
     }
     if (sub === "/arena" && m === "GET") {
       const c = await getChar(env, acc.id, sid);
@@ -541,9 +689,9 @@ async function route(req, env, url) {
       const win = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 < chance;
       const exp = 1 / (1 + Math.pow(10, (oppRating - c.arena) / 400));
       const delta = Math.round(32 * ((win ? 1 : 0) - exp));
-      const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-      const used = (c.arena_day === day ? c.arena_n : 0) + 1;
-      const stmts = [env.DB.prepare(`UPDATE characters SET arena=MAX(0,arena+?), arena_w=arena_w+?, arena_l=arena_l+?, arena_day=?, arena_n=? WHERE account_id=? AND server_id=?`).bind(delta, win ? 1 : 0, win ? 0 : 1, day, used, acc.id, sid)];
+      const day2 = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const used = (c.arena_day === day2 ? c.arena_n : 0) + 1;
+      const stmts = [env.DB.prepare(`UPDATE characters SET arena=MAX(0,arena+?), arena_w=arena_w+?, arena_l=arena_l+?, arena_day=?, arena_n=? WHERE account_id=? AND server_id=?`).bind(delta, win ? 1 : 0, win ? 0 : 1, day2, used, acc.id, sid)];
       if (opp) stmts.push(env.DB.prepare("UPDATE characters SET arena=MAX(0,arena-?) WHERE account_id=? AND server_id=?").bind(Math.round(delta / 2), opp.account_id, sid));
       await env.DB.batch(stmts);
       return json({ ok: true, win, chance: Math.round(chance * 100), myPower: Math.round(pMe), oppPower: Math.round(pOpp), delta, rating: Math.max(0, c.arena + delta), tries: ARENA_TRIES - used });

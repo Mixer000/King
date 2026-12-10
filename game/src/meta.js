@@ -41,12 +41,12 @@ const skinCol=()=>G&&G.skin&&SKINS[G.skin]?SKINS[G.skin][1]:null;
 
 /* ---------- recompensas ---------- */
 function grant(items){items.forEach(it=>{
-  if(it.t==='gems')G.gems+=it.v;else if(it.t==='gold')G.gold+=it.v;else if(it.t==='goldx'){it.t='gold';it.v=it.v*Math.max(1,G.best);G.gold+=it.v}
-  else if(it.t==='fichas')ids().forEach(id=>G.fichas[id]+=it.v);else if(it.t==='ten')G.freeTen+=it.v;
+  if(it.t==='gems'){if(GEM_SRV)G.gems+=it.v;else gainGems(it.v)}else if(it.t==='gold')G.gold+=it.v;else if(it.t==='goldx'){it.t='gold';it.v=it.v*Math.max(1,G.best);G.gold+=it.v}
+  else if(it.t==='fichas')ids().forEach(id=>G.fichas[id]+=it.v);else if(it.t==='ten'){G.freeTen+=it.v;if(!GEM_SRV)G.tq=(G.tq||0)+it.v}
   else if(it.t==='skin'){if(!G.skins.includes(it.v))G.skins.push(it.v)}
   else if(it.t==='mfr')mythGain(it.v);
   else if(it.t==='hero'){const pool=HEROES[G.fac].filter(h=>h[3]===it.v),nw=pool.filter(h=>!G.heroes[h[0]]),h=rnd(nw.length?nw:pool),st=G.heroes[h[0]];
-    if(!st){G.heroes[h[0]]={stars:1,lvl:0};if(G.team.length<3)G.team.push(h[0])}else if(st.stars<5)st.stars++;else G.gems+=50;it.key='h_'+h[0];it.name=h[1];buildHUD()}})}
+    if(!st){G.heroes[h[0]]={stars:1,lvl:0};if(G.team.length<3)G.team.push(h[0])}else if(st.stars<5)st.stars++;else gainGems(50);it.key='h_'+h[0];it.name=h[1];buildHUD()}})}
 function itemLabel(it){return it.t==='gems'?['+'+fmt(it.v)+' gemas',SV.gem]:it.t==='gold'||it.t==='goldx'?['+'+fmt(it.t==='goldx'?it.v*Math.max(1,G.best):it.v)+' de oro',SV.coin]:it.t==='fichas'?['+'+it.v+' fichas a cada tropa','<svg class="ico" viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14" fill="#7ad8ff" stroke="#123" stroke-width="2"/></svg>']
   :it.t==='mfr'?['+'+it.v+' fragmentos míticos',SV.mfr]:it.t==='ten'?[it.v+' invocación x10 gratis',SV.cgem]:it.t==='skin'?['Aspecto: '+SKINS[it.v][0],'<i class="sw" style="background:'+SKINS[it.v][1]+'"></i>']:it.t==='hero'?[it.name?'Héroe: '+it.name:'Héroe '+RAR[it.v],null]:it.t==='text'?[it.v,null]:['',null]}
 const POPQ=[];let popCb={};
@@ -229,8 +229,8 @@ const bpPrem=l=>[l===30?{t:'skin',v:'sombra'}:l%10===0?{t:'ten',v:1}:(l===5||l==
 let buyKey=null;
 // La compra simulada se registra en el servidor para que el antitrampas cuente esas gemas; después se entrega igual que antes.
 function buyTest(label,price,fn){const k=buyKey;popOpen('Compra de prueba',txt('p','rsub',label+' · '+price+' US$. Esto es una simulación: no se cobra nada. En Google Play aquí se abrirá el pago.'),[['Cancelar','ghost',null],['Simular compra','big',async()=>{
-    if(online()&&k){const r=await api('POST','/s/'+ACC.srv+'/iap/test',{productId:k});if(r.s!==200&&r.s!==0){toast(r.j.message||'No se pudo registrar la compra',2400);return}}
-    fn();save();netPush()}]],'force')}
+    let srv=false;if(online()&&k){const r=await api('POST','/s/'+ACC.srv+'/iap/test',{productId:k});if(r.s!==200&&r.s!==0){toast(r.j.message||'No se pudo registrar la compra',2400);return}srv=r.s===200}
+    GEM_SRV=srv;try{fn()}finally{GEM_SRV=false}save();netPush()}]],'force')}
 function watchAd(fn,force){const a=$('adv');a.hidden=false;let n=3;const t=$('advT');t.textContent=n;clearInterval(a._i);a._i=setInterval(()=>{n--;t.textContent=n;if(n<=0){clearInterval(a._i);a.hidden=true;fn()}},1000)}
 
 /* ---------- UI por tick ---------- */
@@ -272,7 +272,7 @@ function metaClick(b){
   if(b.dataset.r7!==undefined){const i=+b.dataset.r7;if(G.r7.c.includes(i)||!R7[i][1]())return true;G.r7.c.push(i);rewardPop('Ruta · Día '+(i+1),R7[i][2].map(x=>Object.assign({},x)));return true}
   if(b.id==='refillBtn'){if(phase==='battle')return true;if(G.gold>=refillCost())refill(true);else refill(false);if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();return true}
   if(b.id==='rebBtn'){if(!b.dataset.c){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';return true}rebirth();return true}
-  if(b.id==='besClaim'){const n=+b.dataset.n||0;G.besC+=n;G.gems+=n*5;sfx('gem',{vol:.8});toast('+'+n*5+' gemas de la colección',1800);openMenu('coleccion');save();return true}
+  if(b.id==='besClaim'){const n=+b.dataset.n||0;G.besC+=n;gainGems(n*5);sfx('gem',{vol:.8});toast('+'+n*5+' gemas de la colección',1800);openMenu('coleccion');save();return true}
   if(b.dataset.form){G.form=b.dataset.form;if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();save();return true}
   if(b.dataset.fuse!==undefined){fuse(+b.dataset.fuse);return true}
   if(b.dataset.sh){openShop(b.dataset.sh);return true}if(b.id==='shClose'){$('shop').hidden=true;return true}
@@ -282,8 +282,8 @@ function metaClick(b){
     else if(k[0]==='m'){const n=+k.slice(1);buyTest(n+' fragmentos míticos',b.dataset.price,()=>{rewardPop('Compra completada',[{t:'mfr',v:n}],{nochest:true})})}
     else{const n=+k.slice(1);buyTest(fmt(n)+' gemas',b.dataset.price,()=>{rewardPop('Compra completada',[{t:'gems',v:n}],{nochest:true})})}return true}
   if(b.dataset.bp){const k=b.dataset.bp[0],l=+b.dataset.bp.slice(1),L=k==='f'?G.bp.fc:G.bp.pc;if(L.includes(l))return true;L.push(l);const it=(k==='f'?bpFree:bpPrem)(l).map(x=>Object.assign({},x));rewardPop('Pase · Nivel '+l,it,{nochest:true});openShop('pase');return true}
-  if(b.dataset.ad){const k=b.dataset.ad;if((G.ads.n[k]||0)>=5)return true;watchAd(()=>{G.ads.n[k]=(G.ads.n[k]||0)+1;if(k==='gold2'){G.adGold=Math.max(Date.now(),G.adGold)+30*60000;rewardPop('¡Oro x2!',[{t:'text',v:'Todo el oro que ganes vale doble por 30 minutos'}],{nogrant:true,nochest:true})}else if(k==='gems')rewardPop('Recompensa',[{t:'gems',v:30}],{nochest:true});else{$('shop').hidden=true;G.gems+=pullCost('h',1);pull('h',1)}openShop('anuncios');save()});return true}
-  if(b.dataset.skin!==undefined){const k=b.dataset.skin;if(k&&!G.skins.includes(k)){if(!SKP[k]||G.gems<SKP[k]){toast('Te faltan gemas',1500);return true}G.gems-=SKP[k];G.skins.push(k);sfx('gem',{vol:.8})}G.skin=k;save();openShop('aspectos');return true}
+  if(b.dataset.ad){const k=b.dataset.ad;if((G.ads.n[k]||0)>=5)return true;watchAd(()=>{G.ads.n[k]=(G.ads.n[k]||0)+1;if(k==='gold2'){G.adGold=Math.max(Date.now(),G.adGold)+30*60000;rewardPop('¡Oro x2!',[{t:'text',v:'Todo el oro que ganes vale doble por 30 minutos'}],{nogrant:true,nochest:true})}else if(k==='gems')rewardPop('Recompensa',[{t:'gems',v:30}],{nochest:true});else{$('shop').hidden=true;gainGems(pullCost('h',1));pull('h',1)}openShop('anuncios');save()});return true}
+  if(b.dataset.skin!==undefined){const k=b.dataset.skin;if(k&&!G.skins.includes(k)){if(!SKP[k]||G.gems<SKP[k]){toast('Te faltan gemas',1500);return true}if(online()){skinBuy(k);return true}G.gems-=SKP[k];G.skins.push(k);sfx('gem',{vol:.8})}G.skin=k;save();openShop('aspectos');return true}
   return false}
 
 (function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbEco','castle'],['sbMis','scroll'],['sbRank','crown']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
@@ -562,24 +562,24 @@ async function netBoot(){if(NET.booted&&online())return netServers();NET.booted=
 async function netEnter(){let ls=loadSave();if(!online())return ls||null;
   const r=await api('GET','/s/'+ACC.srv+'/save');
   if(r.s===200){setVer(r.j.ver);NET.grants=r.j.grants||[];const cs=r.j.save?fix(r.j.save):null;
-    if(cs&&(!ls||(cs.t||0)>(ls.t||0))){if(ls)toast('Se cargó tu partida de la nube',2200);return cs}
-    if(ls)return ls;
+    if(cs&&(!ls||(cs.t||0)>(ls.t||0))){if(ls)toast('Se cargó tu partida de la nube',2200);cs.gq=0;cs.tq=0;econApply(cs,r.j.econ);return cs}
+    if(ls){econApply(ls,r.j.econ);return ls}
     // personaje nuevo sin partida aún: empezar desde el prólogo
     $('start').hidden=true;startPrologue(r.j.fac);return null}
   if(r.s===404){toast('No tienes personaje en este servidor',2200);tStep='faction';renderFlow();return null}
   if(ls){toast('Sin conexión: juegas con tu partida del teléfono',2200);return ls}
   toast('Sin conexión',1800);return null}
 async function netPush(){if(!online()||!G||G.pro||NET.busy||titleOn)return;NET.busy=true;
-  try{let r=await api('PUT','/s/'+ACC.srv+'/save',{save:G,ver:getVer(),power:Math.floor(power())});
+  try{await gemSync();let r=await api('PUT','/s/'+ACC.srv+'/save',{save:G,ver:getVer(),power:Math.floor(power())});
     if(r.s===409&&r.j.error==='conflict'){const p=await api('GET','/s/'+ACC.srv+'/save');
       if(p.s===200&&p.j.save&&(p.j.save.t||0)>(G.t||0)+5000){setVer(p.j.ver);toast('Se cargó tu partida más reciente de otro dispositivo',2600);begin(fix(p.j.save));return}
       setVer(r.j.ver);r=await api('PUT','/s/'+ACC.srv+'/save',{save:G,ver:r.j.ver,power:Math.floor(power())})}
-    if(r.s===200){setVer(r.j.ver);NET.last=Date.now()}}finally{NET.busy=false}}
+    if(r.s===200){setVer(r.j.ver);NET.last=Date.now();NET.pushed=true;if(typeof r.j.gems==='number')G.gems=r.j.gems+(G.gq||0)}}finally{NET.busy=false}}
 setInterval(()=>{if(G&&!titleOn)netPush()},150000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!titleOn){save();netPush()}});
 // Recompensas que entrega el servidor (compras reales, regalos)
 async function netGrants(){const L=NET.grants||[];NET.grants=[];if(!L.length)return;
-  for(const g of L){const items=g.items.filter(it=>{if(it.t==='pass'){G.bp.prem=true;return false}return true});if(items.length)rewardPop(g.reason.startsWith('compra')?'¡Compra entregada!':'Regalo',items,{nochest:true})}
+  for(const g of L){const items=g.items.filter(it=>{if(it.t==='pass'){G.bp.prem=true;return false}return true});GEM_SRV=true;try{if(items.length)rewardPop(g.reason.startsWith('compra')?'¡Compra entregada!':'Regalo',items,{nochest:true})}finally{GEM_SRV=false}}
   save();await api('POST','/s/'+ACC.srv+'/grants/ack',{ids:L.map(g=>g.id)});netPush()}
 async function rankPop(by){by=by||'power';if(!online()){toast('Necesitas conexión para ver el ranking',2000);return}
   const r=await api('GET','/s/'+ACC.srv+'/rank?by='+by);if(r.s!==200){toast('Sin conexión',1600);return}
@@ -678,3 +678,41 @@ function arenaEnd(){const o=ARENA.opp,F=ARENA.fight||{},win=!!F.win;   // result
 function arenaGuard(t,d){const F=ARENA&&ARENA.fight;if(!F)return d;const ws=F.win?0:1;
   if(t.side===ws){if(t.hp-d<=0){let n=0;for(const u of units)if(u.side===ws&&!u.dead&&u.hp>0)n++;if(n<=3)return Math.max(0,t.hp-1)}return d}
   return arT<20?d*4:d}
+
+/* ---------- ECONOMÍA EN EL SERVIDOR: gemas e invocaciones ---------- */
+let GEM_SRV=false,pullBusy=false;
+// Gemas ganadas jugando: se muestran al instante y se reportan al servidor, que acepta hasta un tope por tiempo.
+function gainGems(v){v=Math.max(0,Math.round(v)||0);if(!v||!G)return;G.gems+=v;if(online()&&!G.pro)G.gq=(G.gq||0)+v}
+function econApply(st,e){if(!st||!e)return;st.gems=e.gems+(st.gq||0);st.pity=e.pity;st.sl=Object.assign({},st.sl,{h:e.sl.h,t:e.sl.t});st.freeTen=e.freeTen;st.fg=!!e.fg;
+  const today=new Date().toDateString();st.free=st.free||{};if(e.free.h)st.free.h=today;else if(st.free.h===today)st.free.h=null;if(e.free.t)st.free.t=today;else if(st.free.t===today)st.free.t=null}
+async function gemSync(){if(!online()||!G||G.pro)return;const gq=G.gq||0,tq=G.tq||0;if(!gq&&!tq&&NET.econOk)return;
+  const r=await api('POST','/s/'+ACC.srv+'/gems/sync',{earned:gq,tens:tq});if(r.s!==200||r.j.nosave)return;
+  G.gq=Math.max(0,(G.gq||0)-gq);G.tq=Math.max(0,(G.tq||0)-tq);econApply(G,r.j);NET.econOk=true;refreshUI()}
+async function skinBuy(k){const r=await api('POST','/s/'+ACC.srv+'/gems/spend',{item:'skin',id:k,earned:G.gq||0,tens:G.tq||0});
+  if(r.s===200||r.s===402){G.gq=0;G.tq=0;econApply(G,r.j)}
+  if(r.s!==200){toast(r.j.message||'Sin conexión',1800);refreshUI();return}
+  G.skins.push(k);G.skin=k;sfx('gem',{vol:.8});save();openShop('aspectos');refreshUI()}
+async function serverPull(kind,n){if(pullBusy)return;const feat=kind==='f';if(feat&&n===0)return;const pk=feat?'h':kind;
+  let goldCost=0;const today=new Date().toDateString();
+  if(n===0&&G.free[pk]===today)return;
+  if(pk==='t'&&n>0){goldCost=pullCost('t',n);if(G.gold<goldCost){toast('Te falta oro',1500);return}}
+  if(pk==='h'&&n>0&&!(n===10&&(G.tut===2||G.freeTen>0))&&G.gems<pullCost('h',n)){toast('Te faltan gemas',1500);return}
+  pullBusy=true;if(!NET.pushed){save();await netPush()}
+  const r=await api('POST','/s/'+ACC.srv+'/summon',{kind:feat?'f':pk,n,earned:G.gq||0,tens:G.tq||0,tut:G.tut===2});pullBusy=false;
+  if(r.s===200||r.s===402||r.s===409){G.gq=0;G.tq=0;if(r.j.gems!=null)econApply(G,r.j)}
+  if(r.s!==200){toast(r.j.message||'Necesitas conexión a internet para invocar',2400);refreshUI();renderSheet();return}
+  if(goldCost)G.gold-=goldCost;
+  lastPull=[feat?'f':pk,n||1];track('pulls',r.j.n);if(pk==='h')track('heroPull',r.j.n);
+  const res=[];
+  for(const x of r.j.results){
+    if(pk==='t'){const i=x.tier,id=ids()[i];if(!id)continue;let extra;
+      if(totalOwn()<cap()){G.own[id]++;G.fichas[id]+=1;extra='+1 tropa · +1 ficha';const l=G.lvl[id];if(phase!=='march'){const u=mkUnit(id,i,formOf(l),0,-20,WH/2+(Math.random()-.5)*160,statMult(l));applyBonus(u);u.slot=[WW*.12+Math.random()*WW*.15,u.y];units.push(u)}}
+      else{G.fichas[id]+=2;extra='Ejército lleno: +2 fichas'}
+      res.push({key:id+'_'+formOf(G.lvl[id]),name:FAC[G.fac].names[i][formOf(G.lvl[id])-1],r:TRAR[i],extra});G.hist=(G.hist||[]);G.hist.unshift([FAC[G.fac].names[i][formOf(G.lvl[id])-1],TRAR[i],'Reclutas'])}
+    else{const h=HEROES[G.fac].find(q=>q[0]===x.id);if(!h)continue;const st=G.heroes[h[0]];let extra,nw=false;
+      if(!st){G.heroes[h[0]]={stars:1,lvl:0};nw=true;extra='¡Nuevo héroe!';if(G.team.length<3)G.team.push(h[0])}
+      else if(st.stars<5){st.stars++;extra='Sube a '+st.stars+'★'}
+      else{gainGems(50);extra='5★ máximo: +50 gemas'}
+      res.push({key:'h_'+h[0],name:h[1],r:x.r,extra,nw});G.hist=(G.hist||[]);G.hist.unshift([h[1],x.r,feat?'Destacado':'Héroes'])}}
+  if(G.hist&&G.hist.length>40)G.hist.length=40;
+  showResults(feat?'Héroe destacado':pk==='h'?'Portal de héroes':'Portal de reclutas',res);tutEvent('pull');buildHUD();renderSheet();save();refreshUI();netPush()}

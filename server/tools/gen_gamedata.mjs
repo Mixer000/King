@@ -4,10 +4,12 @@ import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../../game/src/script.html', import.meta.url), 'utf8');
 const end = src.indexOf('const formOf=');
 const code = src.slice(src.indexOf('const FW='), src.indexOf('\n', end)) ;
-const fn = new Function('window', 'document', code + '\nreturn {TIERS,FAC,HEROES,HROLE,HR,RMULT,EVO};');
+const fn = new Function('window', 'document', code + '\nreturn {TIERS,FAC,HEROES,HROLE,HR,RMULT,EVO,HODDS,TODDS,TRAR,PITY};');
 const D = fn({}, { getElementById: () => null, createElement: () => ({ getContext: () => ({}) }) });
 const out = {
-  tiers: D.TIERS.map(t => ({ hp: t.hp, atk: t.atk })),
+  tiers: D.TIERS.map(t => ({ hp: t.hp, atk: t.atk, unlock: t.unlock })),
+  hodds: D.HODDS, todds: D.TODDS, trar: D.TRAR, pity: D.PITY,
+  heroesByFac: Object.fromEntries(Object.entries(D.HEROES).map(([f, L]) => [f, L.map(h => [h[0], h[3]])])),
   fac: Object.fromEntries(Object.entries(D.FAC).map(([k, f]) => [k, f.ids])),
   heroes: Object.fromEntries(Object.values(D.HEROES).flat().map(h => [h[0], { r: h[3], bonus: h[6].filter(b => !b[2]).map(b => [b[0], b[1]]) }])),
   hrole: Object.fromEntries(Object.entries(D.HROLE).map(([k, r]) => [k, { hp: r.hp, atk: r.atk }])),

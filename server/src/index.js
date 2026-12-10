@@ -2,6 +2,7 @@
 import { HttpError, now, randomToken, sha256, cleanName, readJson } from './util.js';
 import { verifyGoogleIdToken, verifyPlayPurchase } from './google.js';
 import { armyPower, winChance } from './power.js';
+import { acceptEarned, summon, today, SKIN_PRICE, HERO_COST } from './economy.js';
 
 // Catálogo de compras: lo que entrega el servidor por cada producto de Google Play.
 // Los IDs deben coincidir con los productos creados en Play Console.
@@ -91,6 +92,8 @@ async function getChar(env, accountId, serverId) {
 }
 
 
+const econState = c => ({ gems: c.gems, pity: c.pity, sl: { h: c.sl_h, t: c.sl_t }, freeTen: c.free_ten, fg: c.fg, free: { h: c.free_h === today(), t: c.free_t === today() }, tut10: !!c.tut10 });
+
 // ---------- Arena: utilidades ----------
 const ARENA_TRIES = 5;
 function arenaTries(c) { const day = new Date().toISOString().slice(0, 10); return ARENA_TRIES - (c.arena_day === day ? c.arena_n : 0); }
@@ -113,7 +116,6 @@ function checkSave(prev, next, elapsedMs, allowGems, prevPow, newPow) {
   // Oleadas: las primeras duran ~3 s; margen de 8 + 1 cada 3 s
   if ((next.best || 1) > (prev.best || 1) + 8 + s / 3) issues.push('best');
   // Gemas: recompensas grandes (jefe mundial, cofres, calendario) + 60 por minuto + compras entregadas
-  if ((next.gems || 0) > (prev.gems || 0) + 1500 + min * 60 + allowGems) issues.push('gems');
   // Ejército: el poder no puede multiplicarse de golpe (invocaciones x10 y mejoras incluidas)
   if (prevPow > 0 && newPow > prevPow * (2.5 + min / 30) + 20000) issues.push('power');
   if (!FACS.includes(next.fac)) issues.push('fac');
@@ -217,7 +219,7 @@ async function route(req, env, url) {
     if (sub === '/save' && m === 'GET') {
       const c = await getChar(env, acc.id, sid);
       const g = await env.DB.prepare('SELECT id,items,reason FROM grants WHERE account_id=? AND server_id=? AND acked_at IS NULL').bind(acc.id, sid).all();
-      return json({ fac: c.fac, ver: c.ver, savedAt: c.saved_at, save: c.save ? JSON.parse(c.save) : null,
+      return json({ fac: c.fac, ver: c.ver, savedAt: c.saved_at, econ: econState(c), save: c.save ? JSON.parse(c.save) : null,
         grants: g.results.map(x => ({ id: x.id, items: JSON.parse(x.items), reason: x.reason })) });
     }
 
@@ -231,6 +233,7 @@ async function route(req, env, url) {
       if (typeof b.ver === 'number' && b.ver !== c.ver && !b.force) {
         return json({ error: 'conflict', ver: c.ver, savedAt: c.saved_at }, 409);
       }
+      if (c.save) data.gems = c.gems; else data.gems = Math.max(0, Math.min(3000, data.gems | 0));
       const prev = c.save ? { best: c.best, gems: c.gems } : null;
       const newPow = armyPower(data);
       const issues = prev ? checkSave(prev, data, now() - c.saved_at, c.allow_gems, c.power, newPow) : (data.gems > 8000 || data.best > 80 ? ['fresh'] : []);
@@ -245,7 +248,7 @@ async function route(req, env, url) {
       await env.DB.prepare(
         `UPDATE characters SET save=?, ver=ver+1, best=?, power=?, gems=?, allow_gems=0, saved_at=? WHERE account_id=? AND server_id=?`)
         .bind(txt, Math.max(1, data.best | 0), power, Math.max(0, data.gems | 0), t, acc.id, sid).run();
-      return json({ ok: true, ver: c.ver + 1, savedAt: t });
+      return json({ ok: true, ver: c.ver + 1, savedAt: t, gems: data.gems });
     }
 
     // Confirmar que el juego aplicó las recompensas
@@ -270,13 +273,14 @@ async function route(req, env, url) {
       const b = await readJson(req);
       const items = PRODUCTS[b.productId];
       if (!items) throw new HttpError(400, 'bad_product');
-      const gems = items.filter(it => it.t === 'gems').reduce((a, it) => a + it.v, 0);
+      const gems = items.filter(it => it.t === 'gems').reduce((a, it) => a + it.v, 0), tens = items.filter(it => it.t === 'ten').reduce((a, it) => a + it.v, 0);
       const t = now();
       await env.DB.batch([
         env.DB.prepare('INSERT INTO grants (account_id,server_id,items,reason,created_at,acked_at) VALUES (?,?,?,?,?,?)').bind(acc.id, sid, JSON.stringify(items), 'prueba:' + b.productId, t, t),
-        env.DB.prepare('UPDATE characters SET allow_gems=allow_gems+? WHERE account_id=? AND server_id=?').bind(gems, acc.id, sid),
+        env.DB.prepare('UPDATE characters SET gems=gems+?, free_ten=free_ten+? WHERE account_id=? AND server_id=?').bind(gems, tens, acc.id, sid),
       ]);
-      return json({ ok: true, items, test: true });
+      const c2 = await getChar(env, acc.id, sid);
+      return json({ ok: true, items, test: true, ...econState(c2) });
     }
     // Validar una compra de Google Play y entregar el producto
     if (sub === '/iap' && m === 'POST') {
@@ -293,8 +297,63 @@ async function route(req, env, url) {
           .bind(b.purchaseToken, acc.id, sid, b.productId, v.orderId, t),
         env.DB.prepare('INSERT INTO grants (account_id,server_id,items,reason,created_at) VALUES (?,?,?,?,?)')
           .bind(acc.id, sid, JSON.stringify(items), 'compra:' + b.productId, t),
+        env.DB.prepare('UPDATE characters SET gems=gems+?, free_ten=free_ten+? WHERE account_id=? AND server_id=?')
+          .bind(items.filter(it => it.t === 'gems').reduce((a, it) => a + it.v, 0), items.filter(it => it.t === 'ten').reduce((a, it) => a + it.v, 0), acc.id, sid),
       ]);
       return json({ ok: true, items });
+    }
+
+    // ---------- Economía: gemas e invocaciones (autoritativas) ----------
+    async function syncEarned(c, b) {
+      const a = acceptEarned(c, b.earned, b.tens, now());
+      c.gems += a.gems; c.free_ten += a.tens; c.gem_t = now();
+      await env.DB.prepare('UPDATE characters SET gems=?, free_ten=?, gem_t=?, flags=flags+? WHERE account_id=? AND server_id=?')
+        .bind(c.gems, c.free_ten, c.gem_t, a.dropped > 0 ? 1 : 0, acc.id, sid).run();
+      return a;
+    }
+    if (sub === '/gems/sync' && m === 'POST') {
+      const c = await getChar(env, acc.id, sid);
+      if (!c.save) return json({ nosave: true });   // el saldo inicial llega con el primer guardado
+      const a = await syncEarned(c, await readJson(req));
+      return json({ ...econState(c), accepted: a.gems, dropped: a.dropped });
+    }
+    if (sub === '/gems/spend' && m === 'POST') {
+      const c = await getChar(env, acc.id, sid);
+      if (!c.save) throw new HttpError(409, 'no_save', 'Sincronizando tu partida, intenta de nuevo');
+      const b = await readJson(req);
+      await syncEarned(c, b);
+      const price = b.item === 'skin' ? SKIN_PRICE[b.id] : null;
+      if (!price) throw new HttpError(400, 'bad_item');
+      if (c.gems < price) return json({ error: 'not_enough', message: 'Te faltan gemas', ...econState(c) }, 402);
+      c.gems -= price;
+      await env.DB.prepare('UPDATE characters SET gems=? WHERE account_id=? AND server_id=?').bind(c.gems, acc.id, sid).run();
+      return json({ ok: true, ...econState(c) });
+    }
+    if (sub === '/summon' && m === 'POST') {
+      const c = await getChar(env, acc.id, sid);
+      if (!c.save) throw new HttpError(409, 'no_save', 'Sincronizando tu partida, intenta de nuevo');
+      const b = await readJson(req);
+      await syncEarned(c, b);
+      const kind = ['h', 'f', 't'].includes(b.kind) ? b.kind : null, n0 = Number(b.n);
+      if (!kind || ![0, 1, 10].includes(n0) || (kind === 'f' && n0 === 0)) throw new HttpError(400, 'bad_summon');
+      const pk = kind === 't' ? 't' : 'h';
+      let n = n0, paid = 0;
+      const upd = {};
+      if (n0 === 0) {                                   // gratis del día
+        if (c['free_' + pk] === today()) return json({ error: 'free_used', message: 'Ya usaste la invocación gratis de hoy', ...econState(c) }, 409);
+        upd['free_' + pk] = today(); n = 1;
+      } else if (pk === 'h' && n0 === 10 && b.tut && !c.tut10) { upd.tut10 = 1; c._tut = true; }   // x10 del tutorial
+      else if (pk === 'h' && n0 === 10 && c.free_ten > 0) { upd.free_ten = c.free_ten - 1; }        // x10 regalado
+      else if (pk === 'h') {
+        paid = HERO_COST[n0];
+        if (c.gems < paid) return json({ error: 'not_enough', message: 'Te faltan gemas', ...econState(c) }, 402);
+      }                                                  // reclutas: se pagan con oro en el teléfono
+      let save; try { save = JSON.parse(c.save || 'null'); } catch { save = null; }
+      const { res, st } = summon(c, c.fac, kind, n, Math.max(c.best, (save && save.best) || 1));
+      Object.assign(c, st, upd); c.gems -= paid;
+      await env.DB.prepare(`UPDATE characters SET gems=?, pity=?, sl_h=?, sl_t=?, fg=?, free_h=?, free_t=?, free_ten=?, tut10=? WHERE account_id=? AND server_id=?`)
+        .bind(c.gems, c.pity, c.sl_h, c.sl_t, c.fg, c.free_h, c.free_t, c.free_ten, c.tut10, acc.id, sid).run();
+      return json({ ok: true, kind, n, results: res, ...econState(c) });
     }
 
     // ---------- Arena PvP asíncrona ----------

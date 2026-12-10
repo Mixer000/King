@@ -184,7 +184,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.nav){const n=b.dataset.nav;if(n==='center'){openTab(tab?null:'portal')}else openTab(tab===n?null:n)}
   else if(b.id==='profBtn')openMenu('perfil');
   else if(b.id==='menuBtn')openMenu('perfil');
-  else if(b.id==='guide'){const g=guidePick();if(!g)return;if(g.chest){if(G.ms.list.every(m=>m.c)){G.ms.bonus=true;G.gems+=100;G.mfr=(G.mfr||0)+2;toast('¡Cofre diario! +100 gemas',2000);save()}else openTab('missions')}else if(g.m.p>=g.m.n){claim(g.i)}else openTab('missions')}
+  else if(b.id==='guide'){const g=guidePick();if(!g)return;if(g.chest){if(G.ms.list.every(m=>m.c)){G.ms.bonus=true;gainGems(100);G.mfr=(G.mfr||0)+2;toast('¡Cofre diario! +100 gemas',2000);save()}else openTab('missions')}else if(g.m.p>=g.m.n){claim(g.i)}else openTab('missions')}
   else if(b.dataset.s!==undefined)skill(+b.dataset.s);
   else if(b.dataset.hcast){const u=units.find(x=>x.hid===b.dataset.hcast&&!x.dead);if(u&&u.en>=100&&phase==='battle')castHero(u);else if(!u||phase!=='battle'){openTab('heroes')}else toast(HSK[b.dataset.hcast][0]+': cargando '+Math.floor(u.en)+'%',1200)}
   else if(b.id==='autoBtn'){G.auto=!G.auto;b.setAttribute('aria-pressed',G.auto);save()}
@@ -203,14 +203,14 @@ document.addEventListener('click',e=>{
   else if(b.id==='gClose'){$('gacha').hidden=true;cancelAnimationFrame(GX.raf);buildHUD()}
   else if(b.id==='gSkip'){skipSummon()}
   else if(b.dataset.claim!==undefined){claim(+b.dataset.claim)}
-  else if(b.id==='claimAll'){let n=0;G.ms.list.forEach((m,i)=>{if(!m.c&&m.p>=m.n){claim(i,true);n++}});if(!G.ms.bonus&&G.ms.list.every(m=>m.c)){G.ms.bonus=true;G.gems+=100;G.mfr=(G.mfr||0)+2;n++}toast(n?'Recompensas reclamadas':'Aún no hay recompensas',1800);renderSheet();save()}
-  else if(b.id==='mBonus'){if(G.ms.bonus||!G.ms.list.every(m=>m.c))return;G.ms.bonus=true;G.gems+=100;G.mfr=(G.mfr||0)+2;toast('¡Cofre diario! +100 gemas',2200);renderSheet();save()}
+  else if(b.id==='claimAll'){let n=0;G.ms.list.forEach((m,i)=>{if(!m.c&&m.p>=m.n){claim(i,true);n++}});if(!G.ms.bonus&&G.ms.list.every(m=>m.c)){G.ms.bonus=true;gainGems(100);G.mfr=(G.mfr||0)+2;n++}toast(n?'Recompensas reclamadas':'Aún no hay recompensas',1800);renderSheet();save()}
+  else if(b.id==='mBonus'){if(G.ms.bonus||!G.ms.list.every(m=>m.c))return;G.ms.bonus=true;gainGems(100);G.mfr=(G.mfr||0)+2;toast('¡Cofre diario! +100 gemas',2200);renderSheet();save()}
   else if(b.dataset.rs){reinoSub=b.dataset.rs;renderSheet()}
   else if(b.dataset.eco){const k=b.dataset.eco,P=planEco(k,mult);if(!P.s)return;G.gold-=P.c;G.up[k]+=P.s;save();renderSheet()}
   refreshUI();
 });
 document.addEventListener('change',e=>{if(e.target.id==='nameIn'&&G){G.name=(e.target.value||'').trim().slice(0,16)||'Comandante';if(ACC){ACC.name=G.name;saveAcc();if(online())api('PATCH','/me',{name:G.name})}$('pName').textContent=G.name;save()}});
-function claim(i,quiet){const m=G.ms.list[i];if(!m||m.c||m.p<m.n)return;m.c=true;G.gems+=m.g;const gg=50*G.best;G.gold+=gg;if(!quiet)toast('Misión cumplida: +'+m.g+' gemas y +'+fmt(gg)+' de oro',2200);save()}
+function claim(i,quiet){const m=G.ms.list[i];if(!m||m.c||m.p<m.n)return;m.c=true;gainGems(m.g);const gg=50*G.best;G.gold+=gg;if(!quiet)toast('Misión cumplida: +'+m.g+' gemas y +'+fmt(gg)+' de oro',2200);save()}
 /* ---------- arte del portal ---------- */
 function drawPortal(t){const c=$('portalCv');if(!c)return;const r=c.getBoundingClientRect();if(!r.width)return;const d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
   const x=c.getContext('2d'),W=c.width,H=c.height,cx=W/2,cy=H*.62,col=pk==='f'?'#ff7ad8':pk==='h'?'#ffcf4a':'#7ad8ff';x.setTransform(1,0,0,1,0,0);

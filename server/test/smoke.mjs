@@ -28,12 +28,13 @@ const save1 = { fac: 'monstruos', wave: 3, best: 3, gems: 300, gold: 500, own: {
 const p1 = await call('PUT', `/s/${sid}/save`, { save: save1, ver: 0, power: 1200 }, T); ok(p1.s === 200 && p1.j.ver === 1, 'subir partida');
 const p2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 4 }, ver: 0 }, T); ok(p2.s === 409, 'versión vieja → conflicto');
 const wrongFac = await call('PUT', `/s/${sid}/save`, { save: { ...save1, fac: 'humanos' }, ver: 1 }, T); ok(wrongFac.s === 409, 'partida con otro bando rechazada');
-const cheat = await call('PUT', `/s/${sid}/save`, { save: { ...save1, gems: 999999 }, ver: 1 }, T); ok(cheat.s === 422 && cheat.j.issues.includes('gems'), 'antitrampas: 999.999 gemas bloqueadas');
-const cheat2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 500 }, ver: 1 }, T); ok(cheat2.s === 422 && cheat2.j.issues.includes('best'), 'antitrampas: 500 oleadas de golpe bloqueadas');
-const cheat3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, own: { goblin: 999, orco: 999 }, lvl: { goblin: 90, orco: 90 } }, ver: 1 }, T); ok(cheat3.s === 422 && cheat3.j.issues.includes('power'), 'antitrampas: ejército inflado bloqueado');
-const legit = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 9, gems: 700, own: { goblin: 14, orco: 8 }, lvl: { goblin: 7, orco: 4 } }, ver: 1 }, T); ok(legit.s === 200, 'antitrampas: progreso normal rápido aceptado');
+const cheat = await call('PUT', `/s/${sid}/save`, { save: { ...save1, gems: 999999 }, ver: 1 }, T); ok(cheat.s === 200 && cheat.j.gems === 300, 'antitrampas: 999.999 gemas ignoradas (manda el saldo del servidor)');
+let V = cheat.j.ver;
+const cheat2 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 500 }, ver: V }, T); ok(cheat2.s === 422 && cheat2.j.issues.includes('best'), 'antitrampas: 500 oleadas de golpe bloqueadas');
+const cheat3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, own: { goblin: 999, orco: 999 }, lvl: { goblin: 90, orco: 90 } }, ver: V }, T); ok(cheat3.s === 422 && cheat3.j.issues.includes('power'), 'antitrampas: ejército inflado bloqueado');
+const legit = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 9, gems: 700, own: { goblin: 14, orco: 8 }, lvl: { goblin: 7, orco: 4 } }, ver: V }, T); ok(legit.s === 200, 'antitrampas: progreso normal rápido aceptado');
 const tb = await call('POST', `/s/${sid}/iap/test`, { productId: 'g2600' }, T); ok(tb.s === 200, 'compra de prueba registrada');
-const p3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 10, gems: 3350, own: { goblin: 14, orco: 8 }, lvl: { goblin: 7, orco: 4 } }, ver: legit.j.ver, power: 2500 }, T); ok(p3.s === 200, 'antitrampas: gemas de compra de prueba aceptadas');
+const p3 = await call('PUT', `/s/${sid}/save`, { save: { ...save1, best: 10, gems: 3350, own: { goblin: 14, orco: 8 }, lvl: { goblin: 7, orco: 4 } }, ver: legit.j.ver, power: 2500 }, T); ok(p3.s === 200 && p3.j.gems === 2900, 'compra de prueba suma al saldo del servidor');
 const dl = await call('GET', `/s/${sid}/save`, null, T); ok(dl.s === 200 && dl.j.save.best === 10, 'descargar partida');
 
 const g2 = await call('POST', '/auth/guest', { name: 'Rival' }); await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, g2.j.token);
@@ -52,5 +53,25 @@ ok((await call('POST', `/s/${sid}/arena/start`, { opp: 'bot9' }, T)).s === 404, 
 for (let i = 0; i < 4; i++) await call('POST', `/s/${sid}/arena/start`, { opp: 'bot1' }, T);
 ok((await call('POST', `/s/${sid}/arena/start`, { opp: 'bot0' }, T)).s === 429, 'arena: máximo 5 combates por día');
 const ra = await call('GET', `/s/${sid}/rank?by=arena`, null, T); ok(ra.s === 200 && 'arena' in ra.j.top[0], 'ranking de arena');
+// ---------- economía en el servidor ----------
+const eg = await call('POST', '/auth/guest', { name: 'Economia' }); const E = eg.j.token;
+await call('POST', `/s/${sid}/character`, { fac: 'humanos' }, E);
+await call('PUT', `/s/${sid}/save`, { save: { fac: 'humanos', best: 12, gems: 300, own: { soldado: 5 } }, ver: 0 }, E);
+const e0 = await call('POST', `/s/${sid}/gems/sync`, { earned: 0 }, E); ok(e0.s === 200 && e0.j.gems === 300, 'economía: saldo inicial 300');
+const hack = await call('PUT', `/s/${sid}/save`, { save: { fac: 'humanos', best: 12, gems: 99999, own: { soldado: 5 } }, ver: 1 }, E);
+const e1 = await call('POST', `/s/${sid}/gems/sync`, { earned: 0 }, E); ok(hack.s === 200 && e1.j.gems === 300, 'economía: la partida no puede fijar las gemas');
+const e2 = await call('POST', `/s/${sid}/gems/sync`, { earned: 1e9 }, E); ok(e2.j.gems < 5000 && e2.j.dropped > 0, 'economía: ganancias imposibles se recortan');
+const bal = e2.j.gems;
+const s1 = await call('POST', `/s/${sid}/summon`, { kind: 'h', n: 1 }, E); ok(s1.s === 200 && s1.j.results.length === 1 && s1.j.gems === bal - 100, 'invocación x1 cobra 100 en el servidor');
+const s10 = await call('POST', `/s/${sid}/summon`, { kind: 'h', n: 10, tut: true }, E); ok(s10.s === 200 && s10.j.results.length === 10 && s10.j.gems === bal - 100 && s10.j.results.some(x => x.r >= 2), 'x10 del tutorial gratis y con épico garantizado');
+const s10b = await call('POST', `/s/${sid}/summon`, { kind: 'h', n: 10, tut: true }, E); ok(s10b.s === 402 || (s10b.s === 200 && s10b.j.gems === bal - 1000), 'el x10 del tutorial no se repite');
+const fr = await call('POST', `/s/${sid}/summon`, { kind: 't', n: 0 }, E); const fr2 = await call('POST', `/s/${sid}/summon`, { kind: 't', n: 0 }, E);
+ok(fr.s === 200 && fr.j.results[0].id && fr2.s === 409, 'recluta gratis: una vez al día');
+const poor = await call('POST', '/auth/guest', { name: 'Pobre' }); await call('POST', `/s/${sid}/character`, { fac: 'monstruos' }, poor.j.token);
+await call('PUT', `/s/${sid}/save`, { save: { fac: 'monstruos', best: 3, gems: 50, own: { goblin: 3 } }, ver: 0 }, poor.j.token);
+ok((await call('POST', `/s/${sid}/summon`, { kind: 'h', n: 10 }, poor.j.token)).s === 402, 'sin gemas suficientes: rechazado');
+const tp = await call('POST', `/s/${sid}/iap/test`, { productId: 'welcome' }, poor.j.token); ok(tp.s === 200 && tp.j.gems === 1050 && tp.j.freeTen === 1, 'compra de prueba: gemas y x10 al saldo del servidor');
+const ft = await call('POST', `/s/${sid}/summon`, { kind: 'h', n: 10 }, poor.j.token); ok(ft.s === 200 && ft.j.gems === 1050 && ft.j.freeTen === 0, 'x10 regalado se usa sin cobrar gemas');
+const sk = await call('POST', `/s/${sid}/gems/spend`, { item: 'skin', id: 'esmeralda' }, poor.j.token); ok(sk.s === 200 && sk.j.gems === 550, 'aspecto cobrado en el servidor');
 console.log(fails ? `\n${fails} pruebas fallaron` : '\nTodas las pruebas pasaron');
 process.exit(fails ? 1 : 0);
