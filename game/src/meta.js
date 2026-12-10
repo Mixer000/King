@@ -159,7 +159,7 @@ function onWin(w){if(G.pro||G.mode)return;const ch=checkChapter(w);if(ch)phase='
 let wbT=0,wbDmg=0,arT=0;
 function startMode(m){$('pop').hidden=true;POPQ.length=0;openTab(null);G.mode=m;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;wbDmg=0;wbT=40;arT=75;curZone=-1;startMarch();banner(m==='tower'?'Torre infinita · Piso '+G.tw.f:m==='arena'?'Arena':'Jefe mundial',m==='arena'?'vs '+ARENA.opp.name:'¡A por todas!')}
 function endMode(){G.mode=null;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;$('pop').hidden=true;startMarch();refreshUI()}
-function spawnWB(){const m=.7*Math.pow(1.11,Math.max(10,G.best)-1);const B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*1.2,3.6);B.key='w_dragon';B.s=3;B.ds=1.5;B.wb=true;B.max=B.hp=1e13;B.atk*=.35;pendingBoss=B;waveTotal=1;waveKills=0;bossSaid=false}
+function spawnWB(){const m=.7*Math.pow(1.11,Math.max(10,G.best)-1);const B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*1.2,3.7);B.key='w_dragon';B.s=3;B.ds=1.5;B.wb=true;B.max=B.hp=1e13;B.atk*=.35;pendingBoss=B;waveTotal=1;waveKills=0;bossSaid=false}
 function modeCheck(live,dt){
   if(G.pro){if(!pendingBoss&&(!live(1)||!live(0)))proEnd();return}
   if(G.mode==='arena'){arT-=dt;if(!live(1)||!live(0)||arT<=0){phase='pause';arenaEnd()}return}
@@ -293,7 +293,7 @@ function metaClick(b){
 /* ---------- bajas y refuerzos ---------- */
 const lostOf=id=>G&&G.lost?Math.min(G.lost[id]||0,G.own[id]||0):0;
 const lostN=()=>G?ids().reduce((a,id)=>a+lostOf(id),0):0;
-const refUnit=i=>Math.round(TIERS[i].cost*(1+G.lvl[ids()[i]]*.35));
+const refUnit=i=>Math.round(TIERS[i].cost*.6*(1+G.lvl[ids()[i]]*.2));
 const refillCost=()=>ids().reduce((a,id,i)=>a+lostOf(id)*refUnit(i),0);
 function refill(all){let spent=0,n=0;const order=ids().map((id,i)=>i).sort((a,b)=>refUnit(a)-refUnit(b));
   for(const i of order){const id=ids()[i];while(lostOf(id)>0){const c=refUnit(i);if(!all&&G.gold<c)break;if(all)0;else G.gold-=c;spent+=c;n++;G.lost[id]--}}
@@ -307,7 +307,8 @@ function refillPop(lose){const box=el('div','');const g=el('div','colg');ids().f
   else{btns.push(['Reponer lo que alcance','big',()=>{const n=refill(false);toast(n?'Refuerzos: +'+n+' tropas':'No alcanza el oro',1800);go()}]);btns.push(['Gratis con anuncio','ghost',()=>watchAd(()=>{const n=lostN();G.lost={};save();toast('Refuerzos: +'+n+' tropas',1800);go()})])}
   popOpen('Bajas de la batalla',box,btns)}
 function afterBattle(lose){if(G.pro||G.mode||!lostN())return;
-  if(G.auto&&G.gold>=refillCost()&&!lose){const n=refill(true);toast('Refuerzos automáticos: +'+n+' tropas',1800);return}
+  if(G.auto){const n=refill(G.gold>=refillCost());if(n)toast('Refuerzos automáticos: +'+n+' tropas',1800);if(!lostN()||!lose)return}
+  else if(!lose&&!waveBoss&&lostN()<cap()*.2)return;
   phase='pause';setTimeout(()=>refillPop(lose),lose?1500:1200)}
 function onLose(){if(G.pro||G.mode)return;const avail=ids().reduce((a,id)=>a+G.own[id]-lostOf(id),0);
   if(avail<6&&G.gold<refillCost()){const n=Math.ceil(lostN()/2);let k=n;ids().forEach(id=>{while(k>0&&lostOf(id)>0){G.lost[id]--;k--}});setTimeout(()=>toast('Algunos heridos se recuperaron: +'+n+' tropas gratis',2600),1600)}
@@ -497,15 +498,14 @@ function timeResume(){const cvs=document.getElementById('cv');cvs.style.filter='
   foes.forEach(o=>{const D=(o.frzD||0)*1.5+(tsU?tsU.A*3:0);o.frz=0;o.frzD=0;damage(o,D,true,null)});tsU=null}
 
 /* ---------- HUD de poder (referencia: Legend of Mushroom / MapleStory Idle / AFK Journey) ---------- */
-function wavePow(w){const maxT=TIERS.reduce((a,t,i)=>t.unlock<=w?i:a,0),sup=w%10===0;
-  const n=Math.min(CAPMAX,sup?Math.min(80,10+w*2):(w<10?2+Math.floor(w*2.2):4+Math.floor(w*3.2)));
-  let s=0;for(let t=0;t<=maxT;t++){const T=TIERS[t];s+=Math.sqrt(T.hp*T.atk)}const avg=s/(maxT+1);
-  const b=w>=30?3:w>=12?2:1,m=.7*Math.pow(1.11,w-1)*Math.pow(1.3,b-1);return n*avg*m*10*Math.exp(.673-.073*Math.min(w,37))*(sup?1.15:w%5===0?1.3:1)}
+// Poder recomendado medido con simulaciones del combate real (calib.js): umbral de victoria ≈ e^(8.69+0.139·w).
+// ×1.15 para que "recomendado" signifique ~65% de victoria; más suave en las primeras oleadas; extra en jefes.
+function wavePow(w){const base=Math.exp(8.692+.1394*w)*1.15,early=Math.min(1,.35+.08*w),boss=w%10===0?1.8:w%5===0?1.4:1;return base*early*boss}
 const winP=(p,r)=>{const x=Math.pow(Math.max(1,p)/Math.max(1,r),4);return x/(x+1)};
 function bossIcon(key,sz){const S=typeof SPRM!=='undefined'&&SPRM[key];if(!S||!imgs[key])return cvIcon(key,sz);const c=document.createElement('canvas');c.width=sz;c.height=sz;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const f=Math.max(S.fw,S.fh);x.drawImage(imgs[key],0,0,S.fw,S.fh,(sz-sz*S.fw/f)/2,(sz-sz*S.fh/f)/2,sz*S.fw/f,sz*S.fh/f);return c}
 const recPow=()=>wavePow(typeof effWave==='function'?effWave():G.wave);
 let lastPow=0,powT=0;
-function powTick(){if(!G||G.pro)return;const p=power(),r=recPow(),e=$('recP');
+function powTick(){if(!G||G.pro)return;const p=power(true),r=recPow(),e=$('recP');
   if(e){const k=p>=r?'ok':p>=r*.75?'mid':'low',h='<i>⚔</i> Recomendado <b>'+fmt(r)+'</b>';if(e._k!==k){e.className='recp '+k;e._k=k}if(e._h!==h){e.innerHTML=h;e._h=h}}
   if(lastPow&&p>lastPow*1.005){const d=p-lastPow,pp=$('pPow');if(pp){const f=el('span','powup','+'+fmt(d)+' ▲');pp.parentNode.append(f);setTimeout(()=>f.remove(),1400);pp.parentNode.classList.remove('pwpulse');void pp.offsetWidth;pp.parentNode.classList.add('pwpulse')}}
   lastPow=p}
@@ -517,7 +517,7 @@ function flyTo(id,n,kind){const t=$(id);if(!t)return;const tr=t.getBoundingClien
 
 /* ---------- Desafiar jefe (modo entrenamiento) ---------- */
 function chalUpd(){const b=$('chalB');if(!b)return;const on=!!(G&&G.farm&&!G.mode&&!G.pro),cr=$('bossI');b.hidden=!on;if(cr){cr.classList.toggle('chal',on);if(!on)cr.classList.remove('rdy')}if(!on)return;
-  const w=G.wave+1,bi=bossInfo(w),p=power(),r=wavePow(w),pc=Math.round(winP(p,r)*100),ready=pc>=60,ch=w+'|'+pc+'|'+fmt(p);if(cr)cr.classList.toggle('rdy',ready);if(b._c===ch)return;b._c=ch;
+  const w=G.wave+1,bi=bossInfo(w),p=power(true),r=wavePow(w),pc=Math.round(winP(p,r)*100),ready=pc>=60,ch=w+'|'+pc+'|'+fmt(p);if(cr)cr.classList.toggle('rdy',ready);if(b._c===ch)return;b._c=ch;
   b.className='chalb rev'+(ready?' ready':'');b.textContent='';if(bi){const pt=bossIcon(bi.key,44);pt.className='rvp';b.append(pt)}
   const t=el('div','rvt');t.innerHTML='<b>'+(bi?'Revancha: '+bi.name:'⚔ Avanzar a la oleada '+w)+'</b><small>Tu poder '+fmt(p)+' / recomendado '+fmt(r)+'</small><small class="rvc">Probabilidad '+pc+'%'+(ready?' · ¡Listo!':' · entrena más')+'</small>';b.append(t)}
 function challenge(){if(!G||!G.farm)return;G.farm=false;G.wave++;units=units.filter(u=>u.side===0&&!u.dead);pendingBoss=null;bossOn=false;fxs=[];projs=[];startMarch();chalUpd();sfx('roar',{vol:.6});save()}
@@ -769,3 +769,6 @@ function comboCard(k){const cnt=comboCounts(),S=comboEval(cnt);
   if(k==='fac'){const F=FBON[G.fac];toast(F[1]+' '+F[0]+(FACB?' · ACTIVO':' · inactivo')+' — '+F[2]+' (ahora '+S.n+'/2 combos)',4200);return}
   const c=COMBOS.find(x=>x.k===k);if(!c)return;
   toast(c.ic+' '+c.n+(COMBO[k]?' · ACTIVO':' · inactivo')+' — '+c.req.map(q=>RLI[q[0]][1]+' '+(cnt[q[0]]||0)+'/'+comboNeed(q)).join(', ')+'. '+c.d,4200)}
+
+/* ---------- enfermería: los heridos vuelven solos (1 cada 15 s de juego) ---------- */
+let healT=0;function infirmary(dt){if(!G||G.pro||G.mode||!lostN())return;healT+=dt;if(healT<15)return;healT=0;for(const id of ids())if(lostOf(id)>0){G.lost[id]--;if(G.lost[id]<=0)delete G.lost[id];break}}

@@ -147,10 +147,12 @@ const totalOwn=()=>Object.values(G.own).reduce((a,b)=>a+b,0);
 const cap=()=>Math.min(CAPMAX,50+10*G.up.cuartel);
 const ids=()=>FAC[G.fac].ids;
 const recruitCost=i=>Math.round(TIERS[i].cost*Math.pow(1.13,G.own[ids()[i]]));
-const upCost=i=>{const l=G.lvl[ids()[i]];return Math.round(TIERS[i].cost*4*Math.pow(1.6,l)*(EVO.includes(l+1)?2:1))};
+// economía (ajustada con simulaciones): mejorar cuesta x1.45 por nivel; el oro crece x1.05 por oleada
+const incK=()=>Math.pow(1.05,Math.min(G&&G.wave||1,120));
+const upCost=i=>{const l=G.lvl[ids()[i]];return Math.round(TIERS[i].cost*4*Math.pow(1.45,l)*(EVO.includes(l+1)?2:1))};
 const ECO={atk:{base:60,g:1.32,max:999},hp:{base:60,g:1.32,max:999},tesoro:{base:40,g:1.7,max:999,off:1},botin:{base:80,g:1.8,max:40},cuartel:{base:250,g:1.55,max:10}};
 const ecoCost=(k,l)=>{const E=ECO[k];l=l==null?G.up[k]:l;return Math.round(E.base*Math.pow(E.g,l-(E.off||0)))};
-const gps=()=>G.up.tesoro*0.8*(1+G.wave*0.15)*(1+essB());
+const gps=()=>G.up.tesoro*0.8*(1+G.wave*0.15)*(1+essB())*incK();
 const botin=()=>1+G.up.botin*0.25+bonus().gold;
 const statMult=l=>Math.pow(1.15,l)*Math.pow(1.3,formOf(l)-1);
 /* ---- veteranía: XP por tipo de tropa (promedio = XP/tropas) ---- */
@@ -159,8 +161,8 @@ const vetAvg=id=>G&&G.vx&&G.own[id]>0?Math.min(100,(G.vx[id]||0)/G.own[id]):0;
 const vetRank=id=>{const a=vetAvg(id);return a>=VR[2]?3:a>=VR[1]?2:a>=VR[0]?1:0};
 const vetMult=id=>VM[vetRank(id)];
 function vetGain(big){if(!G.vx)G.vx={};const cnt={};for(const u of units)if(u.side===0&&!u.dead&&!u.hero&&!u.wild&&!u.ink&&G.own[u.id])cnt[u.id]=(cnt[u.id]||0)+1;
-  const ups=[];for(const id in cnt){const r0=vetRank(id);G.vx[id]=Math.min(G.own[id]*100,(G.vx[id]||0)+cnt[id]*(big?3:1));const r1=vetRank(id);if(r1>r0)ups.push([id,r1])}return ups}
-function vetLoss(id){if(G.vx&&G.vx[id])G.vx[id]=Math.max(0,G.vx[id]-vetAvg(id)*1.2)}
+  const ups=[];for(const id in cnt){const r0=vetRank(id);G.vx[id]=Math.min(G.own[id]*100,(G.vx[id]||0)+cnt[id]*(big?5:2));const r1=vetRank(id);if(r1>r0)ups.push([id,r1])}return ups}
+function vetLoss(id){if(G.vx&&G.vx[id])G.vx[id]=Math.max(0,G.vx[id]-vetAvg(id)*.6)}
 /* ---- ventaja por tipo: Infantería > Rápidos > Tiradores > Infantería · Magos > Tanques > Rápidos ---- */
 const ADV={melee:['fast'],fast:['ranged','magic'],ranged:['melee'],magic:['tank'],tank:['fast']};
 const RLI={melee:['⚔','Infantería'],ranged:['🏹','Tiradores'],fast:['🐎','Rápidos'],magic:['✨','Magos'],tank:['🛡','Tanques'],healer:['✚','Sanadores']};
@@ -186,9 +188,9 @@ function backline(u){let b=null,bd=1e9;for(const o of units){if(o.side===u.side|
 function srng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const waveN=w=>Math.min(CAPMAX,w%10===0?Math.min(80,10+w*2):(w<10?2+Math.floor(w*2.2):4+Math.floor(w*3.2)));
 function planWave(w){const maxT=TIERS.reduce((a,t,i)=>t.unlock<=w?i:a,0),n=waveN(w),R=srng(w*7919+101),opts=[];
-  for(let i=0;i<=maxT;i++)if(TIERS[i].role!=='healer')opts.push(i);
+  for(let i=0;i<=Math.min(maxT,7);i++)if(TIERS[i].role!=='healer')opts.push(i);
   const th=w>=3?opts[Math.floor(R()*opts.length)]:-1,tiers=[];
-  for(let k=0;k<n;k++){let t;if(th>=0&&R()<.45)t=th;else{t=Math.min(maxT,Math.floor(Math.pow(R(),1.6)*(maxT+1)));if(t>=7&&R()<.6)t=1}tiers.push(t)}
+  const thr=th>=0?TIERS[th].role:'',thp=thr==='tank'?.1:thr==='magic'?.2:.38;for(let k=0;k<n;k++){let t;if(th>=0&&R()<thp)t=th;else{t=Math.min(maxT,Math.floor(Math.pow(R(),1.6)*(maxT+1)));if(t>=7&&R()<.6)t=1}tiers.push(t)}
   const cnt={};tiers.forEach(t=>{const r=TIERS[t].role;cnt[r]=(cnt[r]||0)+1});let role=null,best=0;for(const r in cnt)if(cnt[r]>best){best=cnt[r];role=r}
   return{maxT,n,tiers,role,share:best/n}}
 /* ---- jefes: comandante cada 5 oleadas, jefe supremo cada 10 ---- */
@@ -202,18 +204,23 @@ function bonus(){const b={atk:0,hp:0,heal:0,gold:0,r:{}};if(!G)return b;
   b.atk+=(G.up.atk||0)*.02;b.hp+=(G.up.hp||0)*.02;
   for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(!h||!st)continue;const k=1+.25*(st.stars-1);
     for(const [t,v,roles] of h[6]){if(roles)roles.forEach(r=>{b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r][t]+=v*k});else b[t]+=v*k}}metaBonus(b);return b}
-function power(){if(!G)return 0;const b=bonus();let p=0;ids().forEach((id,i)=>{const T=TIERS[i];p+=G.own[id]*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])*vetMult(id)});
+// eff=true: descuenta las bajas pendientes (fuerza real en el campo)
+function power(eff){if(!G)return 0;const b=bonus();let p=0;ids().forEach((id,i)=>{const T=TIERS[i];p+=(G.own[id]-(eff?lostOf(id):0))*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])*vetMult(id)});
   p*=Math.sqrt((1+b.atk)*(1+b.hp))*comboPow();for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);p+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st)*3}}return p*10}
 function applyBonus(u){const b=bonus(),r=b.r[u.role]||{atk:0,hp:0},ka=1+b.atk+r.atk,kh=1+b.hp+r.hp;u.atk*=ka;u.max*=kh;u.hp*=kh;u.heal*=1+b.heal}
 function mkHero(id,x,y){const h=heroOf(id),st=G.heroes[id],RL=hRole(id),m=hMult(h[3],st)*(1+G.best*.03);
   const u=mkUnit('h_'+id,RL,1,0,x,y,m,0);u.wild=false;u.dr=RL.dr||0;u.taunt=RL.taunt||0;u.critB=RL.crit||0;u.hrole=HR[id];u.key='h_'+id;u.s=[1.1,1.15,1.2,1.25,1.3][h[3]];u.rar=h[3];u.hero=h[1];u.hid=id;u.en=G.pro?80:35;applyBonus(u);return u}
 
 /* ================= combate ================= */
-let pendingBoss=null,waveTotal=1,waveKills=0,bossOn=false,waveBoss=0;
+let pendingBoss=null,waveTotal=1,waveKills=0,bossOn=false,waveBoss=0,waveDead={};
+// Bajas: al terminar la oleada, solo una parte de los caídos se pierde de verdad (el resto son heridos que vuelven).
+// Victoria: 15% (25% contra jefes) · Derrota: 45%. Solo las bajas reales quitan veteranía.
+function settleDead(win){let n=0;const k=win?(waveBoss?.25:.15):.45;for(const id in waveDead){const d=waveDead[id];if(!d)continue;let p=Math.floor(d*k);if(Math.random()<d*k-p)p++;
+  for(let q=0;q<p;q++)vetLoss(id);if(p){G.lost[id]=(G.lost[id]||0)+p;n+=p}}waveDead={};return n}
 let vowT=0,novSave=true,hitStop=0,hsCD=0,shieldT=0,goldT=0,fallen=[],cineBusy=false;
 let units=[],projs=[],texts=[],parts=[],bubbles=[],phase='march',phaseT=0,scroll=0,buffT=0,cds=[0,0,0],WH=0,K=1,talkT=2,bossSaid=false;
 function mkUnit(id,tier,form,side,x,y,mult,boss){
-  const T=typeof tier==='object'?tier:TIERS[tier],s=boss||1,hb=boss?(boss>3?20:Math.min(10,2+effWave()*.4)):1,ab=boss?(boss>3?4:Math.min(3,1.4+effWave()*.08)):1;
+  const T=typeof tier==='object'?tier:TIERS[tier],s=boss||1,hb=boss?(boss>=3.7?20:boss>3?Math.min(10,6+effWave()*.12):Math.min(8,2+effWave()*.3)):1,ab=boss?(boss>=3.7?4:boss>3?Math.min(2.5,2+effWave()*.012):Math.min(2.4,1.4+effWave()*.05)):1;
   const hp=T.hp*mult*hb;
   const U={id,key:id+'_'+form,tier,side,x,y,hp,max:hp,atk:T.atk*mult*ab,heal:(T.heal||0)*mult,rng:T.rng+(boss?8*s:0),spd:T.spd*(boss?.8:1),cd:T.cd,role:T.role,proj:T.proj,splash:(T.splash||0)+(boss?10*s:0),
     s,boss:!!boss,fly:T.fly||0,wild:typeof tier==='object',dir:side===0?3:1,anim:'walk',f:0,ft:0,acd:Math.random()*.6,tgt:null,retgt:0,dead:false,dt:0,hitDone:false};applyTrait(U);return U;
@@ -225,7 +232,7 @@ function formation(){
   const sp=FACB&&G.fac==='humanos'?16:19;return L.map((tier,k)=>{const c=Math.floor(k/rows),r=k%rows;return{tier,x:WW*.36-c*(sp+3),y:WH/2+(r-(rows-1)/2)*sp+(c%2?sp/2:0)}});
 }
 function deploy(){fallen=[];shieldT=0;goldT=0;novSave=true;vowT=0;
-  units=units.filter(u=>u.side===1&&!u.dead);burns=[];beams=[];frenzy=0;frenzyT=0;
+  units=units.filter(u=>u.side===1&&!u.dead);burns=[];waveDead={};beams=[];frenzy=0;frenzyT=0;
   {const S=comboEval(roleCount(formation().map(p=>p.tier)));COMBO=G.pro?{}:S.on;FACB=!G.pro&&S.fac;const sig=Object.keys(COMBO).join(',')+(FACB?'+':'');if(sig&&sig!==comboSig&&typeof toast==='function')setTimeout(()=>toast('Combos activos: '+COMBOS.filter(c=>COMBO[c.k]).map(c=>c.ic+' '+c.n).join(' · ')+(FACB?' · '+FBON[G.fac][1]+' '+FBON[G.fac][0]:''),2600),400);comboSig=sig}
   formation().forEach(p=>{const id=ids()[p.tier],l=G.lvl[id];const u=mkUnit(id,p.tier,formOf(l),0,p.x-WW*.3,p.y,statMult(l)*vetMult(id));applyBonus(u);u.vet=vetRank(id);u.slot=[p.x,p.y];units.push(u)});
   G.team.forEach((id,k)=>{if(!G.heroes[id])return;const x=WW*.36+30,y=WH/2+(k-1)*46;const u=mkHero(id,x-WW*.3,y);u.slot=[x,y];units.push(u)});
@@ -235,15 +242,16 @@ function deploy(){fallen=[];shieldT=0;goldT=0;novSave=true;vowT=0;
 }
 function spawnWave(){if(G.mode==='wb'){spawnWB();return}if(G.mode==='arena'){spawnArena();return}
   const w=effWave(),ef=FAC[enemyFac()],m=.7*Math.pow(1.11,w-1),P=planWave(w),maxT=P.maxT,n=P.n,rows=Math.max(5,Math.min(15,Math.ceil(Math.sqrt(n*1.6))));
-  const eform=()=>{const b=w>=30?3:w>=12?2:1;return Math.random()<.25?Math.max(1,b-1):b};
+  // formas enemigas graduales (antes saltaban de golpe en la 12 y la 30)
+  const p2=Math.min(1,Math.max(0,(w-6)/10)),p3=Math.min(1,Math.max(0,(w-24)/12)),eform=()=>{const r=Math.random();return r<p3?3:r<p2?2:1};
   for(let k=0;k<n;k++){const t=P.tiers[k],c=Math.floor(k/rows),r=k%rows,fo=eform();
     units.push(mkUnit(ef.ids[t],t,fo,1,WW*.8+c*22+(Math.random()-.5)*6,WH/2+(r-(rows-1)/2)*19+(c%2?9:0),m*Math.pow(1.3,fo-1),0));
   }
   const bx=WW*.8+Math.ceil(n/rows)*22+40,bi=bossInfo(w,!!G.mode);waveBoss=bi?(bi.sup?2:1):0;pendingBoss=null;
   if(bi){let B;
-    if(bi.id==='dragon'){B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*(1+w*.03),3.6);B.key='w_dragon';B.s=2.2;B.ds=1.15}
-    else if(bi.id==='pumpking'){B=mkUnit('pumpking',WILD.pumpking,1,1,0,WH/2,m*(1+w*.03),3.6);B.key='w_pumpking';B.s=2.8}
-    else B=mkUnit(bi.id,bi.bt,bi.fo,1,0,WH/2,m*(1+w*.03),2.6);
+    if(bi.id==='dragon'){B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*(1+w*.018),3.6);B.key='w_dragon';B.s=2.2;B.ds=1.15}
+    else if(bi.id==='pumpking'){B=mkUnit('pumpking',WILD.pumpking,1,1,0,WH/2,m*(1+w*.012),3.6);B.key='w_pumpking';B.s=2.8}
+    else B=mkUnit(bi.id,bi.bt,bi.fo,1,0,WH/2,m*(1+w*.015),2.6);
     B.bossName=bi.name;B.bossTitle=bi.title;B.sup=bi.sup;pendingBoss=B}
   else if(w>=3){const ct=Math.max(1,maxT-Math.floor(Math.random()*2)),fo=w>=8?3:2,C=mkUnit(ef.ids[ct],ct,fo,1,bx,WH/2+(Math.random()-.5)*40,m*1.9*Math.pow(1.3,fo-1),0);C.s=1.35;C.capt=1;units.push(C)}
   // criaturas salvajes que se suman a la oleada
@@ -296,7 +304,7 @@ function damage(t,d,crit,src){
   if(crit){texts.push({x:t.x,y:t.y-36*t.s,txt:Math.round(d)+'!',col:'#ffd24a',t:0,big:1});
     if(src&&(src.hero||src.boss||d>t.max*.3)&&hsCD<=0){hitStop=.075;hsCD=.45;camShake(2.6);fx('spark',t.x,t.y-16*t.s,{s:1,force:true});sfx('metal',{vol:.6,x:t.x})}}
   else if(Math.random()<.45||d>25||t.boss)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:ak>1?'#ffa53a':t.side===0?'#ff9a9a':'#fff',t:0});
-  if(t.side===0&&!t.hero&&!t.wild&&t.hp<=0&&!t.dead&&!t.ink&&!G.pro&&!G.mode&&G.wave>3&&G.own[t.id]){G.lost[t.id]=(G.lost[t.id]||0)+1;vetLoss(t.id)}
+  if(t.side===0&&!t.hero&&!t.wild&&t.hp<=0&&!t.dead&&!t.ink&&!G.pro&&!G.mode&&G.wave>3&&G.own[t.id]){waveDead[t.id]=(waveDead[t.id]||0)+1}
   if(t.side===0&&!t.hero&&!t.wild&&!t.ink&&t.hp<=0)fallen.push({id:t.id,tier:t.tier,key:t.key,max:t.max,atk:t.atk,heal:t.heal});
   if(t.hp<=0){t.dead=true;t.anim='hurt';t.f=0;t.ft=0;onKill(t);
     sfx(t.wild&&(t.id==='slime'||t.id==='slimelava')?'slime':'die',{chance:t.boss?0:.12,vol:.4,x:t.x});
@@ -307,7 +315,7 @@ function damage(t,d,crit,src){
       for(let q=0;q<60;q++){const a=-Math.PI*Math.random(),sp=80+Math.random()*220;pAdd(bx,by-26*bs,Math.cos(a)*sp,Math.sin(a)*sp-60,1.4+Math.random()*.8,q%5?'#ffd24a':'#c9a2ff',q%5?3:3.5,340,0)}
       koBanner(t);}else if(t.wild&&Math.random()<.5)fx('burst',t.x,t.y-12,{s:.5});
     if((t.id==='slime'||t.id==='slimelava')&&t.s>=1){for(let q=0;q<2;q++){const c=mkUnit(t.id,WILD[t.id],1,1,t.x+(q?8:-8),t.y+(Math.random()-.5)*8,1,0);c.key=t.key;c.s=.6;c.max=c.hp=t.max*.3;c.atk=t.atk*.5;units.push(c)}}
-    if(t.side===1){if(!t.boss){waveKills++;for(let q=0;q<3;q++)pAdd(t.x,t.y-12*t.s,(Math.random()-.5)*90,-90-Math.random()*70,.7,q?'#ffd24a':'#fff6b0',q?3:2.5,320,0)}if(t.boss){const gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;gainGems(gm);try{flyTo('gems',Math.min(8,gm),'gem')}catch(e){};texts.push({x:t.x,y:t.y-60*t.s,txt:'+'+gm+' gemas',col:'#d9b8ff',t:0})}track('kills');if(t.boss)track('bosses');const g=Math.round((2+effWave())*(G.wave<=5&&!G.mode?2:1)*botin()*(t.boss?25:1)*(goldT>0?2:1));earn(g);sfx('coin',{chance:.04,vol:.25});if(t.boss||Math.random()<.35)texts.push({x:t.x,y:t.y-20,txt:'+'+g,col:'#ffcf4a',t:0});if(t.boss)burst(t.x,t.y-30,'#ffcf4a',30)}}
+    if(t.side===1){if(!t.boss){waveKills++;for(let q=0;q<3;q++)pAdd(t.x,t.y-12*t.s,(Math.random()-.5)*90,-90-Math.random()*70,.7,q?'#ffd24a':'#fff6b0',q?3:2.5,320,0)}if(t.boss){const gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;gainGems(gm);try{flyTo('gems',Math.min(8,gm),'gem')}catch(e){};texts.push({x:t.x,y:t.y-60*t.s,txt:'+'+gm+' gemas',col:'#d9b8ff',t:0})}track('kills');if(t.boss)track('bosses');const g=Math.round((2+effWave())*(G.wave<=5&&!G.mode?2:1)*botin()*(t.boss?25:1)*(goldT>0?2:1)*incK());earn(g);sfx('coin',{chance:.04,vol:.25});if(t.boss||Math.random()<.35)texts.push({x:t.x,y:t.y-20,txt:'+'+g,col:'#ffcf4a',t:0});if(t.boss)burst(t.x,t.y-30,'#ffcf4a',30)}}
 }
 function areaDmg(side,x,y,r,d,src){if(GRID_OK){const hit=[];gridEach(1-side,x,y,r+40,o=>{if(!o.dead&&Math.hypot(o.x-x,o.y-y)<r+6*o.s)hit.push(o)});for(const o of hit)damage(o,d,false,src);return}for(const o of units)if(o.side!==side&&!o.dead&&Math.hypot(o.x-x,o.y-y)<r+6*o.s)damage(o,d,false,src)}
 function fire(u,t){
@@ -359,7 +367,7 @@ function step(dt){
   const oriOn=units.some(o=>o.hid==='oriel'&&!o.dead);
   if(phase==='battle')for(const u of units)if(u.hero&&!u.dead){u.en=Math.min(100,u.en+dt*7*(oriOn?1.2:1));if(u.en>=100&&G.auto&&!cineBusy)castHero(u)}
   for(let i=0;i<3;i++)cds[i]=Math.max(0,cds[i]-dt);
-  earn(gps()*dt);
+  earn(gps()*dt);try{infirmary(dt)}catch(e){}
   const live=s=>units.some(u=>u.side===s&&!u.dead);
   if(phase==='march'){
     scroll+=dt*60;
@@ -370,8 +378,8 @@ function step(dt){
     if(pendingBoss&&(waveKills>=waveTotal*.75||!units.some(u=>u.side===1&&!u.dead)))callBoss();
     if(!bossSaid&&bossOn){bossSaid=true;const b=units.find(u=>u.boss&&!u.dead);if(b)say(b,rnd(b.wild?WLINES[b.id]:LINES[enemyFac()].bossSay),3.2)}
     if(G.mode||G.pro){modeCheck(live,dt)}
-    else if(!live(1)&&!pendingBoss){bossOn=false;phase='won';phaseT=0;const bw=G.farm?0:waveBoss,g=15*G.wave*(bw?2:1),gm=bw===2?25:bw?10:3;earn(g);gainGems(gm);try{flyTo('gold',8,'coin');flyTo('gems',Math.min(8,gm),'gem')}catch(e){}sfx('coins',{vol:.7});track('wins');const vt='+'+fmt(g)+' de oro · +'+gm+' gemas';if($('ko').hidden)banner('¡Victoria!',vt);else setTimeout(()=>banner('¡Victoria!',vt),2300);try{vetGain(waveBoss>0).forEach(([id,r],k)=>setTimeout(()=>{toast('★'.repeat(r)+' '+troopName(id)+': ¡ascienden a '+VN[r]+'!',2600);sfx('coins',{vol:.5})},1200+k*2700))}catch(e){}if(G.farm){track('farm');save()}else{G.wave++;G.best=Math.max(G.best,G.wave);talk(0,'win');onWin(G.wave-1);save()}}
-    else if(!live(0)){const wasB=waveBoss&&!G.farm,bn=wasB?bossInfo(G.wave):null;bossOn=false;pendingBoss=null;phase='lost';phaseT=0;G.wave=Math.max(1,G.wave-1);if(wasB){G.farm=true;banner('Retirada',bn.name+' resiste · entrena y pide la revancha')}else if(G.farm)banner('Retirada','Entrena un poco más');else banner('Retirada','Retrocedes una oleada');talk(1,'win');onLose();save()}
+    else if(!live(1)&&!pendingBoss){bossOn=false;phase='won';phaseT=0;settleDead(true);const bw=G.farm?0:waveBoss,g=Math.round(15*G.wave*(bw?2:1)*incK()),gm=bw===2?25:bw?10:3;earn(g);gainGems(gm);try{flyTo('gold',8,'coin');flyTo('gems',Math.min(8,gm),'gem')}catch(e){}sfx('coins',{vol:.7});track('wins');const vt='+'+fmt(g)+' de oro · +'+gm+' gemas';if($('ko').hidden)banner('¡Victoria!',vt);else setTimeout(()=>banner('¡Victoria!',vt),2300);try{vetGain(waveBoss>0).forEach(([id,r],k)=>setTimeout(()=>{toast('★'.repeat(r)+' '+troopName(id)+': ¡ascienden a '+VN[r]+'!',2600);sfx('coins',{vol:.5})},1200+k*2700))}catch(e){}if(G.farm){track('farm');save()}else{G.wave++;G.best=Math.max(G.best,G.wave);talk(0,'win');onWin(G.wave-1);save()}}
+    else if(!live(0)){settleDead(false);const wasB=waveBoss&&!G.farm,bn=wasB?bossInfo(G.wave):null;bossOn=false;pendingBoss=null;phase='lost';phaseT=0;G.wave=Math.max(1,G.wave-1);if(wasB){G.farm=true;banner('Retirada',bn.name+' resiste · entrena y pide la revancha')}else if(G.farm)banner('Retirada','Entrena un poco más');else banner('Retirada','Retrocedes una oleada');talk(1,'win');onLose();save()}
     if(G.auto)autoSkills();
   }else if(phase!=='pause'&&phaseT>(phase==='won'?.65:1.4)){units=units.filter(u=>u.side===0&&!u.dead);startMarch()}
   // charla
@@ -480,7 +488,7 @@ function applyHero(u,late){const sk=HSK[u.hid];if(!sk)return;const T=sk[1],foes=
   else if(T==='howl'){buffT=10;mine.slice(0,60).forEach(o=>fx('firering',o.x,o.y-2,{s:.7,under:true,fps:16}));fx('shock',u.x,u.y,{s:6,force:true});sfx('roar',{vol:1});camShake(5)}
   else if(T==='whirl'){const ar=foes.filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<90);for(let k=0;k<4;k++)setTimeout(()=>fx('slash',u.x+(k%2?18:-18),u.y-16+(k<2?-8:8),{s:1.3,flip:k%2===1,force:true}),k*80);ar.forEach(o=>damage(o,A*5,true,u));fx('shock',u.x,u.y-8,{s:5,force:true});sfx('metal',{vol:1});sfx('hit3',{vol:1});camShake(7)}
   else if(T==='revive'){mine.forEach(o=>{o.hp=o.max});mine.slice(0,50).forEach(o=>fx('healring',o.x,o.y-14,{s:.9}));fx(u.hid==='morgana'?'torrent':'iceshield',u.x,u.y-(u.hid==='morgana'?-4:20),{s:1.2,force:true});
-    fallen.splice(0,10).forEach((f,k)=>{if(G.lost[f.id])G.lost[f.id]--;const fo=+f.key.slice(-1)||1,n=mkUnit(f.id,f.tier,fo,0,u.x-30-Math.random()*40,u.y+(Math.random()-.5)*80,1,0);n.key=f.key;n.max=f.max;n.hp=f.max*.6;n.atk=f.atk;n.heal=f.heal;units.push(n);fx('burst',n.x,n.y-16,{s:.6})});sfx('holy',{vol:1})}
+    fallen.splice(0,10).forEach((f,k)=>{if(waveDead[f.id])waveDead[f.id]--;const fo=+f.key.slice(-1)||1,n=mkUnit(f.id,f.tier,fo,0,u.x-30-Math.random()*40,u.y+(Math.random()-.5)*80,1,0);n.key=f.key;n.max=f.max;n.hp=f.max*.6;n.atk=f.atk;n.heal=f.heal;units.push(n);fx('burst',n.x,n.y-16,{s:.6})});sfx('holy',{vol:1})}
   else if(T==='judge'){flash();foes.forEach(o=>damage(o,A*6,true,u));for(let k=0;k<6;k++){const o=foes[Math.floor(Math.random()*foes.length)];if(o)setTimeout(()=>fx('boom',o.x,o.y-20,{s:1.2,force:true}),k*90)}fx('shock',u.x,u.y,{s:9,force:true});sfx('fire2',{vol:1});sfx('roar2',{vol:.8});camShake(10)}}
 /* ================= habilidades ================= */
 function skill(i){

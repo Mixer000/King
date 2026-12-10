@@ -69,7 +69,7 @@ function refreshUI(){
   sheetUpd.forEach(f=>f());metaUI();
 }
 /* ---------- mejoras de tropas ---------- */
-const upCostAt=(i,l)=>Math.round(TIERS[i].cost*4*Math.pow(1.6,l)*(EVO.includes(l+1)?2:1));
+const upCostAt=(i,l)=>Math.round(TIERS[i].cost*4*Math.pow(1.45,l)*(EVO.includes(l+1)?2:1));
 function planUp(i,n){const id=ids()[i];let l=G.lvl[id],f=G.fichas[id],c=0,s=0,gold=G.gold;
   while(s<n){const cc=upCostAt(i,l),e=EVO.indexOf(l+1);if(e>=0&&f<EVOF[e])break;if(c+cc>gold)break;c+=cc;if(e>=0)f-=EVOF[e];l++;s++;if(e>=0&&n>1)break}
   return{s,c,next:upCostAt(i,G.lvl[id]),evo:EVO.includes(G.lvl[id]+1)}}
@@ -79,7 +79,8 @@ function upgradeTroop(i){const id=ids()[i],c=upCost(i),ev=EVO.indexOf(G.lvl[id]+
   for(const u of units)if(u.side===0&&u.id===id&&!u.dead&&!u.hero){if(f1>f0){fx('shock',u.x,u.y-12,{s:2});fx('burst',u.x,u.y-20,{s:.7})}u.max*=k;u.hp*=k;u.atk*=k;u.heal*=k;u.key=id+'_'+f1}
   if(f1>f0){evoAnim(id,i,f0,f1);jingle('legend');sfx('evo',{vol:1});const n=FAC[G.fac].names[i];banner('¡Evolución!',n[f0-1]+' → '+n[f1-1]);const us=units.filter(u=>u.side===0&&u.id===id&&!u.dead);if(us.length)say(rnd(us),rnd(['¡Me siento poderoso!','¿Esto viene con capa nueva?','¡Mírenme, soy otro!','¡Subí de nivel y de autoestima!']),2.6);buildHUD()}
   return true}
-function upAll(){let n=0;for(let it=0;it<400;it++){let best=-1,bc=1e99;ids().forEach((id,i)=>{if(G.own[id]===0||G.best<TIERS[i].unlock)return;const e=EVO.indexOf(G.lvl[id]+1);if(e>=0&&G.fichas[id]<EVOF[e])return;const c=upCost(i);if(c<=G.gold&&c<bc){bc=c;best=i}});if(best<0)break;upgradeTroop(best);n++}
+// Mejorar todo: elige la mejora que más poder da por cada moneda (no la más barata)
+function upAll(){let n=0;for(let it=0;it<400;it++){let best=-1,bc=1e99;ids().forEach((id,i)=>{if(G.own[id]===0||G.best<TIERS[i].unlock)return;const e=EVO.indexOf(G.lvl[id]+1);if(e>=0&&G.fichas[id]<EVOF[e])return;const c=upCost(i);if(c>G.gold)return;const T=TIERS[i],l=G.lvl[id],v=-(G.own[id]*Math.sqrt(T.hp*T.atk)*(statMult(l+1)-statMult(l)))/c;if(v<bc){bc=v;best=i}});if(best<0)break;upgradeTroop(best);n++}
   toast(n?'Mejoras aplicadas: '+n:'No alcanza el oro para más mejoras',1800);save()}
 function planEco(k,n){const E=ECO[k];let l=G.up[k],c=0,s=0;while(s<n&&l<E.max+(E.off||0)&&(k!=='cuartel'||l<E.max)){const cc=ecoCost(k,l);if(c+cc>G.gold)break;c+=cc;l++;s++}return{s,c,next:ecoCost(k,G.up[k])}}
 const MULTS=[1,10,100];
