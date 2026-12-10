@@ -740,3 +740,12 @@ function bossIntro(B){const o=$('bossIn');if(!o)return;
   const pc=o.querySelector('.bp');pc.textContent='';try{pc.append(cvIcon(B.key,96))}catch(e){}
   o.hidden=false;o.classList.remove('go');void o.offsetWidth;o.classList.add('go');clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true;o.classList.remove('go')},2600);
   sfx('roar2',{vol:.7});if(navigator.vibrate)try{navigator.vibrate([60,40,120])}catch(e){}}
+
+/* ---------- vigilante: nunca quedarse en pausa sin ventanas abiertas ---------- */
+let pauseIdle=0;
+setInterval(()=>{try{
+  if(!G||G.pro||G.mode||phase!=='pause'){pauseIdle=0;return}
+  const open=['pop','gacha','story','evo','adv','shop','menu'].some(id=>{const e=$(id);return e&&!e.hidden});
+  if(open||cineBusy||(typeof POPQ!=='undefined'&&POPQ.length)){pauseIdle=0;return}
+  if((pauseIdle+=500)>=1500){pauseIdle=0;units=units.filter(u=>u.side===0&&!u.dead);startMarch()}
+}catch(e){}},500);

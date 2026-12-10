@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="865e740694"</script>
+<script>window.BUILD="dc1234bcc3"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -2725,6 +2725,15 @@ function bossIntro(B){const o=$('bossIn');if(!o)return;
   const pc=o.querySelector('.bp');pc.textContent='';try{pc.append(cvIcon(B.key,96))}catch(e){}
   o.hidden=false;o.classList.remove('go');void o.offsetWidth;o.classList.add('go');clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true;o.classList.remove('go')},2600);
   sfx('roar2',{vol:.7});if(navigator.vibrate)try{navigator.vibrate([60,40,120])}catch(e){}}
+
+/* ---------- vigilante: nunca quedarse en pausa sin ventanas abiertas ---------- */
+let pauseIdle=0;
+setInterval(()=>{try{
+  if(!G||G.pro||G.mode||phase!=='pause'){pauseIdle=0;return}
+  const open=['pop','gacha','story','evo','adv','shop','menu'].some(id=>{const e=$(id);return e&&!e.hidden});
+  if(open||cineBusy||(typeof POPQ!=='undefined'&&POPQ.length)){pauseIdle=0;return}
+  if((pauseIdle+=500)>=1500){pauseIdle=0;units=units.filter(u=>u.side===0&&!u.dead);startMarch()}
+}catch(e){}},500);
 
 /* ================= gacha ================= */
 const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));
