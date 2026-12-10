@@ -636,6 +636,7 @@ body{background:#000}
 .tor{text-align:center;color:#fff;font-size:13px;text-shadow:1px 1px 0 #000}
 .gsi{display:flex;justify-content:center;min-height:44px}
 .glink{margin:8px 0;padding:8px;background:#0b0705aa;border:2px solid #000}.glink p{margin:0 0 6px;font-size:13px;color:var(--mute)}
+#tflow2{display:flex;flex-direction:column;align-items:center;gap:6px}.instb{font-size:14px}
 </style>
 
 <div id="app">
@@ -1453,7 +1454,7 @@ function openMenu(t){mtab=t||mtab;$('menu').hidden=false;document.querySelectorA
     B.append(txt('h3','fd','Margen inferior (barra del teléfono)'));const sbz=el('div','zrow'),cur=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sb'))||0;[[0,'Ninguno'],[24,'Pequeño'],[48,'Grande']].forEach(([v,l])=>{const b=txt('button','pill'+(cur===v?' on':''),l);b.dataset.sbm=v;if(cur!==v)b.style.background='#170f0a';sbz.append(b)});B.append(sbz);
     if(ACC){B.append(txt('h3','fd','Cuenta'));B.append(el('div','accrow','<span>ID de jugador <b>#'+ACC.id+'</b></span><span>Servidor <b>'+srvName(ACC.srv)+'</b></span><span>Bando <b>'+FAC[G.fac].name+' (permanente)</b></span>'));B.lastChild.append(el('span','','Inicio de sesión <b>'+(ACC.google?'Google ✓':'invitado')+'</b>'));B.lastChild.append(el('span','',online()?'Nube <b>'+(NET.last?'guardado hace '+Math.max(0,Math.round((Date.now()-NET.last)/60000))+' min':'conectado')+'</b>':'Nube <b>sin conexión</b>'));if(online()&&!ACC.google){const gl=el('div','glink');gl.append(txt('p','s','Vincula tu cuenta con Google para no perder tu progreso si cambias o pierdes el teléfono.'));const gb=el('div','gsi');gl.append(gb);B.append(gl);setTimeout(()=>gButton(gb,'link').then(ok=>{if(!ok)gl.remove()}),0)}const cs=txt('button','gbtn','Cambiar de servidor');cs.id='chSrv';cs.style.width='100%';B.append(cs)}
     if(isDev()){B.append(txt('h3','fd devh','Modo desarrollador'));const dv=el('div','devbox');const a1=txt('button','gbtn','Cambiar de bando (borra este servidor)');a1.id='newGame';const a2=txt('button','gbtn','Borrar perfil completo');a2.id='devWipe';const a3=txt('button','gbtn','Salir del modo desarrollador');a3.id='devOff';dv.append(a1,a2,a3);B.append(dv)}
-    const vv=txt('p','s','Tu progreso se guarda en este dispositivo. Versión 0.21');vv.id='verTap';vv.style.cssText='font-size:12px;color:var(--mute);margin-top:12px';B.append(vv);
+    {const ib=txt('button','gbtn instb','📲 Instalar como app');ib.id='instBtn2';ib.style.width='100%';ib.hidden=!instEvt||isApp();B.append(ib)}const vv=txt('p','s','Tu progreso se guarda en la nube y en este dispositivo. Versión 0.22');vv.id='verTap';vv.style.cssText='font-size:12px;color:var(--mute);margin-top:12px';B.append(vv);
   }else if(mtab==='coleccion'){renderCollection(B)}else{B.innerHTML=$('creditsTpl').innerHTML+$('credits').innerHTML}
 }
 /* ---------- clics ---------- */
@@ -1526,7 +1527,7 @@ function showStart(step){
   if(ACC)netBoot().then(()=>{if(titleOn&&tStep!=='profile'){if(tStep==='faction'&&srvMine(ACC.srv))tStep='enter';renderFlow()}});
 }
 function renderFlow(){
-  const P=$('tflow');P.textContent='';const facs=document.querySelector('.facs');facs.hidden=tStep!=='faction';$('contBtn').hidden=true;$('newWarn').hidden=true;$('tflow2').textContent='';
+  const P=$('tflow');P.textContent='';const facs=document.querySelector('.facs');facs.hidden=tStep!=='faction';$('contBtn').hidden=true;$('newWarn').hidden=true;$('tflow2').textContent='';{const ib=txt('button','ghost instb','📲 Instalar app');ib.id='instBtn';ib.hidden=!instEvt||isApp();$('tflow2').append(ib)}
   if(tStep==='profile'){
     P.append(txt('div','tft','Crea tu perfil de comandante'));
     const inp=document.createElement('input');inp.className='nmin tinp';inp.id='accName';inp.maxLength=16;inp.placeholder='Nombre del comandante';inp.setAttribute('aria-label','Nombre del comandante');P.append(inp);
@@ -1542,7 +1543,7 @@ function renderFlow(){
   }else if(tStep==='faction'){
     P.append(txt('div','tft','Elige tu bando · '+srvName(ACC.srv)));
     const w=$('newWarn');w.hidden=false;w.textContent='⚠ Elección permanente: no podrás cambiar de bando en este servidor.';
-    const bk=txt('button','ghost tback','◂ Cambiar servidor');bk.id='toSrv';$('tflow2').append(bk);
+    const bk=txt('button','ghost tback','◂ Cambiar servidor');bk.id='toSrv';$('tflow2').prepend(bk);
   }else{
     const s=loadSave(),me=srvMine(ACC.srv);
     const card=el('div','acccard','<div><b>'+ACC.name+'</b><small>ID #'+ACC.id+(online()?' · ☁ conectado':' · sin conexión')+'</small></div><button class="ghost" id="toSrv2">'+srvName(ACC.srv)+' ▸</button>');P.append(card);
@@ -1586,6 +1587,7 @@ function initUI(){
     if(b.id==='toSrv'||b.id==='toSrv2'){tStep='servers';renderFlow();netServers().then(()=>{if(tStep==='servers')renderFlow()});return}
     if(b.id==='enterBtn'){b.disabled=true;b.textContent='Conectando…';const st=await netEnter();if(!st){b.disabled=false;renderFlow();return}
       const away=Math.min(8*3600,(Date.now()-(st.t||Date.now()))/1000);begin(st);if(away>30){offlinePop(away,gps()*away);refreshUI()}netGrants();return}
+    if(b.id==='instBtn'||b.id==='instBtn2'){instGo();return}
     if(b.id==='rankBtn'&&G){showRank();return}
     if(b.id==='recP'&&G){openTab('army');return}
     if(b.id==='chalB'&&G){challenge();return}
@@ -2245,6 +2247,14 @@ async function gDone(idToken){const prevId=ACC&&ACC.token?ACC.id:null;
   if(sw||!prevId)ACC.srv=null;saveAcc();NET.srvs=null;await netServers();
   if(sw||!prevId){toast(sw?'Entraste a tu cuenta de Google':'¡Sesión iniciada con Google!',2400);if(G){G=null;stopGame()}$('menu').hidden=true;try{openTab(null)}catch(e){}showStart('servers')}
   else{toast('Cuenta vinculada con Google ✓',2400);if(!titleOn)openMenu('ajustes')}}
+
+/* ---------- Instalar como app (Chrome) ---------- */
+let instEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;instUpd()});
+addEventListener('appinstalled',()=>{instEvt=null;instUpd();toast('¡App instalada! Búscala como "Legiones"',2600)});
+const isApp=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+function instUpd(){document.querySelectorAll('.instb').forEach(b=>b.hidden=!instEvt||isApp())}
+async function instGo(){if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;instUpd()}
 
 /* ================= gacha ================= */
 const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));

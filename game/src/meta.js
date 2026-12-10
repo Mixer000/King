@@ -593,3 +593,11 @@ async function gDone(idToken){const prevId=ACC&&ACC.token?ACC.id:null;
   if(sw||!prevId)ACC.srv=null;saveAcc();NET.srvs=null;await netServers();
   if(sw||!prevId){toast(sw?'Entraste a tu cuenta de Google':'¡Sesión iniciada con Google!',2400);if(G){G=null;stopGame()}$('menu').hidden=true;try{openTab(null)}catch(e){}showStart('servers')}
   else{toast('Cuenta vinculada con Google ✓',2400);if(!titleOn)openMenu('ajustes')}}
+
+/* ---------- Instalar como app (Chrome) ---------- */
+let instEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;instUpd()});
+addEventListener('appinstalled',()=>{instEvt=null;instUpd();toast('¡App instalada! Búscala como "Legiones"',2600)});
+const isApp=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+function instUpd(){document.querySelectorAll('.instb').forEach(b=>b.hidden=!instEvt||isApp())}
+async function instGo(){if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;instUpd()}
