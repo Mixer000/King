@@ -4,5 +4,9 @@ D=os.path.dirname(os.path.abspath(__file__));S=os.path.join(D,'src')
 r=lambda f:open(os.path.join(S,f),encoding='utf-8').read()
 s=r('script.html').replace('/*@@UI@@*/',r('ui.js')+'\n'+r('meta.js')).replace('/*@@LOOP@@*/',r('loop.js'))
 os.makedirs(os.path.join(D,'dist'),exist_ok=True)
-open(os.path.join(D,'dist','index.html'),'w',encoding='utf-8').write(r('head2.html')+s)
+head=r('head2.html')
+# Página completa para la web/app (el artifact de Claude agregaba esto solo)
+pre='<!doctype html>\n<html lang="es">\n<head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">\n'
+html=pre+head+s+'\n</html>\n'
+open(os.path.join(D,'dist','index.html'),'w',encoding='utf-8').write(html)
 print('ok dist/index.html')
