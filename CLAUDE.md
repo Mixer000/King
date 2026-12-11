@@ -48,8 +48,8 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 
 - **Partida:** objeto global `G` (guardado en localStorage y en la nube con `/s/:id/save`, con control de versión y antitrampas en modo `block`).
 - **Combate:** `step(dt)` en `script.html`; rejilla espacial, partículas recicladas, ahorro de batería.
-- **Oleadas:** `planWave(w)` (composición determinista con tema), `bossInfo(w)` (comandante cada 5, supremo cada 10: Dragón Rojo / Rey Calabaza alternados), capitán en oleadas normales.
-- **Poder recomendado:** `wavePow(w)` en `meta.js` = `e^(8.692+0.1394·w)·1.15`, más suave al inicio, ×1.4 comandantes y ×1.8 supremos. **Medido con el simulador**: si cambia la dificultad, recalibrar.
+- **Oleadas:** `planWave(w)` (composición determinista con tema; tema mago/tanque con poca probabilidad, **tope de fuerza** 0,9× lo normal quitando primero las tropas más pesadas y **tope de magos 8%**, salvo supremos), `bossInfo(w)` (comandante cada 5, supremo cada 10: Dragón Rojo / Rey Calabaza alternados), capitán en oleadas normales.
+- **Poder recomendado:** `wavePow(w)` en `meta.js` = `e^(8.692+0.1394·w)·1.15`, más suave al inicio, ×1.15 comandantes y ×1.5 supremos. **Medido con el simulador**: si cambia la dificultad, recalibrar.
 - **Economía (ajustada con simulaciones):** mejorar cuesta ×1.45 por nivel (`upCost`/`upCostAt`); el oro crece ×1.05 por oleada (`incK`). "Mejorar todo" elige la mejora con más poder por moneda.
 - **Bajas:** durante la oleada solo se cuentan (`waveDead`); al terminar (`settleDead`) se pierde el 15% al ganar (25% contra jefes) y el 45% al perder; la enfermería devuelve 1 cada 15 s.
 - **Ventaja por tipo** (`ADV`, ±30%/−15%), **veteranía** (`G.vx`, ★/★★/★★★), **combos de clase** (`COMBOS`, 4 + bono de bando), **vínculos de héroes** (`SYN`).
@@ -61,7 +61,9 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 - `game/tools/sim/`: `sim40.js` (jugador automático 1→40), `calib.js` (dificultad real por oleada), `run_all.js`; informes en `out/informe*.md`.
 - El juego expone **`window.SIMAPI`** (final de `meta.js`) solo con `?sim=1`. **Es un contrato estable**: si cambian nombres internos, la economía o el combate, actualizar ese bloque, no los scripts. Los scripts lo verifican al arrancar.
 - **GitHub Actions** lo corre solo en cada push que toque `game/src`, `game/build.py` o `game/tools/sim` (un bando por máquina, corte tras 30 min sin avanzar). Lanzar a mano: `gh workflow run simulacion.yml -R Mixer000/King`; leer: `gh run list -R Mixer000/King --workflow simulacion.yml` y el resumen o el artefacto `informe-simulacion`.
-- Último resultado conocido (antes del último ajuste al comandante de la oleada 35): oleada 30 en ~28–39 min de juego y oleada 35 en ~61–103 min; sin muros graves hasta la 34. Falta confirmar que ahora se llega a la 40.
+- `sim40.js` usa por defecto la **IA lista** (`--ia lista`): fusiona hacia una composición equilibrada sin romper combos, mejora según lo que traen las próximas oleadas (ventaja por tipo) y entrena héroes. `--ia simple` = jugador que solo usa "Mejorar todo" y no fusiona.
+- Prueba de combate aislada: `SIMAPI.fightArmy(w, own[9], lvl[9])` (útil para diagnosticar muros).
+- Último resultado (dic 2026, IA lista): **ambos bandos llegan a la 40** (Humanos ~58–77 min, Monstruos ~66–76 min). Muros que quedan: 34–36 (8–17 min). Calibración 20–40: casi todo entre 0,75 y 1,1; el Dragón de la 30 es algo duro para Monstruos (1,17). La IA simple (sin fusionar ni entrenar héroes) se traba en la 34–35: **un ejército con la mezcla natural de invocaciones (casi todo infantería) no pasa de ahí**.
 
 ## Arte (pipeline)
 
@@ -72,7 +74,7 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 
 ## Pendientes
 
-- Confirmar con una simulación completa que se llega a la oleada 40.
+- Enseñar a fusionar: los jugadores que no fusionan se traban en la 34–35 (ver simulador). Idea: aviso "tu ejército tiene demasiada infantería, fusiona".
 - Aviso de fichas para evolucionar ("te faltan N fichas").
 - Lanzamiento: cuenta de Google Play (el dueño aún no paga los 25 USD), app TWA con PWABuilder, poner la huella SHA-256 en `wrangler.jsonc` (`ANDROID_SHA256`) para assetlinks, `TEST_SHOP="0"` cuando haya compras reales, anuncios reales, política de privacidad.
 - Ideas en espera (después del lanzamiento): bajas visibles en el suelo y MVP tras el jefe, reacción al aliento del Dragón, órdenes tácticas por formación, diferencias profundas entre bandos, liderazgo de héroes.

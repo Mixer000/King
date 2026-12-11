@@ -31,6 +31,7 @@ Comandos sueltos, con opciones:
 
 ```bash
 node sim40.js --fac 0 --target 40 --max-min 150   # 0 = Humanos, 1 = Monstruos
+node sim40.js --fac 0 --ia simple                  # IA antigua (no fusiona ni entrena héroes), para comparar
 node calib.js --fac 1 --waves 10,20,30            # o --waves 2-40
 ```
 
