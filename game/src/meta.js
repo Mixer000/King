@@ -421,6 +421,8 @@ function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
   else if(T==='judge'){if(u.hid==='vorthak')sheetFx('fx_crown',fc.x,fc.y,k,5,onHit,'#b07aff');else sheetFx('fx_sword',fc.x,fc.y,k,5,onHit,'#fff2a0')}
   else if(T==='shield'){const a=armyBox();if(a){const im=u.hid==='grub'?'fx_armor':'fx_shield';if(imgs[im])bigFx('sheet',a.cx,a.cy+a.ry*.55,{img:im,fps:11,n:15,life:15/11,k:1,sc:Math.max(1.3,Math.min(2.4,a.rx*2.2/190))});setTimeout(()=>bigFx('dome',a.cx,a.cy,{life:6,rx:a.rx,ry:a.ry,k}),900)}}
   else if(T==='volley'||T==='loot'){const list=[];for(let i=0;i<Math.round(30*k);i++){const o=foes[i%Math.max(1,foes.length)]||fc;list.push({x:(o.x||fc.x)+(Math.random()-.5)*60,y:(o.y||fc.y)+(Math.random()-.5)*40,d:Math.random()*.6,f:.35})}bigFx('arrows',0,0,{list,life:1.1,k,gold:T==='loot'})}
+  else if(T==='pierce'&&u.hid==='sssira'&&imgs.fx_sssira){const ln=foes.filter(o=>Math.abs(o.y-u.y)<36&&o.x>u.x),x0=u.x+14*(u.s||1),far=ln.length?Math.max(...ln.map(o=>o.x)):x0+220;
+    bigFx('sheet',x0,u.y-13*(u.s||1),{img:'fx_sssira',fw:323,fh:47,cols:4,n:14,fps:20,life:14/20,k,w:Math.max(220,far-x0+40),ly:.24});sfx('cast2',{vol:1})}// arte PixelLab
   else if(T==='pierce'){bigFx('beam',u.x,u.y-16*u.s,{life:.7,k,col:u.hid==='sssira'?'#7aff5a':'#9fe8ff'})}
   else if(T==='whirl'&&u.hid==='aria'&&imgs.fx_aria){bigFx('sheet',u.x,u.y,{img:'fx_aria',fw:182,fh:100,cols:4,n:13,fps:16,life:13/16,k,sc:(u.s||1.2)*1.25,ay:.65});sfx('metal',{vol:1});camShake(5)}// arte PixelLab
   else if(T==='whirl'){bigFx('blades',u.x,u.y-12,{life:.9,k,col:u.hid==='gorrak'?'#ff6a3a':'#ff3a5a',u})}
@@ -439,7 +441,8 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
       ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.strokeRect(x-W*1.8,y-L*.8,W*3.6,W*.7)}
     else if(b.type==='sheet'){const im=imgs[b.img];if(im){const f=Math.min(b.n-1,Math.floor(b.t*b.fps)),fw=b.fw||200,fh=b.fh||188,cols=b.cols||5,sc=(b.sc||(b.img==='fx_meteor'?1.45:1.05))*k,w=fw*sc,h=fh*sc;ctx.globalAlpha=f>=b.n-2?Math.max(0,1-(b.t*b.fps-(b.n-2))/2):1;
       const sx=(f%cols)*fw,sy=((b.row||0)+Math.floor(f/cols))*fh,an=b.an||'bot';
-      if(b.ay!=null)ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,b.y-h*b.ay,w,h);
+      if(b.ly!=null){const H=Math.min(90,b.w*fh/fw);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-H*b.ly,b.w,H)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-H*b.ly,b.w,H)}// tira estirada desde el héroe (lanza)
+      else if(b.ay!=null)ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,b.y-h*b.ay,w,h);
       else if(an==='span'){const W2=b.w,H2=Math.min(150,W2*fh/fw*.55);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
       else if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
       else ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,an==='mid'?b.y-h/2:b.y-h*.86,w,h)}}

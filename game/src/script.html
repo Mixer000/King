@@ -817,7 +817,7 @@ function credits(){
 /*@@LOOP@@*/
 const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
 // efectos de habilidades: se cargan por detrás después de entrar (no bloquean el inicio)
-const LAZYFX={fx_sword:'png',fx_meteor:'png',fx_hero2:'png',fx_tinta:'png',fx_aria:'png',fx_pip:'png',fx_novia:'png',fx_clock:'png',fx_crown:'webp',fx_shield:'webp',fx_armor:'webp'};
+const LAZYFX={fx_sword:'png',fx_meteor:'png',fx_hero2:'png',fx_tinta:'png',fx_aria:'png',fx_sssira:'png',fx_lupa:'png',fx_loot:'png',fx_pip:'png',fx_novia:'png',fx_clock:'png',fx_crown:'webp',fx_shield:'webp',fx_armor:'webp'};
 function loadLazyFx(){Object.keys(LAZYFX).forEach((k,n)=>setTimeout(function go(t){if(imgs[k])return;const i=new Image();i.onload=()=>{imgs[k]=i};i.onerror=()=>{if(t<3)setTimeout(()=>go(t+1),3000*(t+1))};i.src=k+'.'+LAZYFX[k]},300+n*150,0))}
 let loaded=0,booted=false;
 // cada imagen: hasta 3 intentos; si igual falla, se sigue sin ella. Tope total de 20 s.
