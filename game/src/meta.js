@@ -420,6 +420,7 @@ function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
   if(T==='storm'){sheetFx('fx_meteor',fc.x,fc.y,k,6,onHit,'#ff8a2a')}
   else if(T==='judge'){if(u.hid==='vorthak')sheetFx('fx_crown',fc.x,fc.y,k,5,onHit,'#b07aff');else sheetFx('fx_sword',fc.x,fc.y,k,5,onHit,'#fff2a0')}
   else if(T==='shield'){const a=armyBox();if(a){const im=u.hid==='grub'?'fx_armor':'fx_shield';if(imgs[im])bigFx('sheet',a.cx,a.cy+a.ry*.55,{img:im,fps:11,n:15,life:15/11,k:1,sc:Math.max(1.3,Math.min(2.4,a.rx*2.2/190))});setTimeout(()=>bigFx('dome',a.cx,a.cy,{life:6,rx:a.rx,ry:a.ry,k}),900)}}
+  else if(T==='loot'&&imgs.fx_loot){}// arte PixelLab: el tajo con monedas se dibuja sobre cada objetivo (applyHero)
   else if(T==='volley'||T==='loot'){const list=[];for(let i=0;i<Math.round(30*k);i++){const o=foes[i%Math.max(1,foes.length)]||fc;list.push({x:(o.x||fc.x)+(Math.random()-.5)*60,y:(o.y||fc.y)+(Math.random()-.5)*40,d:Math.random()*.6,f:.35})}bigFx('arrows',0,0,{list,life:1.1,k,gold:T==='loot'})}
   else if(T==='pierce'&&u.hid==='sssira'&&imgs.fx_sssira){const ln=foes.filter(o=>Math.abs(o.y-u.y)<36&&o.x>u.x),x0=u.x+14*(u.s||1),far=ln.length?Math.max(...ln.map(o=>o.x)):x0+220;
     bigFx('sheet',x0,u.y-13*(u.s||1),{img:'fx_sssira',fw:323,fh:47,cols:4,n:14,fps:20,life:14/20,k,w:Math.max(220,far-x0+40),ly:.24});sfx('cast2',{vol:1})}// arte PixelLab
@@ -427,6 +428,7 @@ function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
   else if(T==='whirl'&&u.hid==='aria'&&imgs.fx_aria){bigFx('sheet',u.x,u.y,{img:'fx_aria',fw:182,fh:100,cols:4,n:13,fps:16,life:13/16,k,sc:(u.s||1.2)*1.25,ay:.65});sfx('metal',{vol:1});camShake(5)}// arte PixelLab
   else if(T==='whirl'){bigFx('blades',u.x,u.y-12,{life:.9,k,col:u.hid==='gorrak'?'#ff6a3a':'#ff3a5a',u})}
   else if(T==='revive'){const a=armyBox();bigFx('pillar',a?a.cx:u.x,a?a.cy:u.y,{life:1.6,k,w:(a?a.rx:80),col:u.hid==='morgana'?'#c060ff':'#fff2a0'})}
+  else if(T==='howl'&&u.hid==='lupa'&&imgs.fx_lupa){bigFx('sheet',u.x,u.y,{img:'fx_lupa',fw:126,fh:150,cols:4,n:12,fps:12,life:1,k,sc:(u.s||1.2)*1.1,ay:.8});const a=armyBox();if(a)bigFx('aura',a.cx,a.cy,{life:1.4,rx:a.rx,ry:a.ry,k,col:'#ff5a3a'});sfx('roar2',{vol:1})}// arte PixelLab
   else if(T==='howl'){for(let i=0;i<4;i++)setTimeout(()=>bigFx('ring',u.x,u.y,{life:.8,R:220*k,col:'#ff5a3a'}),i*160);const a=armyBox();if(a)bigFx('aura',a.cx,a.cy,{life:1.4,rx:a.rx,ry:a.ry,k,col:'#ff5a3a'})}}
 function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/1000;
   if(dimT>0){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(5,0,15,'+(Math.min(1,dimT)*.45)+')';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore()}
