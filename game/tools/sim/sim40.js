@@ -6,41 +6,45 @@
 //   --out       carpeta de resultados (por defecto game/tools/sim/out)
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
-const { args, startGame, closeAll, mmss, FACN } = require('./common');
+const { args, startGame, mmss, FACN } = require('./common');
 const A = args({ fac: 0, target: 40, 'max-min': 150, 'real-max-min': 25, out: path.join(__dirname, 'out') });
 
 (async () => {
   const FAC = A.fac, TARGET = A.target, MAXSIM = A['max-min'] * 60;
   fs.mkdirSync(A.out, { recursive: true });
-  const { p, E, errs, close } = await startGame(FAC, 'Sim');
-  await closeAll(p);
+  const { p, S, errs, close } = await startGame(FAC);
+  const log = [], loss = {}, pulls = { t: 0, h: 0 };
+  let lastAI = -10, best = 0, lastW = 0, farmT = 0;
   // Jugador automático: decide cada 10 s de juego, como un jugador razonable.
-  await E(`(()=>{G.tut=99;G.auto=true;window.SIM={t:0,log:[],lw:G.wave,fs:0,pulls:{t:0,h:0},loss:{}};
-window.AI=function(){
-  if(lostN()&&phase!=='battle')refill(false);                       // 1) reponer bajas
-  for(let k=0;k<6&&totalOwn()<cap();k++){const n=cap()-totalOwn()>=10&&G.gold>=pullCost('t',10)?10:1;if(G.gold<pullCost('t',n)*(n===1?1.5:1))break;pull('t',n);SIM.pulls.t+=n} // 2) llenar el cuartel
-  if(totalOwn()>=cap()){let bud=G.gold*.15;while(bud>=pullCost('t',10)){bud-=pullCost('t',10);pull('t',10);SIM.pulls.t+=10}} // 3) seguir invocando por fichas
-  if(totalOwn()>=cap()&&G.up.cuartel<ECO.cuartel.max){const cc=ecoCost('cuartel',G.up.cuartel);if(cc<=G.gold*.6){G.gold-=cc;G.up.cuartel++}} // 4) cuartel
-  const keep=G.gold*.3;G.gold-=keep;upAll();G.gold+=keep;            // 5) "Mejorar todo" con el 70%
-  for(const k of ['atk','hp','tesoro']){const cc=ecoCost(k,G.up[k]);if(cc<=G.gold*.34){G.gold-=cc;G.up[k]++}} // 6) Reino
-  try{pull('h',0)}catch(e){}if(G.gems>=900){pull('h',10);SIM.pulls.h+=10} // 7) héroes con gemas
-  G.team=HEROES[G.fac].filter(h=>G.heroes[h[0]]).sort((a,c)=>(c[3]*10+G.heroes[c[0]].stars)-(a[3]*10+G.heroes[a[0]].stars)).slice(0,3).map(h=>h[0]);
-  if(G.farm){SIM.fs+=10;if(winP(power(true),wavePow(G.wave+1))>=.6||SIM.fs>240){SIM.fs=0;challenge()}}else SIM.fs=0}; // 8) revancha
-window.SNAP=function(){return{wave:G.wave,t:Math.round(SIM.t),pow:Math.round(power()),rec:Math.round(wavePow(G.wave)),gold:Math.round(G.gold),gems:G.gems,own:totalOwn(),cap:cap(),lvl:ids().map(id=>G.lvl[id]).join('/'),vet:ids().map(id=>vetRank(id)).join(''),combos:Object.keys(COMBO).join(','),heroes:Object.keys(G.heroes).length,team:G.team.join(','),up:G.up.atk+'/'+G.up.hp+'/'+G.up.tesoro+'/'+G.up.cuartel,lost:lostN()}};
-requestAnimationFrame=()=>0;})()`);
-  const t0 = Date.now(); let lastAI = 0, best = 0, lastW = 0;
-  while (true) {
-    const r = await E(`(()=>{let n=0;while(n<600){if(phase==='pause'||!document.getElementById('pop').hidden||!document.getElementById('gacha').hidden||!document.getElementById('story').hidden)break;
-      const w0=G.wave;step(1/30);SIM.t+=1/30;n++;if(G.wave<w0)SIM.loss[w0]=(SIM.loss[w0]||0)+1;if(G.wave!==SIM.lw){SIM.log.push(SNAP());SIM.lw=G.wave}}
-      return [SIM.t,G.wave,phase,G.best]})()`);
-    if (r[0] - lastAI >= 10) { lastAI = r[0]; await E('AI()'); }
-    await closeAll(p);
-    if (r[2] === 'pause') await p.waitForTimeout(300); // deja correr los temporizadores del juego (cofres, capítulos)
-    if (r[3] > best) { best = r[3]; console.log('oleada', best, 'a los', mmss(r[0])); }
-    if (r[3] >= TARGET + 1 || r[0] > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
+  async function ai() {
+    const st = await S('state()');
+    if (st.lost && st.phase !== 'battle') await S('refill()');                                   // 1) reponer bajas
+    for (let k = 0; k < 6; k++) { const s = await S('state()'); if (s.own >= s.cap) break;            // 2) llenar el cuartel
+      const n = s.cap - s.own >= 10 && s.gold >= await S('troopCost(10)') ? 10 : 1;
+      if (s.gold < (await S('troopCost(a)', n)) * (n === 1 ? 1.5 : 1)) break; pulls.t += await S('summonTroops(a)', n); }
+    { const s = await S('state()'); if (s.own >= s.cap) { let bud = s.gold * .15; const c = await S('troopCost(10)');  // 3) seguir invocando por fichas
+        while (bud >= c) { bud -= c; pulls.t += await S('summonTroops(10)'); } } }
+    { const s = await S('state()'); if (s.own >= s.cap && (await S('ecoCost("cuartel")')) <= s.gold * .6) await S('buyEco("cuartel")'); } // 4) cuartel
+    await S('upgradeAll(0.7)');                                                                     // 5) "Mejorar todo" con el 70%
+    for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
+    await S('freePulls()'); if ((await S('state()')).gems >= 900) pulls.h += await S('summonHeroes(10)'); // 7) héroes con gemas
+    await S('equipBest()');
+    const s = await S('state()');                                                                   // 8) revancha
+    if (s.farm) { farmT += 10; if (s.nextChance >= .6 || farmT > 240) { farmT = 0; await S('challenge()'); } } else farmT = 0;
+    await S('closeOverlays()');
   }
-  const d = JSON.parse(await E('JSON.stringify({log:SIM.log,loss:SIM.loss,pulls:SIM.pulls,end:SNAP()})'));
-  d.fac = FACN[FAC]; d.errors = errs.slice(0, 10); d.build = await E('window.BUILD||""');
+  const t0 = Date.now();
+  while (true) {
+    const r = await S('run(20)');
+    for (const w of r.lost) loss[w] = (loss[w] || 0) + 1;
+    log.push(...r.waves);
+    if (r.t - lastAI >= 10) { lastAI = r.t; await ai(); }
+    if (r.blocked) { if (!(await S('closeOverlays()'))) await p.waitForTimeout(300); } // deja correr los temporizadores del juego
+    if (r.best > best) { best = r.best; console.log('oleada', best, 'a los', mmss(r.t)); }
+    if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
+  }
+  const end = await S('state()');
+  const d = { fac: FACN[FAC], build: end.build, log, loss, pulls, end, errors: errs.slice(0, 10) };
   fs.writeFileSync(path.join(A.out, 'sim_' + FAC + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
   fs.writeFileSync(path.join(A.out, 'informe_sim_' + FAC + '.md'), md);

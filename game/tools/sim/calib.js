@@ -11,20 +11,14 @@ const WAVES = String(A.waves).includes('-') ? (([a, b]) => Array.from({ length: 
 
 (async () => {
   fs.mkdirSync(A.out, { recursive: true });
-  const { E, errs, close } = await startGame(A.fac, 'Cal');
-  await E(`(()=>{G.tut=99;G.auto=true;requestAnimationFrame=()=>0;setTimeout=()=>0;
-// Ejército tipo: cuartel según la oleada, más tropas básicas que de élite, todas al mismo nivel L.
-window.ARMY=function(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();
-  const ws=ok.reduce((a,i)=>a+W[i],0);ids().forEach((id,i)=>{G.own[id]=ok.includes(i)?Math.max(1,Math.round(cp*W[i]/ws)):0;G.lvl[id]=Math.round(L);G.fichas[id]=0});
-  G.up.atk=G.up.hp=Math.round(L*1.5);G.team=[];G.heroes={};G.lost={};G.vx={};G.off={};G.best=w};
-window.FIGHT=function(w,L){ARMY(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
-  let n=0;while(n<30*240){step(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0};})()`);
+  const { S, errs, close } = await startGame(A.fac);
+  await S('calibMode()');
   const res = [];
   for (const w of WAVES) {
     let lo = 0, hi = 60;
-    for (let it = 0; it < 7; it++) { const L = (lo + hi) / 2; let wins = 0; for (let k = 0; k < 3; k++) wins += await E(`FIGHT(${w},${L})`); if (wins >= 2) hi = L; else lo = L; }
-    const r = await E(`(()=>{ARMY(${w},${hi});return [Math.round(power(true)),Math.round(wavePow(${w}))]})()`);
-    const row = { w, L: Math.round(hi * 10) / 10, pow: r[0], rec: r[1], ratio: Math.round(r[0] / r[1] * 100) / 100 };
+    for (let it = 0; it < 7; it++) { const L = (lo + hi) / 2; let wins = 0; for (let k = 0; k < 3; k++) wins += await S('fight(a[0],a[1])', [w, L]); if (wins >= 2) hi = L; else lo = L; }
+    const r = await S('setArmy(a[0],a[1])', [w, hi]);
+    const row = { w, L: Math.round(hi * 10) / 10, pow: r.pow, rec: r.rec, ratio: Math.round(r.pow / r.rec * 100) / 100 };
     res.push(row); console.log(JSON.stringify(row));
   }
   fs.writeFileSync(path.join(A.out, 'calib_' + A.fac + '.json'), JSON.stringify(res));

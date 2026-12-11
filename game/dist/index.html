@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="57dcc7a0e2"</script>
+<script>window.BUILD="aefa757827"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -2638,7 +2638,7 @@ const showRank=()=>rankPop('power');
 /* ---------- Iniciar sesión con Google ---------- */
 let GCFG=null;
 async function gConfig(){if(GCFG)return GCFG;const r=await api('GET','/config');if(r.s===200)GCFG=r.j.googleClientId||'';return GCFG||''}
-function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=rej;document.head.append(s)})}
+function gLoad(){return new Promise((res,rej)=>{if(/[?&]sim=1/.test(location.search))return rej(new Error('sim'));if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=rej;document.head.append(s)})}
 // Dibuja el botón oficial de Google en `box`. Devuelve false si aún no está configurado.
 async function gButton(box,mode){const cid=await gConfig();if(!cid||!box.isConnected)return false;try{await gLoad()}catch(e){return false}
   google.accounts.id.initialize({client_id:cid,callback:r=>gDone(r.credential),ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true});
@@ -2811,6 +2811,51 @@ function comboCard(k){const cnt=comboCounts(),S=comboEval(cnt);
 
 /* ---------- enfermería: los heridos vuelven solos (1 cada 15 s de juego) ---------- */
 let healT=0;function infirmary(dt){if(!G||G.pro||G.mode||!lostN())return;healT+=dt;if(healT<15)return;healT=0;for(const id of ids())if(lostOf(id)>0){G.lost[id]--;if(G.lost[id]<=0)delete G.lost[id];break}}
+
+/* ================= Puerta para simulaciones (game/tools/sim) =================
+   Solo existe si la página se abre con ?sim=1. Es un CONTRATO ESTABLE: los scripts de simulación usan
+   únicamente SIMAPI. Si cambias el combate, la economía o nombres internos, actualiza este bloque
+   (no los scripts) y sube "version" solo si cambia la forma de usarlo. */
+if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
+  let simT=0;
+  const OVER=['pop','gacha','story','evo','adv'];
+  const blocked=()=>phase==='pause'||OVER.some(id=>$(id)&&!$(id).hidden);
+  const snap=()=>({wave:G.wave,best:G.best,t:Math.round(simT),phase,farm:!!G.farm,pow:Math.round(power()),powReal:Math.round(power(true)),rec:Math.round(wavePow(G.wave)),
+    nextChance:winP(power(true),wavePow(G.wave+1)),gold:Math.round(G.gold),gems:G.gems,own:totalOwn(),cap:cap(),lost:lostN(),
+    lvl:ids().map(id=>G.lvl[id]).join('/'),vet:ids().map(id=>vetRank(id)).join(''),combos:Object.keys(COMBO).join(','),
+    heroes:Object.keys(G.heroes).length,team:G.team.join(','),up:[G.up.atk,G.up.hp,G.up.tesoro,G.up.cuartel].join('/'),build:window.BUILD||''});
+  function closeOverlays(){let n=0;for(let i=0;i<8;i++){let did=false;
+    if(!$('gacha').hidden){const b=$('gClose');if(b&&b.offsetParent)b.click();else{const s=$('gSkip');s&&s.click()}did=true}
+    else if(!$('story').hidden){const b=$('storyB');if(b&&!b.hidden)b.click();else{const k=document.querySelector('#story button:not([hidden])');k&&k.click()}did=true}
+    else if(!$('pop').hidden){const bs=[...document.querySelectorAll('#popF button')].filter(b=>!b.disabled);const b=bs.find(b=>/Reponer todo|Reponer lo que alcance|Reclamar|Continuar|Aceptar|Genial|Cerrar|OK|Listo|Recoger/i.test(b.textContent))||bs[bs.length-1];if(b)b.click();else $('pop').hidden=true;did=true}
+    else if(!$('evo').hidden){$('evo').click();did=true}
+    if(!did)break;n++}return n}
+  return{version:1,
+    ready:()=>!$('load'),
+    // Partida nueva sin pasar por la pantalla de inicio (sin servidor, sin tutorial, modo automático).
+    newGame(fac){try{localStorage.setItem('legApi','http://127.0.0.1:1')}catch(e){}const f=(fac===1||fac==='monstruos')?'monstruos':'humanos';
+      const s=fresh(f);s.tut=99;s.auto=true;begin(s);closeOverlays();window.requestAnimationFrame=()=>0;simT=0;return f},
+    // Avanza el combate "sec" segundos de juego (se detiene antes si se abre una ventana o hay pausa).
+    // "waves" trae una foto del estado cada vez que cambió la oleada.
+    run(sec){const N=Math.round(sec*30),lost=[],waves=[];let n=0;while(n<N&&!blocked()){const w0=G.wave;step(1/30);simT+=1/30;n++;if(G.wave<w0)lost.push(w0);if(G.wave!==w0)waves.push(snap())}
+      return{t:simT,ran:n/30,wave:G.wave,best:G.best,blocked:blocked(),lost,waves}},
+    blocked,closeOverlays,state:snap,
+    // Acciones de jugador
+    refill:()=>refill(false),
+    troopCost:n=>pullCost('t',n),summonTroops:n=>{const c=pullCost('t',n);if(G.gold<c)return 0;pull('t',n);return n},
+    summonHeroes:n=>{if(G.gems<pullCost('h',n))return 0;pull('h',n);return n},freePulls:()=>{try{pull('h',0)}catch(e){}},
+    upgradeAll(frac){const keep=G.gold*(1-(frac==null?1:frac));G.gold-=keep;upAll();G.gold+=keep},
+    ecoCost:k=>ecoCost(k,G.up[k]),buyEco(k){if(G.up[k]>=ECO[k].max+(ECO[k].off||0)||(k==='cuartel'&&cap()>=CAPMAX))return false;const c=ecoCost(k,G.up[k]);if(G.gold<c)return false;G.gold-=c;G.up[k]++;return true},
+    equipBest(){G.team=HEROES[G.fac].filter(h=>G.heroes[h[0]]).sort((a,c)=>(c[3]*10+G.heroes[c[0]].stars)-(a[3]*10+G.heroes[a[0]].stars)).slice(0,3).map(h=>h[0])},
+    challenge:()=>{if(G.farm)challenge()},
+    // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
+    calibMode(){window.setTimeout=()=>0},
+    setArmy(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();
+      const ws=ok.reduce((a,i)=>a+W[i],0);ids().forEach((id,i)=>{G.own[id]=ok.includes(i)?Math.max(1,Math.round(cp*W[i]/ws)):0;G.lvl[id]=Math.round(L);G.fichas[id]=0});
+      G.up.atk=G.up.hp=Math.round(L*1.5);G.team=[];G.heroes={};G.lost={};G.vx={};G.off={};G.best=w;return{pow:Math.round(power(true)),rec:Math.round(wavePow(w))}},
+    fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
+      let n=0;while(n<30*240){step(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
+})();
 
 /* ================= gacha ================= */
 const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));

@@ -60,6 +60,14 @@ En `game/tools/sim/out/`:
 - **Relación (calibración):** poder necesario dividido por el recomendado. Lo ideal es 0,6 a 1,0. Si es mayor a 1,3, el recomendado engaña al jugador.
 - **⚠ pico:** una oleada que pide 2 o más niveles por encima de sus vecinas.
 
+## Por qué no se rompe con los cambios del juego
+
+El juego tiene una **puerta para simulaciones** (`window.SIMAPI`, al final de `game/src/meta.js`), que solo existe si la página se abre con `?sim=1`. Los scripts usan **únicamente** esa puerta: no dependen de la pantalla de inicio, de los botones ni de los nombres internos del código.
+
+- Si cambias equilibrio, arte, textos, pantallas, tropas, héroes o jefes, los scripts **siguen funcionando sin tocarlos**.
+- Si se reescribe una parte interna (por ejemplo la economía o el combate), solo hay que ajustar ese bloque de `meta.js` para que la puerta siga respondiendo igual. Los scripts no cambian.
+- Al arrancar, el simulador **revisa la puerta**. Si falta algo, se detiene con un mensaje claro, por ejemplo: *"La puerta de simulación cambió… Falta: refill"*, en vez de fallar en silencio.
+
 ## Para Antigravity (u otra herramienta)
 
 Instrucción sugerida:
