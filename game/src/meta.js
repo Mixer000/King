@@ -809,6 +809,18 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     ecoCost:k=>ecoCost(k,G.up[k]),buyEco(k){if(G.up[k]>=ECO[k].max+(ECO[k].off||0)||(k==='cuartel'&&cap()>=CAPMAX))return false;const c=ecoCost(k,G.up[k]);if(G.gold<c)return false;G.gold-=c;G.up[k]++;return true},
     equipBest(){G.team=HEROES[G.fac].filter(h=>G.heroes[h[0]]).sort((a,c)=>(c[3]*10+G.heroes[c[0]].stars)-(a[3]*10+G.heroes[a[0]].stars)).slice(0,3).map(h=>h[0])},
     challenge:()=>{if(G.farm)challenge()},
+    // Para la IA "lista": estado por tipo de tropa, composición de oleadas futuras y acciones finas.
+    army:()=>ids().map((id,i)=>{const T=TIERS[i],l=G.lvl[id],e=EVO.indexOf(l+1);return{i,id,role:T.role,own:G.own[id]||0,lost:lostOf(id),off:!!(G.off&&G.off[id]),lvl:l,
+      unlocked:G.best>=T.unlock,fichas:G.fichas[id]||0,evoNeed:e>=0?EVOF[e]:0,cost:upCost(i),
+      unit:Math.sqrt(T.hp*T.atk)*statMult(l)*vetMult(id),next:Math.sqrt(T.hp*T.atk)*statMult(l+1)*vetMult(id),canFuse:canFuse(i)}}),
+    waveRoles(w){const P=planWave(w),c={};P.tiers.forEach(t=>{const r=TIERS[t].role;c[r]=(c[r]||0)+1});const b=bossInfo(w,true);return{n:P.n,roles:c,boss:w%5?null:{sup:!!b.sup,role:b.sup?null:TIERS[b.bt].role}}},
+    adv:(a,b)=>advK(a,b),
+    // Mínimo por rol que exigen los combos activos (para no romperlos al fusionar).
+    comboNeeds:()=>{const o={};for(const c of COMBOS)if(COMBO[c.k])c.req.forEach(q=>{o[q[0]]=Math.max(o[q[0]]||0,comboNeed(q))});return o},
+    pullOdds:()=>{const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=G.best),o=oddsFor('t'),out={};let tot=0;
+      o.forEach((p,r)=>{let rr=r,pool=ok.filter(i=>TRAR[i]===rr);while(!pool.length&&rr>0){rr--;pool=ok.filter(i=>TRAR[i]===rr)}pool.forEach(i=>{out[i]=(out[i]||0)+p/pool.length});tot+=p});
+      for(const k in out)out[k]/=tot;return out},
+    upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
     calibMode(){window.setTimeout=()=>0},
     setArmy(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();

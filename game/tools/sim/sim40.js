@@ -7,26 +7,74 @@
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
 const { args, startGame, mmss, FACN } = require('./common');
-const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', out: path.join(__dirname, 'out') });
 // --stall-min: si pasa este tiempo de juego sin superar una oleada nueva, se detiene y lo informa como muro.
+// --ia: "lista" (por defecto) o "simple" (la IA antigua: solo "Mejorar todo", para comparar).
 
 (async () => {
-  const FAC = A.fac, TARGET = A.target, MAXSIM = A['max-min'] * 60;
+  const FAC = A.fac, TARGET = A.target, MAXSIM = A['max-min'] * 60, SMART = A.ia !== 'simple';
   fs.mkdirSync(A.out, { recursive: true });
   const { p, S, errs, close } = await startGame(FAC);
-  const log = [], loss = {}, pulls = { t: 0, h: 0 };
+  const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0 };
   let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0;
+  const ROLES = ['melee', 'ranged', 'fast', 'magic', 'healer', 'tank'], ADV = {};
+  for (const a of ROLES) for (const b of ROLES) ADV[a + b] = await S('adv(a[0],a[1])', [a, b]);
+  const roleCache = {};
+  const waveRoles = async w => roleCache[w] || (roleCache[w] = await S('waveRoles(a)', w));
+  // Amenaza: qué roles traen las próximas 3 oleadas (la siguiente pesa doble) → valor de cada rol propio.
+  async function roleValue(w) {
+    const R = {}; let tot = 0;
+    for (const [dw, k] of [[1, 2], [2, 1], [3, 1]]) { const x = await waveRoles(w + dw);
+      for (const r in x.roles) R[r] = (R[r] || 0) + x.roles[r] / x.n * k;
+      if (x.boss && x.boss.role) R[x.boss.role] = (R[x.boss.role] || 0) + .25 * k;
+      tot += k + (x.boss && x.boss.role ? .25 * k : 0); }
+    const V = {}; for (const a of ROLES) { let v = 0; for (const e in R) v += R[e] / tot * ADV[a + e]; V[a] = v || 1; }
+    return V;
+  }
+  // Mejoras con criterio: más poder por moneda, ponderado por la ventaja contra lo que viene.
+  async function smartUpgrade(frac, V) {
+    let bud = (await S('state()')).gold * frac;
+    for (let it = 0; it < 300; it++) {
+      const ar = await S('army()'); let best = null, bv = 0;
+      for (const t of ar) { if (!t.unlocked || t.own === 0 || t.off || t.cost > bud) continue; if (t.evoNeed && t.fichas < t.evoNeed) continue;
+        const v = t.own * (t.next - t.unit) * (V[t.role] || 1) / t.cost; if (v > bv) { bv = v; best = t; } }
+      if (!best) break;
+      if (!(await S('upgrade(a)', best.i))) break; bud -= best.cost; smart.ups++;
+    }
+  }
+  // Fusión: 3 tropas débiles → 1 del tipo siguiente, si con los 2 huecos rellenados (invocando) el ejército sale ganando.
+  async function smartFuse(V) {
+    const s = await S('state()'); if (s.own < s.cap) return;
+    const c1 = (await S('troopCost(10)')) / 10; let slots = 0;
+    for (let it = 0; it < 15; it++) {
+      if ((await S('state()')).gold < c1 * (slots + 2) * 1.2) break;
+      const ar = await S('army()'), odds = await S('pullOdds()'), need = await S('comboNeeds()'), rc = {};
+      for (const t of ar) if (!t.off) rc[t.role] = (rc[t.role] || 0) + t.own;
+      let ev = 0; for (const i in odds) { const t = ar[i]; ev += odds[i] * t.unit * (V[t.role] || 1); }
+      let best = null, bg = 0;
+      for (const t of ar) { if (!t.canFuse || t.off || t.lost) continue; const u = ar[t.i + 1];
+        if (need[t.role] && rc[t.role] - 3 < need[t.role]) continue;                  // no romper un combo activo
+        const g = -3 * t.unit * (V[t.role] || 1) + u.unit * (V[u.role] || 1) + 2 * ev;
+        if (g > bg) { bg = g; best = t; } }
+      if (!best || !(await S('fuse(a)', best.i))) break;
+      smart.fus++; slots += 2; await S('closeOverlays()');
+    }
+  }
   // Jugador automático: decide cada 10 s de juego, como un jugador razonable.
   async function ai() {
     const st = await S('state()');
+    const V = SMART ? await roleValue(st.wave) : null;
     if (st.lost && st.phase !== 'battle') await S('refill()');                                   // 1) reponer bajas
+    if (SMART) await smartFuse(V);                                                                // 1b) fusionar lo débil
     for (let k = 0; k < 6; k++) { const s = await S('state()'); if (s.own >= s.cap) break;            // 2) llenar el cuartel
       const n = s.cap - s.own >= 10 && s.gold >= await S('troopCost(10)') ? 10 : 1;
       if (s.gold < (await S('troopCost(a)', n)) * (n === 1 ? 1.5 : 1)) break; pulls.t += await S('summonTroops(a)', n); }
-    { const s = await S('state()'); if (s.own >= s.cap) { let bud = s.gold * .15; const c = await S('troopCost(10)');  // 3) seguir invocando por fichas
+    { const s = await S('state()');                                                               // 3) seguir invocando por fichas
+      const blocked = !SMART || (await S('army()')).some(t => t.unlocked && t.own > 0 && t.evoNeed && t.fichas < t.evoNeed);
+      if (s.own >= s.cap && blocked) { let bud = s.gold * .15; const c = await S('troopCost(10)');   //    (la IA lista solo si alguna evolución espera fichas)
         while (bud >= c) { bud -= c; pulls.t += await S('summonTroops(10)'); } } }
     { const s = await S('state()'); if (s.own >= s.cap && (await S('ecoCost("cuartel")')) <= s.gold * .6) await S('buyEco("cuartel")'); } // 4) cuartel
-    await S('upgradeAll(0.7)');                                                                     // 5) "Mejorar todo" con el 70%
+    if (SMART) await smartUpgrade(.7, V); else await S('upgradeAll(0.7)');                        // 5) mejorar con el 70%
     for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
     await S('freePulls()'); if ((await S('state()')).gems >= 900) pulls.h += await S('summonHeroes(10)'); // 7) héroes con gemas
     await S('equipBest()');
@@ -46,7 +94,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
   }
   const end = await S('state()');
-  const d = { fac: FACN[FAC], build: end.build, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
+  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
   fs.writeFileSync(path.join(A.out, 'sim_' + FAC + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
   fs.writeFileSync(path.join(A.out, 'informe_sim_' + FAC + '.md'), md);
@@ -60,7 +108,7 @@ function report(d, TARGET, MAXSIM) {
   for (const r of L) if (r.wave > best) { const dt = r.t - prev; if (dt > 240) walls.push([r.wave - 1, dt]); best = r.wave; prev = r.t; first[r.wave] = r; }
   const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
   const lines = [];
-  lines.push(`# Partida simulada · ${d.fac} · build ${d.build}`);
+  lines.push(`# Partida simulada · ${d.fac} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups})` : ''}`);
   if (d.stalled) lines.push(`⛔ Se detuvo antes: llevaba ${d.stallMin} min de juego sin superar la oleada ${d.stalled} (muro).`);
   lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
   lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');
