@@ -42,20 +42,25 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
       if (!(await S('upgrade(a)', best.i))) break; bud -= best.cost; smart.ups++;
     }
   }
-  // Fusión: 3 tropas débiles → 1 del tipo siguiente, si con los 2 huecos rellenados (invocando) el ejército sale ganando.
-  async function smartFuse(V) {
+  // Fusión hacia una composición equilibrada (la que mejor rinde en las pruebas de combate):
+  // las invocaciones dan sobre todo infantería, así que el sobrante de cada tipo se fusiona hacia el siguiente
+  // (infantería → arqueros → rápidos → magos → tiradores → sanador → tanques) cuando ese tipo está por debajo de su meta.
+  // Nunca deja un combo activo por debajo de su mínimo, y solo fusiona si hay oro para rellenar los huecos.
+  const MIX = [30, 20, 30, 20, 18, 18, 4, 6, 4];
+  async function smartFuse() {
     const s = await S('state()'); if (s.own < s.cap) return;
     const c1 = (await S('troopCost(10)')) / 10; let slots = 0;
-    for (let it = 0; it < 15; it++) {
-      if ((await S('state()')).gold < c1 * (slots + 2) * 1.2) break;
-      const ar = await S('army()'), odds = await S('pullOdds()'), need = await S('comboNeeds()'), rc = {};
+    for (let it = 0; it < 20; it++) {
+      if ((await S('state()')).gold < c1 * (slots + 2) * 1.3) break;
+      const ar = await S('army()'), need = await S('comboNeeds()'), rc = {};
       for (const t of ar) if (!t.off) rc[t.role] = (rc[t.role] || 0) + t.own;
-      let ev = 0; for (const i in odds) { const t = ar[i]; ev += odds[i] * t.unit * (V[t.role] || 1); }
-      let best = null, bg = 0;
+      const ok = ar.filter(t => t.unlocked), tot = ok.reduce((a, t) => a + MIX[t.i], 0), cap = s.cap;
+      const T = ar.map(t => t.unlocked ? cap * MIX[t.i] / tot : 0);
+      let best = null, bd = 0;
       for (const t of ar) { if (!t.canFuse || t.off || t.lost) continue; const u = ar[t.i + 1];
+        const deficit = T[u.i] - u.own; if (deficit < 1 || t.own - 3 < T[t.i] * .6) continue;
         if (need[t.role] && rc[t.role] - 3 < need[t.role]) continue;                  // no romper un combo activo
-        const g = -3 * t.unit * (V[t.role] || 1) + u.unit * (V[u.role] || 1) + 2 * ev;
-        if (g > bg) { bg = g; best = t; } }
+        if (deficit / Math.max(1, T[u.i]) > bd) { bd = deficit / Math.max(1, T[u.i]); best = t; } }
       if (!best || !(await S('fuse(a)', best.i))) break;
       smart.fus++; slots += 2; await S('closeOverlays()');
     }
@@ -65,7 +70,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     const st = await S('state()');
     const V = SMART ? await roleValue(st.wave) : null;
     if (st.lost && st.phase !== 'battle') await S('refill()');                                   // 1) reponer bajas
-    if (SMART) await smartFuse(V);                                                                // 1b) fusionar lo débil
+    if (SMART) await smartFuse();                                                                // 1b) fusionar lo débil
     for (let k = 0; k < 6; k++) { const s = await S('state()'); if (s.own >= s.cap) break;            // 2) llenar el cuartel
       const n = s.cap - s.own >= 10 && s.gold >= await S('troopCost(10)') ? 10 : 1;
       if (s.gold < (await S('troopCost(a)', n)) * (n === 1 ? 1.5 : 1)) break; pulls.t += await S('summonTroops(a)', n); }

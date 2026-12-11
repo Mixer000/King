@@ -826,6 +826,12 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     setArmy(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();
       const ws=ok.reduce((a,i)=>a+W[i],0);ids().forEach((id,i)=>{G.own[id]=ok.includes(i)?Math.max(1,Math.round(cp*W[i]/ws)):0;G.lvl[id]=Math.round(L);G.fichas[id]=0});
       G.up.atk=G.up.hp=Math.round(L*1.5);G.team=[];G.heroes={};G.lost={};G.vx={};G.off={};G.best=w;return{pow:Math.round(power(true)),rec:Math.round(wavePow(w))}},
+    // Pelea aislada con un ejército a medida: own/lvl por tipo (9 valores). Devuelve 1/0, segundos y sobrevivientes por bando.
+    fightArmy(w,own,lvl){this.setArmy(w,10);ids().forEach((id,i)=>{G.own[id]=own[i];G.lvl[id]=lvl[i]});G.up.atk=G.up.hp=Math.round(lvl.reduce((a,b)=>a+b,0)/lvl.length*1.5);
+      G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
+      let n=0,r=0;while(n<30*240){step(1/30);n++;if(phase==='won'){r=1;break}if(phase==='lost')break;if(phase==='pause')phase='battle'}
+      const al=s=>units.filter(u=>u.side===s&&!u.dead),en=al(1),ro={};en.forEach(u=>{ro[u.role]=(ro[u.role]||0)+1});
+      return{win:r,t:Math.round(n/30),pow:Math.round(power(true)),mine:al(0).length,foes:en.length,foeRoles:ro,combos:Object.keys(COMBO).join(',')}},
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
       let n=0;while(n<30*240){step(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();
