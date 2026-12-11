@@ -28,7 +28,7 @@ export function armyPower(s) {
   const st = id => s.heroes && s.heroes[id];
   for (const id of team) {
     const h = D.heroes[id]; if (!h || !st(id)) continue;
-    const k = 1 + .25 * (num(st(id).stars, 5) - 1 || 0);
+    const k = (1 + .25 * (num(st(id).stars, 5) - 1 || 0)) * (1 + .02 * num(st(id).lvl, 200)); // estrellas y entrenamiento suben el bono
     for (const [t, v] of h.bonus) { if (t === 'atk') atk += v * k; else if (t === 'hp') hp += v * k; }
   }
   p *= Math.sqrt((1 + atk) * (1 + hp)) * comboMult(s);

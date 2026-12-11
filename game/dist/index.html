@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="f911b1adc8"</script>
+<script>window.BUILD="29e8f1061e"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1069,7 +1069,7 @@ const HROLE={
  ranger:{n:'Tirador',ic:'➶',d:'Ataca de muy lejos con mucho daño a un objetivo',hp:170,atk:40,rng:145,spd:22,cd:1.3,proj:'arrow',role:'ranged'},
  mage:{n:'Mago',ic:'✦',d:'Daño mágico en área desde lejos, frágil',hp:150,atk:46,rng:120,spd:20,cd:1.9,proj:'orb',splash:36,role:'magic'},
  support:{n:'Soporte',ic:'✚',d:'Cura al ejército y apoya desde atrás',hp:230,atk:16,heal:30,rng:110,spd:20,cd:1.6,proj:'orb',role:'healer'}};
-const RMULT=[1,1.5,2.2,3.2,4.4];// Común, Raro, Épico, Legendario, Mítico
+const RMULT=[1,1.7,2.8,4.5,7];// Común, Raro, Épico, Legendario, Mítico
 const HR={tobias:'tank',nell:'ranger',kiri:'ranger',bram:'mage',mara:'assassin',aria:'warrior',lumi:'support',aldric:'tank',tinta:'mage',pip:'tank',novia:'tank',oriel:'mage',
  grub:'tank',chillido:'assassin',sssira:'warrior',lupa:'assassin',huesos:'mage',gorrak:'tank',morgana:'support',asterion:'warrior',vorthak:'mage'};
 const hRole=id=>HROLE[HR[id]||'warrior'];
@@ -1080,26 +1080,26 @@ const HEROES={
  humanos:[
   ['tobias','Tobías','el Escudero',0,1,'slash',[['hp',.1,['melee','tank']]],'+10% vida a cuerpo a cuerpo y tanques'],
   ['nell','Nell','la Cazadora',0,2,'shoot',[['atk',.1,['ranged']]],'+10% daño a distancia'],
-  ['kiri','Kiri','Arquera elfa',1,2,'shoot',[['atk',.18,['ranged']]],'+18% daño a distancia'],
-  ['bram','Bram','el Mago',1,4,'thrust',[['atk',.2,['magic']]],'+20% daño mágico'],
-  ['mara','Mara','la Corsaria',1,3,'slash',[['gold',.15]],'+15% oro por enemigo'],
-  ['aria','Aria','la Guerrera',2,7,'slash',[['atk',.15]],'+15% ataque a todo el ejército'],
-  ['lumi','Lumen','el Clérigo',2,6,'thrust',[['heal',.3],['hp',.1]],'+30% curación y +10% vida al ejército'],
-  ['aldric','Aldric','Rey de Albarra',3,8,'slash',[['atk',.2],['hp',.2]],'+20% ataque y +20% vida al ejército'],
-  ['tinta','Maese Tinta','el Cartógrafo Vivo',4,4,'slash',[['atk',.25],['hp',.25]],'+25% ataque y vida al ejército · cada oleada dibuja 3 soldados de tinta'],
-  ['pip','Pip y Garra','el Niño y su Golem',4,8,'slash',[['atk',.25],['hp',.25]],'+25% ataque y vida al ejército · Garra recibe 30% menos daño y Pip cura a los cercanos'],
-  ['novia','La Novia de Hierro','Guardiana del Reino',4,7,'slash',[['atk',.25],['hp',.25]],'+25% ataque y vida al ejército · absorbe el primer golpe mortal de cada oleada'],
-  ['oriel','Oriel','la Relojera del Fin',4,4,'slash',[['atk',.25],['hp',.25]],'+25% ataque y vida al ejército · las habilidades de héroes cargan 20% más rápido']],
+  ['kiri','Kiri','Arquera elfa',1,2,'shoot',[['atk',.25,['ranged']]],'+25% daño a distancia'],
+  ['bram','Bram','el Mago',1,4,'thrust',[['atk',.25,['magic']]],'+25% daño mágico'],
+  ['mara','Mara','la Corsaria',1,3,'slash',[['gold',.2]],'+20% oro por enemigo'],
+  ['aria','Aria','la Guerrera',2,7,'slash',[['atk',.2]],'+20% ataque a todo el ejército'],
+  ['lumi','Lumen','el Clérigo',2,6,'thrust',[['heal',.4],['hp',.15]],'+40% curación y +15% vida al ejército'],
+  ['aldric','Aldric','Rey de Albarra',3,8,'slash',[['atk',.3],['hp',.3]],'+30% ataque y +30% vida al ejército'],
+  ['tinta','Maese Tinta','el Cartógrafo Vivo',4,4,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · cada oleada dibuja 3 soldados de tinta'],
+  ['pip','Pip y Garra','el Niño y su Golem',4,8,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · Garra recibe 30% menos daño y Pip cura a los cercanos'],
+  ['novia','La Novia de Hierro','Guardiana del Reino',4,7,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · absorbe el primer golpe mortal de cada oleada'],
+  ['oriel','Oriel','la Relojera del Fin',4,4,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · las habilidades de héroes cargan 20% más rápido']],
  monstruos:[
   ['grub','Grub','el Glotón',0,1,'slash',[['hp',.1,['melee','tank']]],'+10% vida a cuerpo a cuerpo y tanques'],
   ['chillido','Chillido','el Ratero',0,3,'slash',[['gold',.1]],'+10% oro por enemigo'],
-  ['sssira','Sssira','la Escamada',1,1,'thrust',[['atk',.18,['melee','fast']]],'+18% ataque a cuerpo a cuerpo y rápidos'],
-  ['lupa','Lupa','la Aullante',1,3,'slash',[['atk',.2,['fast']],['hp',.1,['fast']]],'+20% ataque y +10% vida a rápidos'],
-  ['huesos','Huesos','el Nigromante',1,3,'slash',[['atk',.18,['ranged']]],'+18% daño a distancia'],
-  ['gorrak','Gorrak','Rompecráneos',2,7,'slash',[['atk',.15]],'+15% ataque a todo el ejército'],
-  ['morgana','Morgana','Reina de la Noche',2,6,'slash',[['heal',.3],['hp',.1]],'+30% curación y +10% vida al ejército'],
-  ['asterion','Asterión','Rey Minotauro',3,8,'thrust',[['atk',.2],['hp',.2]],'+20% ataque y +20% vida al ejército'],
-  ['vorthak','Vorthak','el Rey Sin Rostro',4,8,'thrust',[['atk',.25],['hp',.25]],'+25% ataque y vida al ejército']]
+  ['sssira','Sssira','la Escamada',1,1,'thrust',[['atk',.25,['melee','fast']]],'+25% ataque a cuerpo a cuerpo y rápidos'],
+  ['lupa','Lupa','la Aullante',1,3,'slash',[['atk',.25,['fast']],['hp',.15,['fast']]],'+25% ataque y +15% vida a rápidos'],
+  ['huesos','Huesos','el Nigromante',1,3,'slash',[['atk',.25,['ranged']]],'+25% daño a distancia'],
+  ['gorrak','Gorrak','Rompecráneos',2,7,'slash',[['atk',.2]],'+20% ataque a todo el ejército'],
+  ['morgana','Morgana','Reina de la Noche',2,6,'slash',[['heal',.4],['hp',.15]],'+40% curación y +15% vida al ejército'],
+  ['asterion','Asterión','Rey Minotauro',3,8,'thrust',[['atk',.3],['hp',.3]],'+30% ataque y +30% vida al ejército'],
+  ['vorthak','Vorthak','el Rey Sin Rostro',4,8,'thrust',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército']]
 };
 Object.values(HEROES).forEach(l=>l.forEach(h=>ATK['h_'+h[0]]=h[5]));
 function ensureMissions(){const d=new Date().toDateString();if(G.ms&&G.ms.day===d)return;
@@ -1194,7 +1194,7 @@ function bossInfo(w,force){if(w%5&&!force)return null;
 const troopName=id=>{const i=ids().indexOf(id);return i<0?id:FAC[G.fac].names[i][formOf(G.lvl[id]||0)-1]};
 function bonus(){const b={atk:0,hp:0,heal:0,gold:0,r:{}};if(!G)return b;
   b.atk+=(G.up.atk||0)*.02;b.hp+=(G.up.hp||0)*.02;
-  for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(!h||!st)continue;const k=1+.25*(st.stars-1);
+  for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(!h||!st)continue;const k=(1+.25*(st.stars-1))*(1+.02*(st.lvl||0));// estrellas y entrenamiento suben el bono
     for(const [t,v,roles] of h[6]){if(roles)roles.forEach(r=>{b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r][t]+=v*k});else b[t]+=v*k}}metaBonus(b);return b}
 // eff=true: descuenta las bajas pendientes (fuerza real en el campo)
 function power(eff){if(!G)return 0;const b=bonus();let p=0;ids().forEach((id,i)=>{const T=TIERS[i];p+=(G.own[id]-(eff?lostOf(id):0))*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])*vetMult(id)});
@@ -1277,6 +1277,11 @@ function dT(c,x,y,sc){sc=sc||1;ctx.drawImage(c,x-c._w*sc/2,y-c._by*sc,c._w*sc,c.
 const CASTK=['bram','aldric','morgana','lumi','huesos','kiri','mara','aria','oriel','tinta','pip','novia','tobias','nell','grub','lupa','sssira','chillido','vorthak','asterion','gorrak'];
 const PRISM=['#ff6a6a','#ffb84a','#fff06a','#6aff9a','#6ac8ff','#c88aff'];const prism=()=>PRISM[Math.floor(performance.now()/160)%6];
 const RCOL=['#d8d8d8','#6fbaff','#c890ff','#ffc93f','#ff8af0'],TINT={};
+// Soldados de tinta: el sprite cubierto de tinta azul-negra (deja ver un poco del dibujo) con un borde dorado fino.
+const inkRow=(u,foes)=>foes.filter(o=>Math.abs(o.y-u.y)<70&&(u.dir===1?o.x<u.x:o.x>u.x));
+function inkSheet(k){const id=k+'#ink';if(TINT[id])return TINT[id];const im=imgs[k],W=im.width,H=im.height,b=document.createElement('canvas');b.width=W;b.height=H;const x=b.getContext('2d');
+  x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=.78;x.fillStyle='#18203a';x.fillRect(0,0,W,H);
+  const g=tintSheet(k,'#e0b54a'),c=document.createElement('canvas');c.width=W;c.height=H;const y=c.getContext('2d');y.globalAlpha=.9;[[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy])=>y.drawImage(g,dx,dy));y.globalAlpha=1;y.drawImage(b,0,0);return TINT[id]=c}
 function tintSheet(k,col){const id=k+col;if(TINT[id])return TINT[id];const im=imgs[k],c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);return TINT[id]=c}
 const inV=o=>o.x<WW+10+(o.boss?70*o.s:0);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -1467,10 +1472,10 @@ const HSK={tobias:['Muro de escudos','shield','Tus tropas reciben la mitad de da
  aldric:['Juicio del Rey','judge','Una espada gigante cae del cielo: daño masivo a todos'],asterion:['Estampida real','judge','Una lanza colosal cae del cielo: daño masivo a todos']};
 function castHero(u){if(cineBusy||phase!=='battle'||u.dead||u.en<100)return;u.en=0;u.castT0=performance.now();cineBusy=true;slowT=1;camFocus(u.x,u.y-20,1.45,1.05);sfx('rise',{vol:.9});sfx('cast',{vol:.8});
   if(typeof cutIn==='function')cutIn(u.hid);setTimeout(()=>{applyHero(u);cineBusy=false},720)}
-function applyHero(u,late){const sk=HSK[u.hid];if(!sk)return;const T=sk[1],foes=units.filter(o=>o.side===1&&!o.dead&&inV(o)),mine=units.filter(o=>o.side===0&&!o.dead),A=u.atk*(1+(u.rar||0)*.15);
-  if(!late){if(T==='storm'||T==='judge'||T==='smash'){heroSpectacle(u,T,foes,()=>applyHero(u,true));return}heroSpectacle(u,T,foes)}
+function applyHero(u,late){const sk=HSK[u.hid];if(!sk)return;const T=sk[1],foes=units.filter(o=>o.side===1&&!o.dead&&inV(o)),mine=units.filter(o=>o.side===0&&!o.dead),A=u.atk*(1+(u.rar||0)*.3);
+  if(!late){if(T==='storm'||T==='judge'||T==='smash'||T==='inkline'){heroSpectacle(u,T,foes,()=>applyHero(u,true));return}heroSpectacle(u,T,foes)}
   if(T==='timestop'){timeStop(u,foes,A);return}
-  if(T==='inkline'){const ln=foes.filter(o=>Math.abs(o.y-u.y)<70&&(u.dir===1?o.x<u.x:o.x>u.x));ln.forEach(o=>{damage(o,A*5,true,u);o.slowT=4});camShake(6);sfx('cast2',{vol:1});return}
+  if(T==='inkline'){const ln=inkRow(u,foes);ln.forEach(o=>{damage(o,A*5,true,u);o.slowT=4});camShake(6);sfx('cast2',{vol:1});return}
   if(T==='smash'){const fc=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+100,y:u.y};foes.filter(o=>Math.hypot(o.x-fc.x,(o.y-fc.y)*1.6)<190).forEach(o=>damage(o,A*7,true,u));camShake(12);flash();sfx('hit3',{vol:1});sfx('fire2',{vol:1});return}
   if(T==='vows'){vowT=5;mine.slice(0,60).forEach(o=>fx('healring',o.x,o.y-14,{s:.7}));sfx('holy',{vol:1});return}
   if(T==='shield'){shieldT=7;mine.slice(0,50).forEach(o=>fx('turtle',o.x,o.y+3,{s:.5}));sfx('holy',{vol:1});camShake(3)}
@@ -1619,7 +1624,7 @@ function draw(){
     if(u.side===0&&buffT>0&&!u.dead)dE(ellS(FAC[G.fac].sw,6),u.x,u.y,10,4);
     const row=u.dead?8:(u.anim==='atk'?4:0)+u.dir,M=SPRM[u.key],fw=M?M.fw:FW,fh=M?M.fh:FH,ax=M?M.ax:AX,ay=M?M.ay:AY,ds=u.ds||u.s,fy=(u.fly&&!u.dead?u.fly*ds*(1+Math.sin(performance.now()/180+u.x)*.3):0)+(!u.dead&&u.anim==='walk'&&u.f===0&&!u.castT0?(1+Math.sin(performance.now()/260+(u.gi||0)*1.7))*.55*ds:0);
     u.top=u.y-fy-ay*ds*(M?.8:.78);
-    let SIM=u.ink?tintSheet(u.key,'#1c1c2c'):img,SKY=u.key,sx=u.f*fw,sy=row*fh,cflip=false;
+    let SIM=u.ink?inkSheet(u.key):img,SKY=u.key,sx=u.f*fw,sy=row*fh,cflip=false;
     if(u.castT0&&!u.dead){const e=performance.now()-u.castT0,ci=imgs[u.key+'_cast'];if(e<1000&&ci){SIM=ci;SKY=u.key+'_cast';sx=Math.min(5,Math.floor(e/1000*6))*FW;sy=0;cflip=u.dir===1}else u.castT0=0}
     const bxA=u.bossX&&u.dead?(performance.now()-u.bossX)/620:0;if(bxA>=1)continue;
     let kx=1,ky=1;if(u.sq>0){kx=1+.24*u.sq;ky=1-.2*u.sq}else if(u.sq<0){kx=1-.1*-u.sq;ky=1+.14*-u.sq}if(bxA){kx*=1+bxA*.35;ky*=1+bxA*.35}
@@ -1792,7 +1797,7 @@ function renderSheet(){
     const nm=el('div','');nm.append(txt('b','fd',h[1]+' '),txt('span','chip r'+h[3],RAR[h[3]]));const RL=hRole(h[0]),tt=txt('div','s',h[2]+' · '+RL.ic+' '+RL.n+(st?' · nv '+((st.lvl||0)+1):''));tt.style.color='var(--mute)';tt.style.fontSize='12px';
     const ps=el('div','');const mm=hMult(h[3],st||{stars:1,lvl:0})*(1+G.best*.03);ps.append(txt('div','stars',st?'★'.repeat(st.stars)+'☆'.repeat(5-st.stars):'No obtenido'),txt('div','hstat','❤ '+fmt(RL.hp*mm)+'  ⚔ '+fmt(RL.atk*mm)+(RL.heal?'  ✚ '+fmt(RL.heal*mm):'')+'  ◎ '+(RL.rng>60?'Distancia':'Cuerpo a cuerpo')),txt('div','',h[7]),txt('div','','Habilidad: '+HSK[h[0]][0]+' — '+HSK[h[0]][2]));ps.children[2].style.cssText='font-size:12px;color:#ffe2a8';ps.children[3].style.cssText='font-size:12px;color:#9fe0ff';ps.append(txt('div','',hRole(h[0]).ic+' '+hRole(h[0]).n+': '+hRole(h[0]).d));ps.lastChild.style.cssText='font-size:11px;color:var(--mute)';
     const bt=el('div','bt');if(st){const eq=txt('button','ubtn',G.team.includes(selH)?'Quitar del equipo':'Equipar');eq.dataset.eq=selH;const tr=el('button','ubtn evo');tr.dataset.tr=selH;bt.append(eq,tr);
-      sheetUpd.push(()=>{const c=heroTrainCost(st);tr.innerHTML='Entrenar ';const cc=el('span','cost',SV.coin);cc.append(fmt(c));tr.append(cc);tr.disabled=G.gold<c})}else bt.append(txt('div','s','Consíguelo en el Portal de héroes'));
+      sheetUpd.push(()=>{const c=heroTrainCost(st),cap=heroLvlCap(h[3]);if((st.lvl||0)>=cap){tr.textContent='Nivel máximo ('+(cap+1)+')';tr.disabled=true;return}tr.innerHTML='Entrenar ';const cc=el('span','cost',SV.coin);cc.append(fmt(c));tr.append(cc);tr.disabled=G.gold<c})}else bt.append(txt('div','s','Consíguelo en el Portal de héroes'));
     dt.append(pt,nm,tt,ps,bt);Bd.append(dt);
     const g=el('div','grid4');Bd.append(g);
     HEROES[G.fac].filter(h=>h[3]<4||G.heroes[h[0]]).sort((a,b)=>b[3]-a[3]).forEach(h=>{const st=G.heroes[h[0]],c=el('button','hc rb'+h[3]+(st?'':' no')+(selH===h[0]?' sel':''));c.dataset.selh=h[0];c.append(cvIcon('h_'+h[0],56,!st),txt('div','stars',st?'★'.repeat(st.stars):'—'),txt('div','hn',h[1]),txt('span','hrol',hRole(h[0]).ic));if(G.team.includes(h[0]))c.append(txt('span','eq','E'));g.append(c)});
@@ -1833,7 +1838,7 @@ function openMenu(t){mtab=t||mtab;$('menu').hidden=false;document.querySelectorA
     const kv=el('div','kv');[['Bando',FAC[G.fac].name],['Oleada actual',G.wave],['Mejor oleada',G.best],['Poder de combate',fmt(power())],['Tropas',totalOwn()+'/'+cap()],['Héroes',Object.keys(G.heroes).length+'/'+HEROES[G.fac].length],['Invocaciones',(G.sl.h||0)+(G.sl.t||0)]].forEach(([a,b])=>kv.append(txt('div','',a),txt('div','',String(b))));B.append(kv);B.append(powBox());if(online()){const rb=txt('button','gbtn','🏆 Ranking del servidor');rb.id='rankBtn';rb.style.width='100%';B.append(rb)}
     B.append(txt('h3','fd','Bonificaciones activas'));B.lastChild.style.margin='10px 0 6px';
     const b=bonus(),L=[];if(G.up.atk)L.push(['(Entrenamiento) Ataque del ejército','+'+G.up.atk*2+'%']);if(G.up.hp)L.push(['(Entrenamiento) Vida del ejército','+'+G.up.hp*2+'%']);if(G.up.botin)L.push(['(Saqueo) Oro por enemigo','+'+G.up.botin*25+'%']);
-    G.team.forEach(id=>{const h=heroOf(id),st=G.heroes[id];if(h&&st){const k=1+.25*(st.stars-1);L.push(['('+h[1]+' '+st.stars+'★)',h[7].replace(/\d+%/g,m=>Math.round(parseInt(m)*k)+'%')])}});
+    G.team.forEach(id=>{const h=heroOf(id),st=G.heroes[id];if(h&&st){const k=(1+.25*(st.stars-1))*(1+.02*(st.lvl||0));L.push(['('+h[1]+' '+st.stars+'★)',h[7].replace(/\d+%/g,m=>Math.round(parseInt(m)*k)+'%')])}});
     if(!L.length)L.push(['Sin bonificaciones aún','—']);L.forEach(([a,v])=>{const r=el('div','bl');r.append(txt('span','',a),txt('span','',v));B.append(r)});B.append(chaptersBox());
   }else if(mtab==='ajustes'){
     B.append(txt('h3','fd','Distancia de la cámara'));const z=el('div','zrow');['Muy lejos','Lejos','Media','Cerca'].forEach((l,i)=>{const b=txt('button','pill'+(zi===i?' on':''),l);b.dataset.zoom=i;b.style.background=zi===i?'':'#170f0a';z.append(b)});B.append(z);
@@ -1874,7 +1879,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.selh){selH=b.dataset.selh;renderSheet()}
   else if(b.dataset.eq){const id=b.dataset.eq,k=G.team.indexOf(id);if(k>=0)G.team.splice(k,1);else if(G.team.length<3)G.team.push(id);else{toast('Tu equipo ya tiene 3 héroes. Quita uno primero.',2500)}buildHUD();renderSheet();save()}
   else if(b.id==='autoEq'){G.team=HEROES[G.fac].filter(h=>G.heroes[h[0]]).sort((a,c)=>(c[3]*10+G.heroes[c[0]].stars)-(a[3]*10+G.heroes[a[0]].stars)).slice(0,3).map(h=>h[0]);buildHUD();renderSheet();save()}
-  else if(b.dataset.tr){const st=G.heroes[b.dataset.tr],c=heroTrainCost(st);if(G.gold<c)return;G.gold-=c;st.lvl=(st.lvl||0)+1;renderSheet();save()}
+  else if(b.dataset.tr){const st=G.heroes[b.dataset.tr],c=heroTrainCost(st);if(G.gold<c||(st.lvl||0)>=heroLvlCap(heroOf(b.dataset.tr)[3]))return;G.gold-=c;st.lvl=(st.lvl||0)+1;renderSheet();save()}
   else if(b.dataset.pk){pk=b.dataset.pk;renderSheet()}
   else if(b.id==='probBtn'){showOdds=!showOdds;renderSheet()}
   else if(b.dataset.pull){pull(b.dataset.pull,+b.dataset.n);buildHUD()}
@@ -2453,6 +2458,9 @@ const HFX={morgana:{row:0,at:'army',an:'mid',sc:2.3},kiri:{row:1,at:'hero',an:'l
  gorrak:{row:4,at:'hero',an:'mid',sc:2.2},lumi:{row:5,at:'army',an:'bot',sc:2.3},asterion:{row:6,at:'foes',an:'bot',sc:2.2,hit:3},
  tinta:{img:'fx_tinta',fw:220,fh:238,row:0,at:'hero',an:'left',sc:2.2},pip:{img:'fx_pip',fw:220,fh:377,row:0,at:'foes',an:'bot',sc:1.5,hit:1},novia:{img:'fx_novia',fw:220,fh:331,row:0,at:'army',an:'bot',sc:1.6}};
 function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
+  if(T==='inkline'){// la tinta se dibuja a lo largo de la fila que golpea, del héroe al enemigo más lejano
+    const ln=inkRow(u,foes),far=ln.length?Math.max(...ln.map(o=>Math.abs(o.x-u.x))):160,sp=Math.min(WW*.9,Math.max(140,far+40)),cx=u.x+(u.dir===1?-1:1)*(sp/2+10);sfx('rise',{vol:.9});
+    bigFx('sheet',cx,u.y,{img:'fx_tinta',fw:220,fh:238,cols:6,row:0,n:6,fps:7,life:6/7,k,an:'span',w:sp,flip:u.dir===1,hitF:2,onHit,col:'#ffe28a'});return}
   const H2=HFX[u.hid];if(H2){const fc2=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y},ab=armyBox();
     const base={img:H2.img||'fx_hero2',fw:H2.fw||214,fh:H2.fh||103,cols:6,row:H2.row,n:6,fps:7,life:6/7,k,sc:H2.sc,an:H2.an};sfx('rise',{vol:.9});
     const put=(x,y,o)=>bigFx('sheet',x,y,Object.assign({},base,o||{}));
@@ -2483,7 +2491,8 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
       ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.strokeRect(x-W*1.8,y-L*.8,W*3.6,W*.7)}
     else if(b.type==='sheet'){const im=imgs[b.img];if(im){const f=Math.min(b.n-1,Math.floor(b.t*b.fps)),fw=b.fw||200,fh=b.fh||188,cols=b.cols||5,sc=(b.sc||(b.img==='fx_meteor'?1.45:1.05))*k,w=fw*sc,h=fh*sc;ctx.globalAlpha=f>=b.n-2?Math.max(0,1-(b.t*b.fps-(b.n-2))/2):1;
       const sx=(f%cols)*fw,sy=((b.row||0)+Math.floor(f/cols))*fh,an=b.an||'bot';
-      if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
+      if(an==='span'){const W2=b.w,H2=Math.min(150,W2*fh/fw*.55);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
+      else if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
       else ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,an==='mid'?b.y-h/2:b.y-h*.86,w,h)}}
     else if(b.type==='clock'){const im=imgs.fx_clock;if(im){ctx.setTransform(1,0,0,1,0,0);const px=cv.width/(cv.clientWidth||1),D=Math.min(150,cv.clientWidth*.36)*px,cx=cv.width/2,cy=Math.max(240*px,cv.height*.3),p2=Math.min(1,b.t/.35),out=b.t>b.life-.35?Math.max(0,(b.life-b.t)/.35):1,e=p2<1?1-Math.pow(1-p2,3)*1:1,sz=D*(.4+.6*e)*(1+(1-out)*.25);
       ctx.globalAlpha=.9*out;ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,220,140,.18)';ctx.beginPath();ctx.arc(cx,cy,sz*.68,0,7);ctx.fill();ctx.globalCompositeOperation='source-over';
@@ -2869,10 +2878,14 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
       o.forEach((p,r)=>{let rr=r,pool=ok.filter(i=>TRAR[i]===rr);while(!pool.length&&rr>0){rr--;pool=ok.filter(i=>TRAR[i]===rr)}pool.forEach(i=>{out[i]=(out[i]||0)+p/pool.length});tot+=p});
       for(const k in out)out[k]/=tot;return out},
     // Héroes del equipo: nivel, costo de entrenar y poder que suma un nivel más (mismo cálculo que power()).
-    heroes:()=>G.team.filter(id=>G.heroes[id]).map(id=>{const st=G.heroes[id],p0=power();st.lvl=(st.lvl||0)+1;const g=power()-p0;st.lvl--;return{id,lvl:st.lvl||0,cost:heroTrainCost(st),gain:g}}),
-    trainHero(id){const st=G.heroes[id],c=st&&heroTrainCost(st);if(!st||G.gold<c)return false;G.gold-=c;st.lvl=(st.lvl||0)+1;return true},
+    heroes:()=>G.team.filter(id=>G.heroes[id]&&(G.heroes[id].lvl||0)<heroLvlCap(heroOf(id)[3])).map(id=>{const st=G.heroes[id],p0=power();st.lvl=(st.lvl||0)+1;const g=power()-p0;st.lvl--;return{id,lvl:st.lvl||0,cost:heroTrainCost(st),gain:g}}),
+    trainHero(id){const st=G.heroes[id],c=st&&heroTrainCost(st);if(!st||G.gold<c||(st.lvl||0)>=heroLvlCap(heroOf(id)[3]))return false;G.gold-=c;st.lvl=(st.lvl||0)+1;return true},
     // Poder que suma subir un nivel a cada tipo de tropa (mismo cálculo que power()).
     troopGain:i=>{const id=ids()[i],p0=power();G.lvl[id]++;const g=power()-p0;G.lvl[id]--;return g},
+    // Vista previa de habilidades (para capturas): prepara una pelea con el héroe, lo hace lanzar y dibuja cuadros.
+    demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};G.team=[id];G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
+    castNow(id){const u=units.find(o=>o.hid===id&&!o.dead);if(!u)return 'sin héroe';u.en=100;castHero(u);return phase},
+    frame(n){for(let k=0;k<(n||1);k++){step(1/30);simT+=1/30}draw();return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
     calibMode(){window.setTimeout=()=>0},
@@ -2892,6 +2905,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
 /* ================= gacha ================= */
 const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));
 const heroTrainCost=st=>Math.round(300*Math.pow(1.55,st.lvl||0));
+const heroLvlCap=r=>10+5*r;// tope de entrenamiento por calidad: común 10 … mítico 30
 const slv=k=>Math.min(10,1+Math.floor((G.sl[k]||0)/40));
 function oddsFor(k){const base=(k==='h'?HODDS:TODDS).slice(),l=slv(k)-1;base[3]+=l*(k==='h'?.2:.3);base[2]+=l*.5;base[0]-=l*(k==='h'?.7:.8);return base.map(x=>Math.round(x*10)/10)}
 function rollR(odds){let r=Math.random()*100;for(let i=odds.length-1;i>=0;i--){if(r<odds[i])return i;r-=odds[i]}return 0}

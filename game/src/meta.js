@@ -405,6 +405,9 @@ const HFX={morgana:{row:0,at:'army',an:'mid',sc:2.3},kiri:{row:1,at:'hero',an:'l
  gorrak:{row:4,at:'hero',an:'mid',sc:2.2},lumi:{row:5,at:'army',an:'bot',sc:2.3},asterion:{row:6,at:'foes',an:'bot',sc:2.2,hit:3},
  tinta:{img:'fx_tinta',fw:220,fh:238,row:0,at:'hero',an:'left',sc:2.2},pip:{img:'fx_pip',fw:220,fh:377,row:0,at:'foes',an:'bot',sc:1.5,hit:1},novia:{img:'fx_novia',fw:220,fh:331,row:0,at:'army',an:'bot',sc:1.6}};
 function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
+  if(T==='inkline'){// la tinta se dibuja a lo largo de la fila que golpea, del héroe al enemigo más lejano
+    const ln=inkRow(u,foes),far=ln.length?Math.max(...ln.map(o=>Math.abs(o.x-u.x))):160,sp=Math.min(WW*.9,Math.max(140,far+40)),cx=u.x+(u.dir===1?-1:1)*(sp/2+10);sfx('rise',{vol:.9});
+    bigFx('sheet',cx,u.y,{img:'fx_tinta',fw:220,fh:238,cols:6,row:0,n:6,fps:7,life:6/7,k,an:'span',w:sp,flip:u.dir===1,hitF:2,onHit,col:'#ffe28a'});return}
   const H2=HFX[u.hid];if(H2){const fc2=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y},ab=armyBox();
     const base={img:H2.img||'fx_hero2',fw:H2.fw||214,fh:H2.fh||103,cols:6,row:H2.row,n:6,fps:7,life:6/7,k,sc:H2.sc,an:H2.an};sfx('rise',{vol:.9});
     const put=(x,y,o)=>bigFx('sheet',x,y,Object.assign({},base,o||{}));
@@ -435,7 +438,8 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
       ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.strokeRect(x-W*1.8,y-L*.8,W*3.6,W*.7)}
     else if(b.type==='sheet'){const im=imgs[b.img];if(im){const f=Math.min(b.n-1,Math.floor(b.t*b.fps)),fw=b.fw||200,fh=b.fh||188,cols=b.cols||5,sc=(b.sc||(b.img==='fx_meteor'?1.45:1.05))*k,w=fw*sc,h=fh*sc;ctx.globalAlpha=f>=b.n-2?Math.max(0,1-(b.t*b.fps-(b.n-2))/2):1;
       const sx=(f%cols)*fw,sy=((b.row||0)+Math.floor(f/cols))*fh,an=b.an||'bot';
-      if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
+      if(an==='span'){const W2=b.w,H2=Math.min(150,W2*fh/fw*.55);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
+      else if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
       else ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,an==='mid'?b.y-h/2:b.y-h*.86,w,h)}}
     else if(b.type==='clock'){const im=imgs.fx_clock;if(im){ctx.setTransform(1,0,0,1,0,0);const px=cv.width/(cv.clientWidth||1),D=Math.min(150,cv.clientWidth*.36)*px,cx=cv.width/2,cy=Math.max(240*px,cv.height*.3),p2=Math.min(1,b.t/.35),out=b.t>b.life-.35?Math.max(0,(b.life-b.t)/.35):1,e=p2<1?1-Math.pow(1-p2,3)*1:1,sz=D*(.4+.6*e)*(1+(1-out)*.25);
       ctx.globalAlpha=.9*out;ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,220,140,.18)';ctx.beginPath();ctx.arc(cx,cy,sz*.68,0,7);ctx.fill();ctx.globalCompositeOperation='source-over';
@@ -821,10 +825,14 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
       o.forEach((p,r)=>{let rr=r,pool=ok.filter(i=>TRAR[i]===rr);while(!pool.length&&rr>0){rr--;pool=ok.filter(i=>TRAR[i]===rr)}pool.forEach(i=>{out[i]=(out[i]||0)+p/pool.length});tot+=p});
       for(const k in out)out[k]/=tot;return out},
     // Héroes del equipo: nivel, costo de entrenar y poder que suma un nivel más (mismo cálculo que power()).
-    heroes:()=>G.team.filter(id=>G.heroes[id]).map(id=>{const st=G.heroes[id],p0=power();st.lvl=(st.lvl||0)+1;const g=power()-p0;st.lvl--;return{id,lvl:st.lvl||0,cost:heroTrainCost(st),gain:g}}),
-    trainHero(id){const st=G.heroes[id],c=st&&heroTrainCost(st);if(!st||G.gold<c)return false;G.gold-=c;st.lvl=(st.lvl||0)+1;return true},
+    heroes:()=>G.team.filter(id=>G.heroes[id]&&(G.heroes[id].lvl||0)<heroLvlCap(heroOf(id)[3])).map(id=>{const st=G.heroes[id],p0=power();st.lvl=(st.lvl||0)+1;const g=power()-p0;st.lvl--;return{id,lvl:st.lvl||0,cost:heroTrainCost(st),gain:g}}),
+    trainHero(id){const st=G.heroes[id],c=st&&heroTrainCost(st);if(!st||G.gold<c||(st.lvl||0)>=heroLvlCap(heroOf(id)[3]))return false;G.gold-=c;st.lvl=(st.lvl||0)+1;return true},
     // Poder que suma subir un nivel a cada tipo de tropa (mismo cálculo que power()).
     troopGain:i=>{const id=ids()[i],p0=power();G.lvl[id]++;const g=power()-p0;G.lvl[id]--;return g},
+    // Vista previa de habilidades (para capturas): prepara una pelea con el héroe, lo hace lanzar y dibuja cuadros.
+    demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};G.team=[id];G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
+    castNow(id){const u=units.find(o=>o.hid===id&&!o.dead);if(!u)return 'sin héroe';u.en=100;castHero(u);return phase},
+    frame(n){for(let k=0;k<(n||1);k++){step(1/30);simT+=1/30}draw();return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
     calibMode(){window.setTimeout=()=>0},

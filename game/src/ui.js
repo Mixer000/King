@@ -116,7 +116,7 @@ function renderSheet(){
     const nm=el('div','');nm.append(txt('b','fd',h[1]+' '),txt('span','chip r'+h[3],RAR[h[3]]));const RL=hRole(h[0]),tt=txt('div','s',h[2]+' · '+RL.ic+' '+RL.n+(st?' · nv '+((st.lvl||0)+1):''));tt.style.color='var(--mute)';tt.style.fontSize='12px';
     const ps=el('div','');const mm=hMult(h[3],st||{stars:1,lvl:0})*(1+G.best*.03);ps.append(txt('div','stars',st?'★'.repeat(st.stars)+'☆'.repeat(5-st.stars):'No obtenido'),txt('div','hstat','❤ '+fmt(RL.hp*mm)+'  ⚔ '+fmt(RL.atk*mm)+(RL.heal?'  ✚ '+fmt(RL.heal*mm):'')+'  ◎ '+(RL.rng>60?'Distancia':'Cuerpo a cuerpo')),txt('div','',h[7]),txt('div','','Habilidad: '+HSK[h[0]][0]+' — '+HSK[h[0]][2]));ps.children[2].style.cssText='font-size:12px;color:#ffe2a8';ps.children[3].style.cssText='font-size:12px;color:#9fe0ff';ps.append(txt('div','',hRole(h[0]).ic+' '+hRole(h[0]).n+': '+hRole(h[0]).d));ps.lastChild.style.cssText='font-size:11px;color:var(--mute)';
     const bt=el('div','bt');if(st){const eq=txt('button','ubtn',G.team.includes(selH)?'Quitar del equipo':'Equipar');eq.dataset.eq=selH;const tr=el('button','ubtn evo');tr.dataset.tr=selH;bt.append(eq,tr);
-      sheetUpd.push(()=>{const c=heroTrainCost(st);tr.innerHTML='Entrenar ';const cc=el('span','cost',SV.coin);cc.append(fmt(c));tr.append(cc);tr.disabled=G.gold<c})}else bt.append(txt('div','s','Consíguelo en el Portal de héroes'));
+      sheetUpd.push(()=>{const c=heroTrainCost(st),cap=heroLvlCap(h[3]);if((st.lvl||0)>=cap){tr.textContent='Nivel máximo ('+(cap+1)+')';tr.disabled=true;return}tr.innerHTML='Entrenar ';const cc=el('span','cost',SV.coin);cc.append(fmt(c));tr.append(cc);tr.disabled=G.gold<c})}else bt.append(txt('div','s','Consíguelo en el Portal de héroes'));
     dt.append(pt,nm,tt,ps,bt);Bd.append(dt);
     const g=el('div','grid4');Bd.append(g);
     HEROES[G.fac].filter(h=>h[3]<4||G.heroes[h[0]]).sort((a,b)=>b[3]-a[3]).forEach(h=>{const st=G.heroes[h[0]],c=el('button','hc rb'+h[3]+(st?'':' no')+(selH===h[0]?' sel':''));c.dataset.selh=h[0];c.append(cvIcon('h_'+h[0],56,!st),txt('div','stars',st?'★'.repeat(st.stars):'—'),txt('div','hn',h[1]),txt('span','hrol',hRole(h[0]).ic));if(G.team.includes(h[0]))c.append(txt('span','eq','E'));g.append(c)});
@@ -157,7 +157,7 @@ function openMenu(t){mtab=t||mtab;$('menu').hidden=false;document.querySelectorA
     const kv=el('div','kv');[['Bando',FAC[G.fac].name],['Oleada actual',G.wave],['Mejor oleada',G.best],['Poder de combate',fmt(power())],['Tropas',totalOwn()+'/'+cap()],['Héroes',Object.keys(G.heroes).length+'/'+HEROES[G.fac].length],['Invocaciones',(G.sl.h||0)+(G.sl.t||0)]].forEach(([a,b])=>kv.append(txt('div','',a),txt('div','',String(b))));B.append(kv);B.append(powBox());if(online()){const rb=txt('button','gbtn','🏆 Ranking del servidor');rb.id='rankBtn';rb.style.width='100%';B.append(rb)}
     B.append(txt('h3','fd','Bonificaciones activas'));B.lastChild.style.margin='10px 0 6px';
     const b=bonus(),L=[];if(G.up.atk)L.push(['(Entrenamiento) Ataque del ejército','+'+G.up.atk*2+'%']);if(G.up.hp)L.push(['(Entrenamiento) Vida del ejército','+'+G.up.hp*2+'%']);if(G.up.botin)L.push(['(Saqueo) Oro por enemigo','+'+G.up.botin*25+'%']);
-    G.team.forEach(id=>{const h=heroOf(id),st=G.heroes[id];if(h&&st){const k=1+.25*(st.stars-1);L.push(['('+h[1]+' '+st.stars+'★)',h[7].replace(/\d+%/g,m=>Math.round(parseInt(m)*k)+'%')])}});
+    G.team.forEach(id=>{const h=heroOf(id),st=G.heroes[id];if(h&&st){const k=(1+.25*(st.stars-1))*(1+.02*(st.lvl||0));L.push(['('+h[1]+' '+st.stars+'★)',h[7].replace(/\d+%/g,m=>Math.round(parseInt(m)*k)+'%')])}});
     if(!L.length)L.push(['Sin bonificaciones aún','—']);L.forEach(([a,v])=>{const r=el('div','bl');r.append(txt('span','',a),txt('span','',v));B.append(r)});B.append(chaptersBox());
   }else if(mtab==='ajustes'){
     B.append(txt('h3','fd','Distancia de la cámara'));const z=el('div','zrow');['Muy lejos','Lejos','Media','Cerca'].forEach((l,i)=>{const b=txt('button','pill'+(zi===i?' on':''),l);b.dataset.zoom=i;b.style.background=zi===i?'':'#170f0a';z.append(b)});B.append(z);
@@ -198,7 +198,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.selh){selH=b.dataset.selh;renderSheet()}
   else if(b.dataset.eq){const id=b.dataset.eq,k=G.team.indexOf(id);if(k>=0)G.team.splice(k,1);else if(G.team.length<3)G.team.push(id);else{toast('Tu equipo ya tiene 3 héroes. Quita uno primero.',2500)}buildHUD();renderSheet();save()}
   else if(b.id==='autoEq'){G.team=HEROES[G.fac].filter(h=>G.heroes[h[0]]).sort((a,c)=>(c[3]*10+G.heroes[c[0]].stars)-(a[3]*10+G.heroes[a[0]].stars)).slice(0,3).map(h=>h[0]);buildHUD();renderSheet();save()}
-  else if(b.dataset.tr){const st=G.heroes[b.dataset.tr],c=heroTrainCost(st);if(G.gold<c)return;G.gold-=c;st.lvl=(st.lvl||0)+1;renderSheet();save()}
+  else if(b.dataset.tr){const st=G.heroes[b.dataset.tr],c=heroTrainCost(st);if(G.gold<c||(st.lvl||0)>=heroLvlCap(heroOf(b.dataset.tr)[3]))return;G.gold-=c;st.lvl=(st.lvl||0)+1;renderSheet();save()}
   else if(b.dataset.pk){pk=b.dataset.pk;renderSheet()}
   else if(b.id==='probBtn'){showOdds=!showOdds;renderSheet()}
   else if(b.dataset.pull){pull(b.dataset.pull,+b.dataset.n);buildHUD()}
