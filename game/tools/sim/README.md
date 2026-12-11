@@ -9,43 +9,30 @@ Dos scripts que juegan **el juego real** (el mismo `game/dist/index.html`) en un
 
 ## Preparar (una sola vez)
 
-Requisitos: Node.js 18 o más nuevo.
+Requisitos: **Node.js 18+** y **Python 3**.
 
 ```bash
 cd game/tools/sim
-npm init -y        # solo si no hay package.json
-npm i -D playwright
-npx playwright install chromium
-```
-
-Antes de simular, arma el juego para que `game/dist` esté al día:
-
-```bash
-python3 game/build.py
+npm run setup      # instala Playwright y Chromium
 ```
 
 ## Ejecutar
 
-Desde la raíz del repositorio:
-
 ```bash
-# Partida completa, Humanos (0) y Monstruos (1)
-node game/tools/sim/sim40.js --fac 0
-node game/tools/sim/sim40.js --fac 1
-
-# Calibración de dificultad, oleadas 2 a 40
-node game/tools/sim/calib.js --fac 0 --waves 2-40
+cd game/tools/sim
+npm run sim          # arma el juego y simula Humanos y Monstruos hasta la oleada 40 (5–25 min)
+npm run sim:rapida   # versión corta, hasta la oleada 20
+npm run calib        # calibración de dificultad, oleadas 2 a 40
 ```
 
-Opciones:
+El resultado completo queda en `out/informe.md`: **eso es lo que hay que pegarle a Claude.**
 
-- `--fac 0|1`: bando (0 = Humanos, 1 = Monstruos).
-- `--target 40`: oleada meta (`sim40.js`).
-- `--max-min 150`: minutos de juego simulados como máximo (`sim40.js`).
-- `--waves 10,20,30` o `--waves 2-40`: oleadas a medir (`calib.js`).
-- `--out carpeta`: dónde guardar los resultados (por defecto `game/tools/sim/out`).
+Comandos sueltos, con opciones:
 
-Las dos simulaciones pueden correr al mismo tiempo en terminales distintas.
+```bash
+node sim40.js --fac 0 --target 40 --max-min 150   # 0 = Humanos, 1 = Monstruos
+node calib.js --fac 1 --waves 10,20,30            # o --waves 2-40
+```
 
 ## Resultados
 

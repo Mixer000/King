@@ -1,0 +1,14 @@
+{
+  "name": "marcha-sim",
+  "private": true,
+  "description": "Simulaciones de equilibrio de Marcha de Legiones",
+  "scripts": {
+    "setup": "npm install && npx playwright install chromium",
+    "sim": "node run_all.js",
+    "sim:rapida": "node run_all.js --target 20 --max-min 40",
+    "calib": "node calib.js --fac 0 --waves 2-40"
+  },
+  "devDependencies": {
+    "playwright": "^1.47.0"
+  }
+}
