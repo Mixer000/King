@@ -74,4 +74,4 @@ Instrucción sugerida:
 
 > Ejecuta `python3 game/build.py`, luego `node game/tools/sim/sim40.js --fac 0` y `node game/tools/sim/sim40.js --fac 1`. Pégame el contenido de `game/tools/sim/out/informe_sim_0.md` e `informe_sim_1.md`.
 
-Si el juego cambia de forma importante (pantalla de inicio, botones de la cuenta o del bando), puede que haya que ajustar `startGame()` en `common.js`.
+Si el simulador se detiene diciendo que "la puerta de simulación cambió", pídele a Claude que actualice el bloque SIMAPI de `game/src/meta.js`.
