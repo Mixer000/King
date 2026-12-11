@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="396b606605"</script>
+<script>window.BUILD="5fd01294bf"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1700,6 +1700,10 @@ const SV={
 const MICO={kills:'sword',wins:'flag',bosses:'crown',pulls:'cgem',heroPull:'cgem',skills:'star',ups:'up',gold:'bag'};
 function icon(c,key,sz){c.width=sz;c.height=sz;const x=c.getContext('2d');x.clearRect(0,0,sz,sz);x.imageSmoothingEnabled=false;if(!imgs[key])return;x.drawImage(imgs[key],AX-24,2*FH+AY-46,48,48,0,0,sz,sz)}
 function cvIcon(key,sz,dark){const c=document.createElement('canvas');icon(c,key,sz);if(dark){const x=c.getContext('2d');x.globalCompositeOperation='source-in';x.fillStyle='#0b0806';x.fillRect(0,0,sz,sz)}return c}
+// Íconos propios de las 3 habilidades del ejército (PixelLab): sk_icons.png, 6×64 px (Humanos 0-2, Monstruos 3-5)
+const SKI=new Image();SKI.src='sk_icons.png';
+function skIcon(c,i,fb){const k=(G.fac==='monstruos'?3:0)+i,dr=()=>{c.width=64;c.height=64;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(SKI,k*64,0,64,64,4,4,56,56)};
+  if(SKI.complete&&SKI.naturalWidth)dr();else{fxIcon(c,fb,.45,46);SKI.addEventListener('load',dr,{once:true})}}
 function fxIcon(c,name,frac,sz){c.width=sz;c.height=sz;const x=c.getContext('2d'),M=FXM[name],k=Math.floor((M.n-1)*frac),sx=(k%M.per)*M.fw,sy=M.y+Math.floor(k/M.per)*M.fh,s=Math.min(sz/M.fw,sz/M.fh)*1.1;
   x.imageSmoothingEnabled=false;x.drawImage(imgs.fx,sx,sy,M.fw,M.fh,(sz-M.fw*s)/2,(sz-M.fh*s)/2,M.fw*s,M.fh*s)}
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
@@ -1713,7 +1717,7 @@ function buildHUD(){
   for(let k=0;k<3;k++){const id=G.team[k],ok=id&&G.heroes[id],b=el('button','hslot'+(ok?'':' empty'));if(ok){b.dataset.hcast=id;b.setAttribute('aria-label','Habilidad de '+heroOf(id)[1]+': '+HSK[id][0]);b.append(cvIcon('h_'+id,40),el('i','en'))}else{b.dataset.nav='heroes';b.setAttribute('aria-label','Héroes')}sb.append(b)}
   sb.append(el('div','sp gapc'));
   const ic=[G.fac==='monstruos'?'spikes':'impact','healring','firering'];
-  f.sk.forEach(([n,d],i)=>{const b=el('button','rbtn');b.dataset.s=i;b.title=n+': '+d;b.setAttribute('aria-label',n);const c=document.createElement('canvas');fxIcon(c,ic[i],.45,46);b.append(c,el('div','cd'));sb.append(b)});
+  f.sk.forEach(([n,d],i)=>{const b=el('button','rbtn');b.dataset.s=i;b.title=n+': '+d;b.setAttribute('aria-label',n);const c=document.createElement('canvas');skIcon(c,i,ic[i]);b.append(c,el('div','cd'));sb.append(b)});
   const av=$('avCv');const x=av.getContext('2d');x.clearRect(0,0,44,44);const k=G.team[0]&&G.heroes[G.team[0]]?'h_'+G.team[0]:ids()[0]+'_'+formOf(G.lvl[ids()[0]]);icon(av,k,44);
   $('pName').textContent=G.name;buildNav();
 }
