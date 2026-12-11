@@ -71,6 +71,7 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 - Nano Banana no hace transparencia: pedir **fondo magenta plano (#FF00FF)**, o **verde (#00FF00) si el arte lleva morado/rosado**.
 - Efectos: hoja 5×3 de 200×188 por cuadro → `python3 game/tools/make_fx.py <nombre>` (quita el fondo, des-mezcla, recolorea violeta en `PURP`) → `dist/<nombre>.webp`; registrar en `LAZYFX` (`script.html`), que se carga después de entrar.
 - Escenarios: `python3 game/tools/make_bgs.py` (suelo escalado a 1600 de alto + espejo para repetir + decoraciones fuera del camino).
+- **PixelLab** (pixel art por IA, uso comercial permitido): API `https://api.pixellab.ai` (`/v2/...`); la clave la inyecta el proxy (`Authorization: Bearer proxy-injected`). Saldo: `GET /v2/balance`. Cuenta en prueba con 40 generaciones: no gastar en pruebas. Crédito: igual que el arte propio ("Arte propio del juego").
 - Habilidades de héroe con arte pendiente: Sssira, Lupa, Mara, Chillido, Aria y los 3 botones del ejército.
 
 ## Pendientes
