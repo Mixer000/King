@@ -7,14 +7,15 @@
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
 const { args, startGame, mmss, FACN } = require('./common');
-const A = args({ fac: 0, target: 40, 'max-min': 150, 'real-max-min': 25, out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, out: path.join(__dirname, 'out') });
+// --stall-min: si pasa este tiempo de juego sin superar una oleada nueva, se detiene y lo informa como muro.
 
 (async () => {
   const FAC = A.fac, TARGET = A.target, MAXSIM = A['max-min'] * 60;
   fs.mkdirSync(A.out, { recursive: true });
   const { p, S, errs, close } = await startGame(FAC);
   const log = [], loss = {}, pulls = { t: 0, h: 0 };
-  let lastAI = -10, best = 0, lastW = 0, farmT = 0;
+  let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0;
   // Jugador automático: decide cada 10 s de juego, como un jugador razonable.
   async function ai() {
     const st = await S('state()');
@@ -40,11 +41,12 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'real-max-min': 25, out: pa
     log.push(...r.waves);
     if (r.t - lastAI >= 10) { lastAI = r.t; await ai(); }
     if (r.blocked) { if (!(await S('closeOverlays()'))) await p.waitForTimeout(300); } // deja correr los temporizadores del juego
-    if (r.best > best) { best = r.best; console.log('oleada', best, 'a los', mmss(r.t)); }
+    if (r.best > best) { best = r.best; bestT = r.t; console.log('oleada', best, 'a los', mmss(r.t)); }
+    if (A['stall-min'] > 0 && r.t - bestT > A['stall-min'] * 60) { stalled = best; console.log('detenido: muro en la oleada', best, '(' + A['stall-min'] + ' min sin avanzar)'); break; }
     if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
   }
   const end = await S('state()');
-  const d = { fac: FACN[FAC], build: end.build, log, loss, pulls, end, errors: errs.slice(0, 10) };
+  const d = { fac: FACN[FAC], build: end.build, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
   fs.writeFileSync(path.join(A.out, 'sim_' + FAC + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
   fs.writeFileSync(path.join(A.out, 'informe_sim_' + FAC + '.md'), md);
@@ -59,6 +61,7 @@ function report(d, TARGET, MAXSIM) {
   const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
   const lines = [];
   lines.push(`# Partida simulada · ${d.fac} · build ${d.build}`);
+  if (d.stalled) lines.push(`⛔ Se detuvo antes: llevaba ${d.stallMin} min de juego sin superar la oleada ${d.stalled} (muro).`);
   lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
   lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');
   lines.push('| Oleada | Tiempo | Poder | Recom. | Tropas | Niveles (tier 1→9) | Veteranía | Combos |', '|---|---|---|---|---|---|---|---|');

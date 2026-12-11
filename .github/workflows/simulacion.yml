@@ -1,6 +1,6 @@
 # Simulación de equilibrio en los servidores de GitHub (gratis).
 # Corre sola al subir cambios del juego, o a mano desde la pestaña Actions -> "Simulación de equilibrio" -> Run workflow.
-# El informe queda en el resumen de la ejecución y como archivo descargable ("informe-simulacion").
+# Cada bando corre en su propia máquina (en paralelo). El informe junto queda en el resumen y como archivo.
 name: Simulación de equilibrio
 
 on:
@@ -15,6 +15,9 @@ on:
       max_min:
         description: 'Minutos de juego simulados como máximo'
         default: '150'
+      stall_min:
+        description: 'Detener si pasan estos minutos sin avanzar (0 = nunca)'
+        default: '30'
 
 concurrency:
   group: simulacion
@@ -23,29 +26,57 @@ concurrency:
 jobs:
   simular:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        fac: [0, 1]
+    name: simular (${{ matrix.fac == 0 && 'Humanos' || 'Monstruos' }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+          cache-dependency-path: game/tools/sim/package-lock.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Instalar Playwright
+      - name: Recordar Chromium entre ejecuciones
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('game/tools/sim/package-lock.json') }}
+      - name: Instalar
         working-directory: game/tools/sim
         run: npm ci && npx playwright install --with-deps chromium
-      - name: Simular Humanos y Monstruos
+      - name: Armar el juego
+        run: python3 game/build.py
+      - name: Simular
         working-directory: game/tools/sim
-        run: node run_all.js --target "${{ inputs.target || '40' }}" --max-min "${{ inputs.max_min || '150' }}"
-      - name: Publicar informe
-        if: always()
-        run: |
-          f=game/tools/sim/out/informe.md
-          if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; else echo "No se generó el informe (revisa el paso anterior)." >> "$GITHUB_STEP_SUMMARY"; fi
+        run: node sim40.js --fac ${{ matrix.fac }} --target "${{ inputs.target || '40' }}" --max-min "${{ inputs.max_min || '150' }}" --stall-min "${{ inputs.stall_min || '30' }}" --real-max-min 35
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: informe-simulacion
+          name: sim-${{ matrix.fac }}
           path: game/tools/sim/out/
+          if-no-files-found: ignore
+
+  informe:
+    needs: simular
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+      - name: Juntar informes
+        run: |
+          mkdir -p out
+          for f in 0 1; do [ -f res/sim-$f/informe_sim_$f.md ] && cat res/sim-$f/informe_sim_$f.md >> out/informe.md && printf '\n---\n\n' >> out/informe.md; cp res/sim-$f/* out/ 2>/dev/null || true; done
+          [ -f out/informe.md ] && cat out/informe.md >> "$GITHUB_STEP_SUMMARY" || echo "No se generó ningún informe (revisa los pasos de simulación)." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: informe-simulacion
+          path: out/
           if-no-files-found: ignore
