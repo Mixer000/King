@@ -198,6 +198,8 @@ function planWave(w){const maxT=TIERS.reduce((a,t,i)=>t.unlock<=w?i:a,0),R=srng(
     let E=0;pr.forEach((p,t)=>{E+=p/2000*wt(t)});
     let S=tiers.reduce((a,t)=>a+wt(t),0);const lim=w%10?n*E*.9:1e9,min=Math.ceil(n*.8);while(S>lim&&tiers.length>min){let k=0;tiers.forEach((t,j)=>{if(wt(t)>wt(tiers[k]))k=j});S-=wt(tiers[k]);tiers.splice(k,1)}}
   n=tiers.length;
+  // Tope de magos (8%): su daño en área contra un ejército apiñado era el origen de los muros (oleadas 24, 28 y 36).
+  if(w%10){let mx=Math.floor(n*.08);for(let k=0;k<n;k++)if(TIERS[tiers[k]].role==='magic'){if(mx>0)mx--;else tiers[k]=1}}
   const cnt={};tiers.forEach(t=>{const r=TIERS[t].role;cnt[r]=(cnt[r]||0)+1});let role=null,best=0;for(const r in cnt)if(cnt[r]>best){best=cnt[r];role=r}
   return{maxT,n,tiers,role,share:best/n}}
 /* ---- jefes: comandante cada 5 oleadas, jefe supremo cada 10 ---- */
