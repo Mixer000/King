@@ -52,6 +52,7 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 - **Poder recomendado:** `wavePow(w)` en `meta.js` = `e^(8.692+0.1394·w)·1.15`, más suave al inicio, ×1.15 comandantes y ×1.5 supremos. **Medido con el simulador**: si cambia la dificultad, recalibrar.
 - **Economía (ajustada con simulaciones):** mejorar cuesta ×1.45 por nivel (`upCost`/`upCostAt`); el oro crece ×1.05 por oleada (`incK`). "Mejorar todo" elige la mejora con más poder por moneda.
 - **Bajas:** durante la oleada solo se cuentan (`waveDead`); al terminar (`settleDead`) se pierde el 15% al ganar (25% contra jefes) y el 45% al perder; la enfermería devuelve 1 cada 15 s.
+- **Héroes:** `RMULT` 1/1,7/2,8/4,5/7 por calidad; bonos al ejército (`HEROES[...][6]`) × (1+0,25·(★−1)) × (1+0,02·nivel); entrenar cuesta `300·1,55^nivel` con tope `heroLvlCap` = 10+5×calidad. Si se cambian, regenerar `server/src/gamedata.js` y desplegar el servidor (`power.js` debe calcular igual).
 - **Ventaja por tipo** (`ADV`, ±30%/−15%), **veteranía** (`G.vx`, ★/★★/★★★), **combos de clase** (`COMBOS`, 4 + bono de bando), **vínculos de héroes** (`SYN`).
 - **Servidor:** las gemas y las invocaciones de héroes las decide el servidor (`/summon`, `/gems/*`); la Arena la resuelve el servidor (`/arena/start`); `power.js` debe calcular igual que `power()` del juego (veteranía y combos incluidos).
 - **Vigilante de pausa** (`meta.js`): si el juego queda en pausa sin ventanas abiertas 1,5 s, reanuda la marcha.
@@ -62,8 +63,8 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 - El juego expone **`window.SIMAPI`** (final de `meta.js`) solo con `?sim=1`. **Es un contrato estable**: si cambian nombres internos, la economía o el combate, actualizar ese bloque, no los scripts. Los scripts lo verifican al arrancar.
 - **GitHub Actions** lo corre solo en cada push que toque `game/src`, `game/build.py` o `game/tools/sim` (un bando por máquina, corte tras 30 min sin avanzar). Lanzar a mano: `gh workflow run simulacion.yml -R Mixer000/King`; leer: `gh run list -R Mixer000/King --workflow simulacion.yml` y el resumen o el artefacto `informe-simulacion`.
 - `sim40.js` usa por defecto la **IA lista** (`--ia lista`): fusiona hacia una composición equilibrada sin romper combos, mejora según lo que traen las próximas oleadas (ventaja por tipo) y entrena héroes. `--ia simple` = jugador que solo usa "Mejorar todo" y no fusiona.
-- Prueba de combate aislada: `SIMAPI.fightArmy(w, own[9], lvl[9])` (útil para diagnosticar muros).
-- Último resultado (dic 2026, IA lista): **ambos bandos llegan a la 40** (Humanos ~58–77 min, Monstruos ~66–76 min). Muros que quedan: 34–36 (8–17 min). Calibración 20–40: casi todo entre 0,75 y 1,1; el Dragón de la 30 es algo duro para Monstruos (1,17). La IA simple (sin fusionar ni entrenar héroes) se traba en la 34–35: **un ejército con la mezcla natural de invocaciones (casi todo infantería) no pasa de ahí**.
+- Prueba de combate aislada: `SIMAPI.fightArmy(w, own[9], lvl[9])` (útil para diagnosticar muros). Capturas de habilidades: `SIMAPI.demoHero(id)`, `castNow(id)`, `frame(n)`.
+- Último resultado (dic 2026, tras reequilibrar héroes): IA lista: Humanos 56 min, Monstruos 68 min hasta la 40; IA simple: Humanos llega (59 min), Monstruos queda en la 37. Antes del cambio de héroes: Humanos ~58–77 min, Monstruos ~66–76 min. Muros que quedan: 34–36 (8–17 min). Calibración 20–40: casi todo entre 0,75 y 1,1; el Dragón de la 30 es algo duro para Monstruos (1,17). La IA simple (sin fusionar ni entrenar héroes) se traba en la 34–35: **un ejército con la mezcla natural de invocaciones (casi todo infantería) no pasa de ahí**.
 
 ## Arte (pipeline)
 
