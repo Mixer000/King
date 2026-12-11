@@ -15,7 +15,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   const FAC = A.fac, TARGET = A.target, MAXSIM = A['max-min'] * 60, SMART = A.ia !== 'simple';
   fs.mkdirSync(A.out, { recursive: true });
   const { p, S, errs, close } = await startGame(FAC);
-  const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0 };
+  const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0, hero: 0 };
   let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0;
   const ROLES = ['melee', 'ranged', 'fast', 'magic', 'healer', 'tank'], ADV = {};
   for (const a of ROLES) for (const b of ROLES) ADV[a + b] = await S('adv(a[0],a[1])', [a, b]);
@@ -32,14 +32,19 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     return V;
   }
   // Mejoras con criterio: más poder por moneda, ponderado por la ventaja contra lo que viene.
-  async function smartUpgrade(frac, V) {
+  // Héroes incluidos: entrenarlos compite con mejorar tropas; antes de un jefe pesan 50% más (pelean contra una sola unidad enorme).
+  async function smartUpgrade(frac, V, bossNext) {
     let bud = (await S('state()')).gold * frac;
     for (let it = 0; it < 300; it++) {
       const ar = await S('army()'); let best = null, bv = 0;
       for (const t of ar) { if (!t.unlocked || t.own === 0 || t.off || t.cost > bud) continue; if (t.evoNeed && t.fichas < t.evoNeed) continue;
-        const v = t.own * (t.next - t.unit) * (V[t.role] || 1) / t.cost; if (v > bv) { bv = v; best = t; } }
+        const v = (await S('troopGain(a)', t.i)) * (V[t.role] || 1) / t.cost; if (v > bv) { bv = v; best = { k: 't', i: t.i, cost: t.cost }; } }
+      for (const h of await S('heroes()')) { if (h.cost > bud) continue;
+        const v = h.gain * (bossNext ? 1.5 : 1) / h.cost; if (v > bv) { bv = v; best = { k: 'h', id: h.id, cost: h.cost }; } }
       if (!best) break;
-      if (!(await S('upgrade(a)', best.i))) break; bud -= best.cost; smart.ups++;
+      if (best.k === 't') { if (!(await S('upgrade(a)', best.i))) break; smart.ups++; }
+      else { if (!(await S('trainHero(a)', best.id))) break; smart.hero++; }
+      bud -= best.cost;
     }
   }
   // Fusión hacia una composición equilibrada (la que mejor rinde en las pruebas de combate):
@@ -79,7 +84,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
       if (s.own >= s.cap && blocked) { let bud = s.gold * .15; const c = await S('troopCost(10)');   //    (la IA lista solo si alguna evolución espera fichas)
         while (bud >= c) { bud -= c; pulls.t += await S('summonTroops(10)'); } } }
     { const s = await S('state()'); if (s.own >= s.cap && (await S('ecoCost("cuartel")')) <= s.gold * .6) await S('buyEco("cuartel")'); } // 4) cuartel
-    if (SMART) await smartUpgrade(.7, V); else await S('upgradeAll(0.7)');                        // 5) mejorar con el 70%
+    if (SMART) await smartUpgrade(.7, V, (st.wave + 1) % 5 === 0 || st.farm); else await S('upgradeAll(0.7)');                        // 5) mejorar con el 70%
     for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
     await S('freePulls()'); if ((await S('state()')).gems >= 900) pulls.h += await S('summonHeroes(10)'); // 7) héroes con gemas
     await S('equipBest()');
@@ -113,7 +118,7 @@ function report(d, TARGET, MAXSIM) {
   for (const r of L) if (r.wave > best) { const dt = r.t - prev; if (dt > 240) walls.push([r.wave - 1, dt]); best = r.wave; prev = r.t; first[r.wave] = r; }
   const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
   const lines = [];
-  lines.push(`# Partida simulada · ${d.fac} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups})` : ''}`);
+  lines.push(`# Partida simulada · ${d.fac} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero})` : ''}`);
   if (d.stalled) lines.push(`⛔ Se detuvo antes: llevaba ${d.stallMin} min de juego sin superar la oleada ${d.stalled} (muro).`);
   lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
   lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');

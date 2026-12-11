@@ -820,6 +820,11 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     pullOdds:()=>{const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=G.best),o=oddsFor('t'),out={};let tot=0;
       o.forEach((p,r)=>{let rr=r,pool=ok.filter(i=>TRAR[i]===rr);while(!pool.length&&rr>0){rr--;pool=ok.filter(i=>TRAR[i]===rr)}pool.forEach(i=>{out[i]=(out[i]||0)+p/pool.length});tot+=p});
       for(const k in out)out[k]/=tot;return out},
+    // Héroes del equipo: nivel, costo de entrenar y poder que suma un nivel más (mismo cálculo que power()).
+    heroes:()=>G.team.filter(id=>G.heroes[id]).map(id=>{const st=G.heroes[id],p0=power();st.lvl=(st.lvl||0)+1;const g=power()-p0;st.lvl--;return{id,lvl:st.lvl||0,cost:heroTrainCost(st),gain:g}}),
+    trainHero(id){const st=G.heroes[id],c=st&&heroTrainCost(st);if(!st||G.gold<c)return false;G.gold-=c;st.lvl=(st.lvl||0)+1;return true},
+    // Poder que suma subir un nivel a cada tipo de tropa (mismo cálculo que power()).
+    troopGain:i=>{const id=ids()[i],p0=power();G.lvl[id]++;const g=power()-p0;G.lvl[id]--;return g},
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
     calibMode(){window.setTimeout=()=>0},
