@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="c187ad8758"</script>
+<script>window.BUILD="f0fa5dd24a"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1170,10 +1170,17 @@ function backline(u){let b=null,bd=1e9;for(const o of units){if(o.side===u.side|
 /* ---- plan de oleada determinista (para avisar antes qué viene) ---- */
 function srng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const waveN=w=>Math.min(CAPMAX,w%10===0?Math.min(80,10+w*2):(w<10?2+Math.floor(w*2.2):4+Math.floor(w*3.2)));
-function planWave(w){const maxT=TIERS.reduce((a,t,i)=>t.unlock<=w?i:a,0),n=waveN(w),R=srng(w*7919+101),opts=[];
+function planWave(w){const maxT=TIERS.reduce((a,t,i)=>t.unlock<=w?i:a,0),R=srng(w*7919+101),opts=[];let n=waveN(w);
   for(let i=0;i<=Math.min(maxT,7);i++)if(TIERS[i].role!=='healer')opts.push(i);
   const th=w>=3?opts[Math.floor(R()*opts.length)]:-1,tiers=[];
-  const thr=th>=0?TIERS[th].role:'',thp=thr==='tank'?.1:thr==='magic'?.2:.38;for(let k=0;k<n;k++){let t;if(th>=0&&R()<thp)t=th;else{t=Math.min(maxT,Math.floor(Math.pow(R(),1.6)*(maxT+1)));if(t>=7&&R()<.6)t=1}tiers.push(t)}
+  const thr=th>=0?TIERS[th].role:'',thp=thr==='tank'?.06:thr==='magic'?.08:.38;for(let k=0;k<n;k++){let t;if(th>=0&&R()<thp)t=th;else{t=Math.min(maxT,Math.floor(Math.pow(R(),1.6)*(maxT+1)));if(t>=7&&R()<.6)t=1}tiers.push(t)}
+  // Tope de fuerza: si el tema sale muy fuerte (magos, tanques…), se quitan tropas (hasta 20%) para no pasar de 0,9 × lo normal.
+  // "Normal" = fuerza esperada por tropa sin tema. Magos y sanadores pesan más (área y curación). Medido con el simulador.
+  {const wt=t=>{const T=TIERS[t];return Math.sqrt(T.hp*T.atk)*(T.role==='magic'?4:T.role==='healer'?2.5:1)},pr=Array(maxT+1).fill(0);
+    for(let q=0;q<2000;q++){const t=Math.min(maxT,Math.floor(Math.pow((q+.5)/2000,1.6)*(maxT+1)));if(t>=7){pr[t]+=.4;pr[1]+=.6}else pr[t]++}
+    let E=0;pr.forEach((p,t)=>{E+=p/2000*wt(t)});
+    let S=tiers.reduce((a,t)=>a+wt(t),0);const lim=w%10?n*E*.9:1e9,min=Math.ceil(n*.8);while(S>lim&&tiers.length>min){let k=0;tiers.forEach((t,j)=>{if(wt(t)>wt(tiers[k]))k=j});S-=wt(tiers[k]);tiers.splice(k,1)}}
+  n=tiers.length;
   const cnt={};tiers.forEach(t=>{const r=TIERS[t].role;cnt[r]=(cnt[r]||0)+1});let role=null,best=0;for(const r in cnt)if(cnt[r]>best){best=cnt[r];role=r}
   return{maxT,n,tiers,role,share:best/n}}
 /* ---- jefes: comandante cada 5 oleadas, jefe supremo cada 10 ---- */
