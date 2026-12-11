@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="29e8f1061e"</script>
+<script>window.BUILD="2002b0d47b"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -2475,6 +2475,7 @@ function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
   else if(T==='shield'){const a=armyBox();if(a){const im=u.hid==='grub'?'fx_armor':'fx_shield';if(imgs[im])bigFx('sheet',a.cx,a.cy+a.ry*.55,{img:im,fps:11,n:15,life:15/11,k:1,sc:Math.max(1.3,Math.min(2.4,a.rx*2.2/190))});setTimeout(()=>bigFx('dome',a.cx,a.cy,{life:6,rx:a.rx,ry:a.ry,k}),900)}}
   else if(T==='volley'||T==='loot'){const list=[];for(let i=0;i<Math.round(30*k);i++){const o=foes[i%Math.max(1,foes.length)]||fc;list.push({x:(o.x||fc.x)+(Math.random()-.5)*60,y:(o.y||fc.y)+(Math.random()-.5)*40,d:Math.random()*.6,f:.35})}bigFx('arrows',0,0,{list,life:1.1,k,gold:T==='loot'})}
   else if(T==='pierce'){bigFx('beam',u.x,u.y-16*u.s,{life:.7,k,col:u.hid==='sssira'?'#7aff5a':'#9fe8ff'})}
+  else if(T==='whirl'&&u.hid==='aria'&&imgs.fx_aria){bigFx('sheet',u.x,u.y,{img:'fx_aria',fw:182,fh:100,cols:4,n:13,fps:16,life:13/16,k,sc:(u.s||1.2)*1.25,ay:.65});sfx('metal',{vol:1});camShake(5)}// arte PixelLab
   else if(T==='whirl'){bigFx('blades',u.x,u.y-12,{life:.9,k,col:u.hid==='gorrak'?'#ff6a3a':'#ff3a5a',u})}
   else if(T==='revive'){const a=armyBox();bigFx('pillar',a?a.cx:u.x,a?a.cy:u.y,{life:1.6,k,w:(a?a.rx:80),col:u.hid==='morgana'?'#c060ff':'#fff2a0'})}
   else if(T==='howl'){for(let i=0;i<4;i++)setTimeout(()=>bigFx('ring',u.x,u.y,{life:.8,R:220*k,col:'#ff5a3a'}),i*160);const a=armyBox();if(a)bigFx('aura',a.cx,a.cy,{life:1.4,rx:a.rx,ry:a.ry,k,col:'#ff5a3a'})}}
@@ -2491,7 +2492,8 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
       ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.strokeRect(x-W*1.8,y-L*.8,W*3.6,W*.7)}
     else if(b.type==='sheet'){const im=imgs[b.img];if(im){const f=Math.min(b.n-1,Math.floor(b.t*b.fps)),fw=b.fw||200,fh=b.fh||188,cols=b.cols||5,sc=(b.sc||(b.img==='fx_meteor'?1.45:1.05))*k,w=fw*sc,h=fh*sc;ctx.globalAlpha=f>=b.n-2?Math.max(0,1-(b.t*b.fps-(b.n-2))/2):1;
       const sx=(f%cols)*fw,sy=((b.row||0)+Math.floor(f/cols))*fh,an=b.an||'bot';
-      if(an==='span'){const W2=b.w,H2=Math.min(150,W2*fh/fw*.55);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
+      if(b.ay!=null)ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,b.y-h*b.ay,w,h);
+      else if(an==='span'){const W2=b.w,H2=Math.min(150,W2*fh/fw*.55);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
       else if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
       else ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,an==='mid'?b.y-h/2:b.y-h*.86,w,h)}}
     else if(b.type==='clock'){const im=imgs.fx_clock;if(im){ctx.setTransform(1,0,0,1,0,0);const px=cv.width/(cv.clientWidth||1),D=Math.min(150,cv.clientWidth*.36)*px,cx=cv.width/2,cy=Math.max(240*px,cv.height*.3),p2=Math.min(1,b.t/.35),out=b.t>b.life-.35?Math.max(0,(b.life-b.t)/.35):1,e=p2<1?1-Math.pow(1-p2,3)*1:1,sz=D*(.4+.6*e)*(1+(1-out)*.25);
@@ -3036,7 +3038,7 @@ function frame(now){
 }
 const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;k++)keys.push(id+'_'+k)}));Object.values(HEROES).forEach(l=>l.forEach(h=>{if(h[3]<4||MYTH_READY[h[0]])keys.push('h_'+h[0])}));Object.values(WILD).forEach(w=>keys.push(w.key));keys.push('fx');HPOR.forEach(h=>keys.push('h_'+h+'_por'));CASTK.forEach(h=>keys.push('h_'+h+'_cast'));
 // efectos de habilidades: se cargan por detrás después de entrar (no bloquean el inicio)
-const LAZYFX={fx_sword:'png',fx_meteor:'png',fx_hero2:'png',fx_tinta:'png',fx_pip:'png',fx_novia:'png',fx_clock:'png',fx_crown:'webp',fx_shield:'webp',fx_armor:'webp'};
+const LAZYFX={fx_sword:'png',fx_meteor:'png',fx_hero2:'png',fx_tinta:'png',fx_aria:'png',fx_pip:'png',fx_novia:'png',fx_clock:'png',fx_crown:'webp',fx_shield:'webp',fx_armor:'webp'};
 function loadLazyFx(){Object.keys(LAZYFX).forEach((k,n)=>setTimeout(function go(t){if(imgs[k])return;const i=new Image();i.onload=()=>{imgs[k]=i};i.onerror=()=>{if(t<3)setTimeout(()=>go(t+1),3000*(t+1))};i.src=k+'.'+LAZYFX[k]},300+n*150,0))}
 let loaded=0,booted=false;
 // cada imagen: hasta 3 intentos; si igual falla, se sigue sin ella. Tope total de 20 s.
