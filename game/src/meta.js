@@ -3,6 +3,9 @@ SV.cal='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" fill="
 SV.tower='<svg viewBox="0 0 24 24"><path d="M6 22V8H4V3h3v2h2V3h2v2h2V3h2v2h2V3h3v5h-2v14z" fill="#9aa4b0" stroke="#2a2a33" stroke-width="1.5"/><rect x="10" y="15" width="4" height="7" fill="#3a2410"/><rect x="9" y="9" width="2" height="3" fill="#ffd24a"/><rect x="13" y="9" width="2" height="3" fill="#ffd24a"/></svg>';
 SV.shop='<svg viewBox="0 0 24 24"><path d="M3 9h18l-2 12H5z" fill="#ff9ac0" stroke="#5a0a1a" stroke-width="1.5"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#5a0a1a" stroke-width="2"/><path d="M12 12l1.5 3h3l-2.5 2 1 3-3-2-3 2 1-3-2.5-2h3z" fill="#ffd24a"/></svg>';
 SV.pass='<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4z" fill="#7a3fb8" stroke="#1a0a2a" stroke-width="1.5"/><path d="M12 6l1.6 3.3 3.4.4-2.5 2.4.6 3.4-3.1-1.7-3.1 1.7.6-3.4L7 9.7l3.4-.4z" fill="#ffd24a"/></svg>';
+/* ---------- arte propio de la interfaz (tools/make_ui.py -> ui.webp) ---------- */
+const UI=(n,c)=>{const p=UIAT.p[n];return p?'<svg'+(c?' class="'+c+'"':'')+' viewBox="'+p[0]+' '+p[1]+' '+UIAT.c+' '+UIAT.c+'"><image href="ui.webp" width="'+UIAT.w+'" height="'+UIAT.h+'"/></svg>':''};
+Object.entries({coin:['coin','ico'],gem:['gem','ico'],cgem:['gem'],chest:['chest'],castle:['crown'],scroll:['pass'],pass:['chestroyal'],cal:['cal'],flag:['a_marcha'],helm:['helm'],gear:['gear'],bag:['a_botin'],sword:['army'],tower:['tower'],shop:['shop'],crown:['crown'],trophy:['trophy'],medal:['medal'],ess:['ess','ico'],boss:['boss'],map:['map'],portal:['portal'],offer:['offer'],menu:['menu'],bell:['bell']}).forEach(([k,[n,c]])=>SV[k]=UI(n,c));
 SV.ad='<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" fill="#2a1d14" stroke="#ffd24a" stroke-width="2"/><path d="M10 9v6l5-3z" fill="#ffd24a"/></svg>';
 SV.hand='<svg viewBox="0 0 16 18" shape-rendering="crispEdges"><path d="M6 0h2v1h1v5h2v1h2v1h1v1h1v6h-1v2h-1v1H5v-1H4v-1H3v-1H2v-1H1v-2H0v-2h1V9h2v1h1V1h1V0z" fill="#1a0f08"/><path d="M6 1h2v7h1V7h2v1h1V8h1v1h1v5h-1v2h-1v1H5v-1H4v-1H3v-1H2v-2H1v-1h2v1h1v1h1V1h1z" fill="#fff3d6"/><path d="M6 1h1v7H6zM4 12h1v1H4zM13 9h1v5h-1zM5 16h7v1H5z" fill="#e8c08a"/></svg>';
 
@@ -195,7 +198,7 @@ function modeCheck(live,dt){
     else if(!live(0)){phase='pause';popOpen('La torre te venció',txt('p','rsub','Caíste en el piso '+G.tw.f+'. '+(twText(G.tw.f)?'Regla: '+twText(G.tw.f).d+'. Pista: '+twText(G.tw.f).h+'.':'Mejora tu ejército y vuelve a intentarlo.')),[['Volver a la campaña','big',endMode]],'force')}}}
 function chalBody(){const d=dayNum();if(G.wb.day!==d){G.wb.day=d;G.wb.tries=3}
   const b=el('div','chal');
-  const t=el('div','mc');t.append(el('div','mi',SV.tower));const tm=el('div','');tm.append(txt('div','n','Torre infinita'),txt('div','s','Piso actual '+G.tw.f+' · Récord '+G.tw.best+(twText(G.tw.f)?' · Regla: '+twText(G.tw.f).n+' ('+twText(G.tw.f).d+')':'')),el('div','rw',SV.gem+' gemas y oro por cada piso'));const tb=txt('button','ubtn cl','Entrar');tb.dataset.mode='tower';t.append(tm,tb);
+  const t=el('div','mc');t.append(el('div','mi',twRule(G.tw.f)?UI('t_'+twRule(G.tw.f)):SV.tower));const tm=el('div','');tm.append(txt('div','n','Torre infinita'),txt('div','s','Piso actual '+G.tw.f+' · Récord '+G.tw.best+(twText(G.tw.f)?' · Regla: '+twText(G.tw.f).n+' ('+twText(G.tw.f).d+')':'')),el('div','rw',SV.gem+' gemas y oro por cada piso'));const tb=txt('button','ubtn cl','Entrar');tb.dataset.mode='tower';t.append(tm,tb);
   const w=el('div','mc chest');w.append(el('div','mi',SV.crown));const wm=el('div','');wm.append(txt('div','n','Jefe mundial: Dragón ancestral'),txt('div','s','40 s para hacer todo el daño posible · récord '+fmt(G.wb.best)),el('div','rw','Intentos hoy: '+G.wb.tries+'/3'));const wbb=txt('button','ubtn evo cl','Atacar');wbb.dataset.mode='wb';wbb.disabled=G.wb.tries<=0;w.append(wm,wbb);
   b.append(t,w);if(!unl('tower')){tb.disabled=true;tb.textContent='🔒 Oleada '+UNLW('tower')}if(!unl('wb')){wbb.disabled=true;wbb.textContent='🔒 Oleada '+UNLW('wb')}
   return b}
@@ -226,7 +229,7 @@ function renderTree(Bd){const w=el('div','arb');w.append(txt('h3','fd','Árbol d
   if(!G.reb&&!G.ess){w.append(txt('p','rsub','Renace por primera vez (desde la oleada 40) para ganar esencias y abrir el Árbol.'))}
   const cols=el('div','arbcols');for(const r in ARBR){const col=el('div','arbcol');col.style.setProperty('--rc',ARBR[r][1]);col.append(txt('div','arbh',ARBR[r][0]+' · '+arbSpent(r)));
     for(const k in ARB){const A=ARB[k];if(A[0]!==r)continue;const lv=al(k),max=lv>=A[3],lock=arbLock(k),c=el('button','arbn'+(lock?' lock':'')+(max?' max':'')+(A[1][0]==='★'?' key':''));c.dataset.arb=k;
-      c.append(txt('b','',A[1]),txt('span','arbe',A[2]),txt('span','arbl',lock?'🔒 '+arbSpent(r)+'/'+ARBKEY:max?'Máximo ('+lv+')':'Nv '+lv+'/'+A[3]+' · '+arbCost(k)+' ✦'));c.disabled=lock||max||arbFree()<arbCost(k);col.append(c)}
+      c.append(el('span','arbi',UI(UIAT.p['a_'+k]?'a_'+k:k==='instr'?'a_m_melee':k==='energ'?'energy':k==='mando'?'crown':'a_marcha')),txt('b','',A[1]),txt('span','arbe',A[2]),txt('span','arbl',lock?'🔒 '+arbSpent(r)+'/'+ARBKEY:max?'Máximo ('+lv+')':'Nv '+lv+'/'+A[3]+' · '+arbCost(k)+' ✦'));c.disabled=lock||max||arbFree()<arbCost(k);col.append(c)}
     cols.append(col)}w.append(cols);Bd.append(w)}
 function rebirth(){const n=essGain();if(n<1)return;const keep=G,s=fresh(keep.fac);['heroes','team','gems','ess','reb','arb','skins','skin','shop','bp','cal','r7','tw','wb','st','bes','besC','name','ads','freeTen','spd','auto','ms','free','sl','pity','daily'].forEach(k=>s[k]=keep[k]);s.ess+=n;s.reb++;s.tut=9;{const mk=3*((keep.arb&&keep.arb.marcha)||0);if(mk)FAC[s.fac].ids.forEach(id=>s.lvl[id]=Math.max(s.lvl[id]||0,mk))}
   G=s;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;openTab(null);flash();camShake(8);startMarch();buildHUD();save();
@@ -331,7 +334,8 @@ function metaClick(b){
   if(b.dataset.skin!==undefined){const k=b.dataset.skin;if(k&&!G.skins.includes(k)){if(!SKP[k]||G.gems<SKP[k]){toast('Te faltan gemas',1500);return true}if(online()){skinBuy(k);return true}G.gems-=SKP[k];G.skins.push(k);sfx('gem',{vol:.8})}G.skin=k;save();openShop('aspectos');return true}
   return false}
 
-(function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbEco','castle'],['sbMis','scroll'],['sbRank','crown'],['hbCol','chest'],['hbProf','helm'],['hbCfg','gear']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
+(function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbEco','castle'],['sbMis','scroll'],['sbRank','trophy'],['hbCol','chest'],['hbProf','helm'],['hbCfg','gear']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
+  const rep=(sel,html)=>{const e=document.querySelector(sel);if(e)e.outerHTML=html};rep('#curGold svg',SV.coin);rep('#curGems svg',SV.gem);rep('#offerBtn .gift svg',SV.offer);rep('#menuBtn svg',SV.gear);rep('#bossI svg',SV.boss);
   const h=document.querySelector('#hand .hf');if(h)h.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(SV.hand.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")'})();
 
 /* ---------- bajas y refuerzos ---------- */
@@ -518,6 +522,7 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
 
 /* ---------- SISTEMA MÍTICO ---------- */
 SV.mfr='<svg class="ico" viewBox="0 0 20 20"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a6a"/><stop offset=".35" stop-color="#fff06a"/><stop offset=".65" stop-color="#6ac8ff"/><stop offset="1" stop-color="#c88aff"/></linearGradient></defs><path d="M10 1l6 5-2 12H6L4 6z" fill="url(#pg)" stroke="#2a0a3a" stroke-width="1.3"/><path d="M10 1v17M4 6h12" stroke="#fff8" stroke-width=".8"/></svg>';
+SV.mfr=UI('mfrag','ico');
 const MFR_NEED=150,mfrAsc=st=>50*st;
 let mythSel=0;const mythList=()=>HEROES[G.fac].filter(h=>h[3]===4);const mythOf=()=>{const L=mythList();return L[Math.min(mythSel,L.length-1)]};
 function mythPop(){const h=mythOf();if(!h)return;const id=h[0],st=G.heroes[id],ready=!!MYTH_READY[id],b=el('div','mythbox');
@@ -897,7 +902,8 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
     calibMode(){vOn()},
-    setArmy(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();
+    setBest(w){G.best=w;buildHUD();return w},
+  setArmy(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();
       const ws=ok.reduce((a,i)=>a+W[i],0);ids().forEach((id,i)=>{G.own[id]=ok.includes(i)?Math.max(1,Math.round(cp*W[i]/ws)):0;G.lvl[id]=Math.round(L);G.fichas[id]=0});
       G.up.atk=G.up.hp=Math.round(L*1.5);G.team=[];G.heroes={};G.lost={};G.vx={};G.off={};G.best=w;return{pow:Math.round(power(true)),rec:Math.round(wavePow(w))}},
     // Pelea aislada con un ejército a medida: own/lvl por tipo (9 valores). Devuelve 1/0, segundos y sobrevivientes por bando.

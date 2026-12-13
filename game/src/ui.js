@@ -61,9 +61,9 @@ function buildHUD(){
 }
 function buildNav(){
   const n=$('nav');n.textContent='';n.style.setProperty('--nn',1+(unl('heroes')?1:0)+1+(unl('tower')?1:0)+1);
-  const items=[['army','Ejército',()=>cvIcon(ids()[0]+'_'+formOf(G.lvl[ids()[0]]),38)],['heroes','Héroes',()=>G.team[0]&&G.heroes[G.team[0]]?cvIcon('h_'+G.team[0],38):el('span','',SV.helm)],['portal','Invocar'],['adv','Aventuras',()=>el('span','',SV.tower)],['shop','Tienda',()=>el('span','',SV.shop)]];
+  const items=[['army','Ejército',()=>el('span','',SV.sword)],['heroes','Héroes',()=>el('span','',SV.helm)],['portal','Invocar'],['adv','Aventuras',()=>el('span','',SV.map)],['shop','Tienda',()=>el('span','',SV.shop)]];
   items.forEach(([k,l,ic])=>{if((k==='heroes'&&!unl('heroes'))||(k==='adv'&&!unl('tower')))return;
-    if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb','<span>'+(tab?'✕':'Invocar')+'</span>'));b.append(el('i','dot'));b.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
+    if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb',(tab?'':SV.portal)+'<span>'+(tab?'✕':'Invocar')+'</span>'));b.append(el('i','dot'));b.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
     const on=tab===k||(k==='adv'&&['dungeon','arena'].includes(tab));const b=el('button','nb'+(on?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='adv'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
 const FLOAT_TABS=['missions'];
@@ -160,7 +160,7 @@ function renderSheet(){
       sheetUpd.push(()=>{const c=heroTrainCost(st),cap=heroLvlCap(h[3]);if((st.lvl||0)>=cap){tr.textContent='Nivel máximo ('+(cap+1)+')';tr.disabled=true;return}tr.innerHTML='Entrenar ';const cc=el('span','cost',SV.coin);cc.append(fmt(c));tr.append(cc);tr.disabled=G.gold<c})}else bt.append(txt('div','s','Consíguelo en el Portal de héroes'));
     dt.append(pt,nm,tt,ps,bt);Bd.append(dt);
     const g=el('div','grid4');Bd.append(g);
-    HEROES[G.fac].filter(h=>h[3]<4||G.heroes[h[0]]).sort((a,b)=>b[3]-a[3]).forEach(h=>{const st=G.heroes[h[0]],c=el('button','hc rb'+h[3]+(st?'':' no')+(selH===h[0]?' sel':''));c.dataset.selh=h[0];c.append(cvIcon('h_'+h[0],56,!st),txt('div','stars',st?'★'.repeat(st.stars):'—'),txt('div','hn',h[1]),txt('span','hrol',hRole(h[0]).ic));if(G.team.includes(h[0]))c.append(txt('span','eq','E'));g.append(c)});
+    HEROES[G.fac].filter(h=>h[3]<4||G.heroes[h[0]]).sort((a,b)=>b[3]-a[3]).forEach(h=>{const st=G.heroes[h[0]],c=el('button','hc rb'+h[3]+(st?'':' no')+(selH===h[0]?' sel':''));c.dataset.selh=h[0];c.append(cvIcon('h_'+h[0],56,!st),el('i','rfr'),txt('div','stars',st?'★'.repeat(st.stars):'—'),txt('div','hn',h[1]),txt('span','hrol',hRole(h[0]).ic));if(G.team.includes(h[0]))c.append(txt('span','eq','E'));g.append(c)});
     F.hidden=false;const a=txt('button','ybtn','Equipar mejores');a.id='autoEq';F.append(a);
   }
   else if(tab==='portal'){renderPortal(H,Bd)}

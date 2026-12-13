@@ -162,3 +162,34 @@ body{background:transparent!important}
 .arbn.max{opacity:.75}
 .arbn.lock{filter:grayscale(1);opacity:.55}
 .arbn:not(:disabled):active{transform:scale(.97)}
+
+/* ---------- arte propio v4 (tools/make_ui.py): íconos, marcos de rareza, botones y paneles ---------- */
+.arbn{display:grid;grid-template-columns:30px 1fr;column-gap:6px;align-items:center}
+.arbn .arbi{grid-row:1/4;width:30px;height:30px}.arbn .arbi svg{width:100%;height:100%;display:block}
+.arbn>b,.arbn>.arbe,.arbn>.arbl{grid-column:2}
+.nb .ni svg{width:34px;height:34px}
+.nc .gemb{position:relative}.nc .gemb svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);transform:rotate(-45deg);opacity:.9}
+.nc .gemb span{position:relative;z-index:1}
+.mc .mi svg{width:32px;height:32px}
+.top3 .cur .ico{width:20px;height:20px}
+.offb .gift svg{width:30px;height:30px}
+.cfgb svg{width:28px;height:28px}
+.bossi svg{width:26px;height:26px}
+.hi .si svg{width:38px;height:38px}
+/* marco de rareza sobre el retrato del héroe */
+.hc{position:relative}
+.hc .rfr{position:absolute;left:3px;top:3px;width:calc(100% - 6px);aspect-ratio:1;pointer-events:none;background:url(ui_rar.webp) 0 0/500% 100% no-repeat}
+.hc.rb1 .rfr{background-position:25% 0}.hc.rb2 .rfr{background-position:50% 0}.hc.rb3 .rfr{background-position:75% 0}.hc.rb4 .rfr{background-position:100% 0}
+/* botones pixel (9 cortes) */
+.big,.ybtn,.pb,.ubtn{border-radius:0!important;border-style:solid!important;border-width:9px 10px!important;box-shadow:0 3px 0 #0007!important;background:none!important}
+.big,.ybtn,.pb{border-image:url(ui_b_gold.png) 26 28 fill stretch!important;color:#3d1f00!important}
+.big:active,.ybtn:active,.pb:active{border-image-source:url(ui_b_gold_p.png)!important}
+.ubtn{border-image:url(ui_b_green.png) 26 28 fill stretch!important;color:#062b0a!important;text-shadow:0 1px 0 #ffffff55}
+.ubtn:active{border-image-source:url(ui_b_green_p.png)!important}
+.big:disabled,.ybtn:disabled,.pb:disabled,.ubtn:disabled{border-image-source:url(ui_b_gray.png)!important;filter:none;color:#2a2a33!important}
+.big::after,.ybtn::after,.pb::after{display:none}
+/* ventanas con marco dorado */
+.modal{border-radius:0!important;border-style:solid!important;border-width:12px!important;border-image:url(ui_p_panel.png) 36 fill stretch!important;background:none!important}
+.modal .mh{border-radius:0!important}
+.hc .rfr{transform:scale(1.16)}
+.ybtn::before,.big::before,.pb.ten::before{display:none}
