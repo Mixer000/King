@@ -515,7 +515,9 @@ function timeResume(){const cvs=document.getElementById('cv');cvs.style.filter='
 /* ---------- HUD de poder (referencia: Legend of Mushroom / MapleStory Idle / AFK Journey) ---------- */
 // Poder recomendado medido con simulaciones del combate real (calib.js): umbral de victoria ≈ e^(8.69+0.139·w).
 // ×1.15 para que "recomendado" signifique ~65% de victoria; más suave en las primeras oleadas; extra en jefes.
-function wavePow(w){const base=Math.exp(8.692+.1394*w)*1.15,early=Math.min(1,.2+.08*w),boss=w%10===0?1.2:w%5===0?1.15:1;return base*early*boss}
+// Poder recomendado. Hasta la 40: curva medida con el simulador. Después de la 40 la dificultad real crece más lento
+// (medido hasta la 100 con renacimientos: ×e^0,11 por oleada), así que la curva cambia de pendiente.
+function wavePow(w){const lw=Math.min(w,40),base=Math.exp(8.692+.1394*lw+(w>40?.11*(w-40):0))*1.15*(w>40?1-.2*Math.min(1,(w-40)/15):1),early=Math.min(1,.2+.08*w),boss=w%10===0?1.2:w%5===0?1.15:1;return base*early*boss}
 const winP=(p,r)=>{const x=Math.pow(Math.max(1,p)/Math.max(1,r),4);return x/(x+1)};
 function bossIcon(key,sz){const S=typeof SPRM!=='undefined'&&SPRM[key];if(!S||!imgs[key])return cvIcon(key,sz);const c=document.createElement('canvas');c.width=sz;c.height=sz;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const f=Math.max(S.fw,S.fh);x.drawImage(imgs[key],0,0,S.fw,S.fh,(sz-sz*S.fw/f)/2,(sz-sz*S.fh/f)/2,sz*S.fw/f,sz*S.fh/f);return c}
 const recPow=()=>wavePow(typeof effWave==='function'?effWave():G.wave);

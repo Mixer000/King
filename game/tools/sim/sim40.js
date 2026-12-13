@@ -101,7 +101,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
       if (s.own >= s.cap && blocked) { let bud = s.gold * .15; const c = await S('troopCost(10)');   //    (la IA lista solo si alguna evolución espera fichas)
         while (bud >= c) { bud -= c; pulls.t += await S('summonTroops(10)'); } } }
     { const s = await S('state()'); if (s.own >= s.cap && (await S('ecoCost("cuartel")')) <= s.gold * .6) await S('buyEco("cuartel")'); } // 4) cuartel
-    if (SMART) await smartUpgrade(.7, V, (st.wave + 1) % 5 === 0 || st.farm); else await S('upgradeAll(0.7)');                        // 5) mejorar con el 70%
+    if (SMART) await smartUpgrade(st.farm ? 1 : .7, V, (st.wave + 1) % 5 === 0 || st.farm); else await S('upgradeAll(0.7)');   //    trabado: gasta todo                        // 5) mejorar con el 70%
     for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
     if (A['gemas-hora'] > 0) await S('addGems(a)', Math.round(A['gemas-hora'] / 360));              //    jugador que paga
     smart.gemsClaim += await S('claimAll()');                                                       //    reclamar misiones, ruta, calendario, pase
@@ -129,7 +129,8 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
       walls[w] = { enemy: x.roles, boss: x.boss, mine, form: sv.form, team: st2.team, pow: st2.powReal, rec: st2.rec, gold: st2.gold, lvl: st2.lvl }; }
     // Renacer: después de la 40, si lleva 6 min trabado y gana al menos 3 esencias (cada una +4% permanente).
     if (SMART && A.renacer !== 'no' && cycBest >= 40 && r.t - cycT > 360) { const e = await S('essGain()');
-      if (e >= 3) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
+      const ess = (await S('save()')).ess || 0;                                                     // solo si suma de verdad: ≥30% más esencias
+      if (e >= 3 && e >= ess * .3) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
     if (A['stall-min'] > 0 && r.t - bestT > A['stall-min'] * 60) { stalled = best; console.log('detenido: muro en la oleada', best, '(' + A['stall-min'] + ' min sin avanzar)'); break; }
     if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
   }
