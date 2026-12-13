@@ -16,7 +16,7 @@ export const PRODUCTS = {
   g2600:   [{ t: 'gems', v: 2600 }],
   m10:     [{ t: 'mfr', v: 10 }],
   m50:     [{ t: 'mfr', v: 50 }],
-  m110:    [{ t: 'mfr', v: 110 }],
+  m160:    [{ t: 'mfr', v: 160 }],
   m250:    [{ t: 'mfr', v: 250 }],
 };
 

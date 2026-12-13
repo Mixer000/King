@@ -216,7 +216,7 @@ function openShop(t){shopTab=t||shopTab;const o=$('shop');o.hidden=false;documen
     const g=el('div','grid2');[[100,'0,99'],[550,'4,99'],[1200,'9,99'],[2600,'19,99']].forEach(([n,p],i)=>{const c=el('div','uc');c.append(el('div','hx',SV.cgem),txt('div','v',fmt(n)+' gemas'),txt('div','d',i?'+'+[0,10,20,30][i]+'% extra':'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='g'+n;b.dataset.price=p;c.append(b);g.append(c)});B.append(g);
     B.append(txt('h3','fd mfrh','Fragmentos míticos'));
 
-    const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[110,'14,99','+20% extra'],[250,'29,99','+25% extra']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
+    const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[160,'14,99','Despierta un mítico'],[250,'29,99','+25% extra']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
     {const ak=txt('button','gbtn shk','Ver aspectos ›');ak.dataset.sh='aspectos';B.append(ak)}
     B.append(txt('p','rsub','Los fragmentos también se ganan jugando: historia, jefe mundial, torre, pase y misiones.'));
   }else if(shopTab==='pase'){
@@ -515,7 +515,7 @@ function timeResume(){const cvs=document.getElementById('cv');cvs.style.filter='
 /* ---------- HUD de poder (referencia: Legend of Mushroom / MapleStory Idle / AFK Journey) ---------- */
 // Poder recomendado medido con simulaciones del combate real (calib.js): umbral de victoria ≈ e^(8.69+0.139·w).
 // ×1.15 para que "recomendado" signifique ~65% de victoria; más suave en las primeras oleadas; extra en jefes.
-function wavePow(w){const base=Math.exp(8.692+.1394*w)*1.15,early=Math.min(1,.35+.08*w),boss=w%10===0?1.5:w%5===0?1.15:1;return base*early*boss}
+function wavePow(w){const base=Math.exp(8.692+.1394*w)*1.15,early=Math.min(1,.2+.08*w),boss=w%10===0?1.2:w%5===0?1.15:1;return base*early*boss}
 const winP=(p,r)=>{const x=Math.pow(Math.max(1,p)/Math.max(1,r),4);return x/(x+1)};
 function bossIcon(key,sz){const S=typeof SPRM!=='undefined'&&SPRM[key];if(!S||!imgs[key])return cvIcon(key,sz);const c=document.createElement('canvas');c.width=sz;c.height=sz;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const f=Math.max(S.fw,S.fh);x.drawImage(imgs[key],0,0,S.fw,S.fh,(sz-sz*S.fw/f)/2,(sz-sz*S.fh/f)/2,sz*S.fw/f,sz*S.fh/f);return c}
 const recPow=()=>wavePow(typeof effWave==='function'?effWave():G.wave);
@@ -872,6 +872,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Compras simuladas (jugador que paga): dar un héroe o gemas.
     giveHero(id,stars){if(!heroOf(id))return false;G.heroes[id]=G.heroes[id]||{stars:0,lvl:0};G.heroes[id].stars=Math.max(G.heroes[id].stars,stars||1);if(!G.team.includes(id)){G.team.unshift(id);G.team=G.team.slice(0,3)}return true},
     addGems(n){G.gems+=n;return G.gems},
+    save:()=>JSON.parse(JSON.stringify(G)),power:()=>Math.round(power()),
     heroPullCost:n=>pullCost('h',n),
     // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
     heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
