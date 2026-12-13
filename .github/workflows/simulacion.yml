@@ -28,7 +28,7 @@ on:
         default: '0'
 
 concurrency:
-  group: simulacion
+  group: simulacion-${{ inputs.modo || 'normal' }}
   cancel-in-progress: true
 
 jobs:
