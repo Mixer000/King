@@ -6,9 +6,10 @@ const { args, startGame, FACN } = require('./common');
 const A = args({ fac: 0, hasta: 30, reps: 4, pisos: 40, out: path.join(__dirname, 'out') });
 (async () => {
   const { S, close } = await startGame(A.fac);
-  // llegar a la oleada pedida con el jugador automático simple (rápido) + mejoras
-  let lastLog = 0; while ((await S('state()')).best < A.hasta) { const bb = (await S('state()')).best; if (bb !== lastLog) { lastLog = bb; console.log('subiendo, oleada', bb); } await S('run(20)'); await S('closeOverlays()'); await S('refill()'); await S('upgradeAll(0.9)');
-    const s = await S('state()'); if (s.own < s.cap && s.gold > await S('troopCost(10)')) await S('summonTroops(10)'); await S('freePulls()'); await S('equipBest()'); if (s.farm) await S('challenge()'); }
+  // ejército típico de la oleada pedida (rápido; antes se subía jugando y no alcanzaba el tiempo)
+  await S('setArmy(a[0],a[1])', [A.hasta, Math.max(3, Math.round(A.hasta * .45))]); await S('setBest(a)', A.hasta);
+  for (const h of (A.fac ? [['huesos', 1], ['grub', 1], ['lupa', 1]] : [['tobias', 1], ['nell', 1], ['kiri', 1]])) await S('giveHero(a[0],a[1])', h);
+  await S('setTeam(a)', A.fac ? ['huesos', 'grub', 'lupa'] : ['tobias', 'nell', 'kiri']);
   const RULES = ['escudo', 'solo', 'enjambre', 'sinheroe', 'gigantes', 'furia', 'regen'], rate = async (f, r) => { let w = 0; for (let k = 0; k < A.reps; k++) w += await S('towerFight(a[0],a[1])', [f, r]); return w / A.reps; };
   // piso más alto que se gana sin reglas
   console.log('probando pisos'); let top = 0; for (let f = 1; f <= A.pisos; f++) { console.log('piso', f); if ((await rate(f, 'none')) >= .5) top = f; else break; }
