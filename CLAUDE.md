@@ -75,6 +75,13 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 - **PixelLab** (pixel art por IA, uso comercial permitido): API `https://api.pixellab.ai` (`/v2/...`); la clave la inyecta el proxy (`Authorization: Bearer proxy-injected`). Saldo: `GET /v2/balance`. Cuenta en prueba con 40 generaciones: no gastar en pruebas. Crédito: igual que el arte propio ("Arte propio del juego").
 - Habilidades con arte: botones del ejército con íconos propios (`sk_icons.png`, 6×64, PixelLab); Aria, Sssira, Lupa, Mara y Chillido ya tienen arte de PixelLab: `fx_aria`, `fx_sssira`, `fx_lupa`, `fx_loot`).
 
+## Mercado y diseño de enganche
+
+- **Mercado objetivo: América** (dic 2026). Antes del lanzamiento: inglés y portugués además de español; paquetes de entrada de 0,99–1,99 US$ (precios regionales de Google Play); reinicio diario propuesto a las 00:00 UTC−5 y eventos en tarde-noche de la región.
+- **Jugador:** adulto casual/midcore, 3–6 sesiones cortas al día; se engancha con ejército que crece, colección de héroes y jefes superados; se va si se traba sin pista, si no pasa nada nuevo o si se acaba el contenido. >95% no paga.
+- **Metas (medidas por el "medidor de enganche" del simulador):** intentos por jefe ≤2 inicio / ≤3 medio; trabado ≤5 min inicio / ≤15 medio; sin logros ≤2 min inicio / ≤5 medio; novedad cada sesión al inicio y cada 1–2 días en el medio; cofre de ausencia lleno en 2 h (inicio) a 4 h. Etapas: inicio días 1–3 (oleadas 1–40), medio semanas 1–4 (40–150 con renacimientos), avanzado mes 2+.
+- **Hoy (sim por días, 3×15 min):** demasiado rápido (oleada 90 el día 2) porque el oro de ausencia es ~90% del total; todo se desbloquea antes de la 25. Pendiente: frenar el ritmo y sumar contenido de juego medio.
+
 ## Pendientes
 
 - Enseñar a fusionar: los jugadores que no fusionan se traban en la 34–35 (ver simulador). Idea: aviso "tu ejército tiene demasiada infantería, fusiona".
