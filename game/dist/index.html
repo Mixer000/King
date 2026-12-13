@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="9c9fec2247"</script>
+<script>window.BUILD="34dbc33a9d"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1232,11 +1232,17 @@ const HROLE={
  ranger:{n:'Tirador',ic:'➶',d:'Ataca de muy lejos con mucho daño a un objetivo',hp:170,atk:40,rng:145,spd:22,cd:1.3,proj:'arrow',role:'ranged'},
  mage:{n:'Mago',ic:'✦',d:'Daño mágico en área desde lejos, frágil',hp:150,atk:46,rng:120,spd:20,cd:1.9,proj:'orb',splash:36,role:'magic'},
  support:{n:'Soporte',ic:'✚',d:'Cura al ejército y apoya desde atrás',hp:230,atk:16,heal:30,rng:110,spd:20,cd:1.6,proj:'orb',role:'healer'}};
-const RMULT=[1,1.7,2.8,4.5,7];// Común, Raro, Épico, Legendario, Mítico
+const RMULT=[1.3,1.8,2.1,2.45,2.4];// Común, Raro, Épico, Legendario, Mítico
 const HR={tobias:'tank',nell:'ranger',kiri:'ranger',bram:'mage',mara:'assassin',aria:'warrior',lumi:'support',aldric:'tank',tinta:'mage',pip:'tank',novia:'tank',oriel:'mage',
  grub:'tank',chillido:'assassin',sssira:'warrior',lupa:'assassin',huesos:'mage',gorrak:'tank',morgana:'support',asterion:'warrior',vorthak:'mage'};
 const hRole=id=>HROLE[HR[id]||'warrior'];
-const hMult=(r,st)=>RMULT[r]*Math.pow(1.15,(st.stars||1)-1)*Math.pow(1.12,st.lvl||0);
+// Fuerza de héroe = calidad × estrellas × entrenamiento × oleada. Calibrado con game/tools/sim/heroes.js:
+// HWK hace que el héroe crezca al ritmo de los enemigos (vale una parte parecida del ejército en la oleada 10 y en la 60).
+const HSTAR=[1.15,1.15,1.15,1.15,1.12],SPAS=[.25,.25,.25,.25,.07];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18;
+// Ajuste fino por héroe (medido con heroes.js: cada calidad debe valer parecido entre sus héroes).
+const HADJ={aldric:.55,asterion:.7,oriel:.8,pip:.75,tinta:.9,novia:.92,vorthak:1.15,lumi:1.3,aria:1.3,morgana:.9};
+const hMult=(r,st,id)=>RMULT[r]*(HADJ[id]||1)*Math.pow(HSTAR[r],(st.stars||1)-1)*Math.pow(HLVL,st.lvl||0);
+const hWave=b=>HW0*Math.max(.5,Math.exp(HWK*((b||1)-10)));
 // héroes: id, nombre, título, rareza, tier de combate, ataque, pasiva [[stat,valor,roles]]
 const MYTH_READY={oriel:true,tinta:true,pip:true,novia:true,vorthak:true},HPOR=['tinta','pip','novia'];// id:true cuando llegue su arte
 const HEROES={
@@ -1357,13 +1363,13 @@ function bossInfo(w,force){if(w%5&&!force)return null;
 const troopName=id=>{const i=ids().indexOf(id);return i<0?id:FAC[G.fac].names[i][formOf(G.lvl[id]||0)-1]};
 function bonus(){const b={atk:0,hp:0,heal:0,gold:0,r:{}};if(!G)return b;
   b.atk+=(G.up.atk||0)*.02;b.hp+=(G.up.hp||0)*.02;
-  for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(!h||!st)continue;const k=(1+.25*(st.stars-1))*(1+.02*(st.lvl||0));// estrellas y entrenamiento suben el bono
+  for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(!h||!st)continue;const k=(1+SPAS[h[3]]*(st.stars-1))*(1+.02*(st.lvl||0));// estrellas y entrenamiento suben el bono
     for(const [t,v,roles] of h[6]){if(roles)roles.forEach(r=>{b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r][t]+=v*k});else b[t]+=v*k}}metaBonus(b);return b}
 // eff=true: descuenta las bajas pendientes (fuerza real en el campo)
 function power(eff){if(!G)return 0;const b=bonus();let p=0;ids().forEach((id,i)=>{const T=TIERS[i];p+=(G.own[id]-(eff?lostOf(id):0))*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])*vetMult(id)});
-  p*=Math.sqrt((1+b.atk)*(1+b.hp))*comboPow();for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);p+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st)*3}}return p*10}
+  p*=Math.sqrt((1+b.atk)*(1+b.hp))*comboPow();for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);p+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st,id)*hWave(G.best)*3}}return p*10}
 function applyBonus(u){const b=bonus(),r=b.r[u.role]||{atk:0,hp:0},ka=1+b.atk+r.atk,kh=1+b.hp+r.hp;u.atk*=ka;u.max*=kh;u.hp*=kh;u.heal*=1+b.heal}
-function mkHero(id,x,y){const h=heroOf(id),st=G.heroes[id],RL=hRole(id),m=hMult(h[3],st)*(1+G.best*.03);
+function mkHero(id,x,y){const h=heroOf(id),st=G.heroes[id],RL=hRole(id),m=hMult(h[3],st,id)*hWave(G.best);
   const u=mkUnit('h_'+id,RL,1,0,x,y,m,0);u.wild=false;u.dr=RL.dr||0;u.taunt=RL.taunt||0;u.critB=RL.crit||0;u.hrole=HR[id];u.key='h_'+id;u.s=[1.1,1.15,1.2,1.25,1.3][h[3]];u.rar=h[3];u.hero=h[1];u.hid=id;u.en=G.pro?80:35;applyBonus(u);return u}
 
 /* ================= combate ================= */
@@ -1633,10 +1639,10 @@ function animate(u,dt){
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*50;pAdd(x,y,Math.cos(a)*s,Math.sin(a)*s,.5,col,2,0,0)}}
 /* ================= habilidades de héroes ================= */
 const HSK={tobias:['Muro de escudos','shield','Tus tropas reciben la mitad de daño por 7 s'],grub:['Panza de hierro','shield','Tus tropas reciben la mitad de daño por 7 s'],
- nell:['Lluvia certera','volley','Golpe triple a 8 enemigos'],huesos:['Lluvia de almas','volley','Golpe triple a 8 enemigos'],
+ nell:['Lluvia certera','volley','Golpe cuádruple a 10 enemigos'],huesos:['Lluvia de almas','volley','Golpe cuádruple a 10 enemigos'],
  kiri:['Flecha lunar','pierce','Atraviesa toda una fila de enemigos'],sssira:['Lanza venenosa','pierce','Atraviesa toda una fila de enemigos'],
  bram:['Meteoro arcano','storm','Un meteoro gigante cae sobre el grupo enemigo y desata 8 rayos'],lupa:['Aullido de la manada','howl','+60% ataque y velocidad al ejército por 10 s'],
- mara:['Abordaje','loot','Golpea a 5 enemigos y duplica el oro por 10 s'],chillido:['Saqueo veloz','loot','Golpea a 5 enemigos y duplica el oro por 10 s'],
+ mara:['Abordaje','loot','Golpe cuádruple a 6 enemigos y duplica el oro por 10 s'],chillido:['Saqueo veloz','loot','Golpe cuádruple a 6 enemigos y duplica el oro por 10 s'],
  aria:['Torbellino carmesí','whirl','Daño enorme a todos los enemigos cercanos'],gorrak:['Rompecráneos','whirl','Daño enorme a todos los enemigos cercanos'],
  lumi:['Milagro','revive','Cura a todos y revive hasta 10 caídos'],morgana:['Noche eterna','revive','Cura a todos y revive hasta 10 caídos'],
  tinta:['Página en Blanco','inkline','Una línea de tinta tacha la fila enemiga: daño enorme y los ralentiza 4 s'],pip:['¡Garra, aplasta!','smash','Garra salta y aplasta el centro enemigo: daño masivo en área'],novia:['Votos Eternos','vows','Cadenas de luz unen a tu ejército: nadie muere durante 5 s y recibe 40% menos daño'],
@@ -1651,7 +1657,7 @@ function applyHero(u,late){const sk=HSK[u.hid];if(!sk)return;const T=sk[1],foes=
   if(T==='smash'){const fc=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+100,y:u.y};foes.filter(o=>Math.hypot(o.x-fc.x,(o.y-fc.y)*1.6)<190).forEach(o=>damage(o,A*7,true,u));camShake(12);flash();sfx('hit3',{vol:1});sfx('fire2',{vol:1});return}
   if(T==='vows'){vowT=5;mine.slice(0,60).forEach(o=>fx('healring',o.x,o.y-14,{s:.7}));sfx('holy',{vol:1});return}
   if(T==='shield'){shieldT=7;mine.slice(0,50).forEach(o=>fx('turtle',o.x,o.y+3,{s:.5}));sfx('holy',{vol:1});camShake(3)}
-  else if(T==='volley'||T==='loot'){const n=T==='loot'?5:8,tg=foes.slice().sort(()=>Math.random()-.5).slice(0,n);tg.forEach((o,k)=>setTimeout(()=>{if(!o.dead){damage(o,A*(T==='loot'?2:3),true,u);if(T==='loot'&&imgs.fx_loot)bigFx('sheet',o.x,o.y-10,{img:'fx_loot',fw:46,fh:38,cols:3,n:8,fps:16,life:.5,k:1,sc:1.6,ay:.66});else fx('impact',o.x,o.y-14,{s:1,force:true});sfx(T==='loot'?'hit2':'arrow',{vol:.8})}},k*70));camShake(4);if(T==='loot'){goldT=10;sfx('coins',{vol:1});mine.slice(0,30).forEach(o=>pAdd(o.x,o.y-20,0,-40,.8,'#ffd24a',3,0,0))}}
+  else if(T==='volley'||T==='loot'){const n=T==='loot'?6:10,tg=foes.slice().sort(()=>Math.random()-.5).slice(0,n);tg.forEach((o,k)=>setTimeout(()=>{if(!o.dead){damage(o,A*(T==='loot'?4:4),true,u);if(T==='loot'&&imgs.fx_loot)bigFx('sheet',o.x,o.y-10,{img:'fx_loot',fw:46,fh:38,cols:3,n:8,fps:16,life:.5,k:1,sc:1.6,ay:.66});else fx('impact',o.x,o.y-14,{s:1,force:true});sfx(T==='loot'?'hit2':'arrow',{vol:.8})}},k*70));camShake(4);if(T==='loot'){goldT=10;sfx('coins',{vol:1});mine.slice(0,30).forEach(o=>pAdd(o.x,o.y-20,0,-40,.8,'#ffd24a',3,0,0))}}
   else if(T==='pierce'){const ln=foes.filter(o=>Math.abs(o.y-u.y)<36&&o.x>u.x);for(let x=u.x;x<WW;x+=26)fx('spark',x,u.y-14,{s:.9,force:true});ln.forEach(o=>damage(o,A*4,true,u));fx('slash',u.x+20,u.y-14,{s:1,force:true});sfx('cast2',{vol:1});camShake(5)}
   else if(T==='storm'){const tg=foes.slice().sort(()=>Math.random()-.5).slice(0,8);tg.forEach((o,k)=>setTimeout(()=>{fx('lightning',o.x,o.y+2,{s:.95,force:true});areaDmg(0,o.x,o.y,30,A*3);sfx('magic',{vol:.7});camShake(3)},k*90))}
   else if(T==='howl'){buffT=10;mine.slice(0,60).forEach(o=>fx('firering',o.x,o.y-2,{s:.7,under:true,fps:16}));fx('shock',u.x,u.y,{s:6,force:true});sfx('roar',{vol:1});camShake(5)}
@@ -2014,7 +2020,7 @@ function renderSheet(){
     if(!selH||!heroOf(selH))selH=(G.team[0])||(HEROES[G.fac].find(h=>G.heroes[h[0]])||HEROES[G.fac][0])[0];
     const h=heroOf(selH),st=G.heroes[selH],dt=el('div','hdet');const pt=el('div','pt rb'+h[3]);pt.append(cvIcon('h_'+selH,72,!st));
     const nm=el('div','');nm.append(txt('b','fd',h[1]+' '),txt('span','chip r'+h[3],RAR[h[3]]));const RL=hRole(h[0]),tt=txt('div','s',h[2]+' · '+RL.ic+' '+RL.n+(st?' · nv '+((st.lvl||0)+1):''));tt.style.color='var(--mute)';tt.style.fontSize='12px';
-    const ps=el('div','');const mm=hMult(h[3],st||{stars:1,lvl:0})*(1+G.best*.03);ps.append(txt('div','stars',st?'★'.repeat(st.stars)+'☆'.repeat(5-st.stars):'No obtenido'),txt('div','hstat','❤ '+fmt(RL.hp*mm)+'  ⚔ '+fmt(RL.atk*mm)+(RL.heal?'  ✚ '+fmt(RL.heal*mm):'')+'  ◎ '+(RL.rng>60?'Distancia':'Cuerpo a cuerpo')),txt('div','',h[7]),txt('div','','Habilidad: '+HSK[h[0]][0]+' — '+HSK[h[0]][2]));ps.children[2].style.cssText='font-size:12px;color:#ffe2a8';ps.children[3].style.cssText='font-size:12px;color:#9fe0ff';ps.append(txt('div','',hRole(h[0]).ic+' '+hRole(h[0]).n+': '+hRole(h[0]).d));ps.lastChild.style.cssText='font-size:11px;color:var(--mute)';
+    const ps=el('div','');const mm=hMult(h[3],st||{stars:1,lvl:0},h[0])*hWave(G.best);ps.append(txt('div','stars',st?'★'.repeat(st.stars)+'☆'.repeat(5-st.stars):'No obtenido'),txt('div','hstat','❤ '+fmt(RL.hp*mm)+'  ⚔ '+fmt(RL.atk*mm)+(RL.heal?'  ✚ '+fmt(RL.heal*mm):'')+'  ◎ '+(RL.rng>60?'Distancia':'Cuerpo a cuerpo')),txt('div','',h[7]),txt('div','','Habilidad: '+HSK[h[0]][0]+' — '+HSK[h[0]][2]));ps.children[2].style.cssText='font-size:12px;color:#ffe2a8';ps.children[3].style.cssText='font-size:12px;color:#9fe0ff';ps.append(txt('div','',hRole(h[0]).ic+' '+hRole(h[0]).n+': '+hRole(h[0]).d));ps.lastChild.style.cssText='font-size:11px;color:var(--mute)';
     const bt=el('div','bt');if(st){const eq=txt('button','ubtn',G.team.includes(selH)?'Quitar del equipo':'Equipar');eq.dataset.eq=selH;const tr=el('button','ubtn evo');tr.dataset.tr=selH;bt.append(eq,tr);
       sheetUpd.push(()=>{const c=heroTrainCost(st),cap=heroLvlCap(h[3]);if((st.lvl||0)>=cap){tr.textContent='Nivel máximo ('+(cap+1)+')';tr.disabled=true;return}tr.innerHTML='Entrenar ';const cc=el('span','cost',SV.coin);cc.append(fmt(c));tr.append(cc);tr.disabled=G.gold<c})}else bt.append(txt('div','s','Consíguelo en el Portal de héroes'));
     dt.append(pt,nm,tt,ps,bt);Bd.append(dt);
@@ -2504,7 +2510,7 @@ function openShop(t){shopTab=t||shopTab;const o=$('shop');o.hidden=false;documen
     const g=el('div','grid2');[[100,'0,99'],[550,'4,99'],[1200,'9,99'],[2600,'19,99']].forEach(([n,p],i)=>{const c=el('div','uc');c.append(el('div','hx',SV.cgem),txt('div','v',fmt(n)+' gemas'),txt('div','d',i?'+'+[0,10,20,30][i]+'% extra':'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='g'+n;b.dataset.price=p;c.append(b);g.append(c)});B.append(g);
     B.append(txt('h3','fd mfrh','Fragmentos míticos'));
 
-    const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[110,'14,99','+20% extra'],[250,'29,99','+25% extra']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
+    const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[160,'14,99','Despierta un mítico'],[350,'29,99','Mejor valor']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
     {const ak=txt('button','gbtn shk','Ver aspectos ›');ak.dataset.sh='aspectos';B.append(ak)}
     B.append(txt('p','rsub','Los fragmentos también se ganan jugando: historia, jefe mundial, torre, pase y misiones.'));
   }else if(shopTab==='pase'){
@@ -2765,7 +2771,7 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
 
 /* ---------- SISTEMA MÍTICO ---------- */
 SV.mfr='<svg class="ico" viewBox="0 0 20 20"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a6a"/><stop offset=".35" stop-color="#fff06a"/><stop offset=".65" stop-color="#6ac8ff"/><stop offset="1" stop-color="#c88aff"/></linearGradient></defs><path d="M10 1l6 5-2 12H6L4 6z" fill="url(#pg)" stroke="#2a0a3a" stroke-width="1.3"/><path d="M10 1v17M4 6h12" stroke="#fff8" stroke-width=".8"/></svg>';
-const MFR_NEED=100,mfrAsc=st=>50*st;
+const MFR_NEED=150,mfrAsc=st=>50*st;
 let mythSel=0;const mythList=()=>HEROES[G.fac].filter(h=>h[3]===4);const mythOf=()=>{const L=mythList();return L[Math.min(mythSel,L.length-1)]};
 function mythPop(){const h=mythOf();if(!h)return;const id=h[0],st=G.heroes[id],ready=!!MYTH_READY[id],b=el('div','mythbox');
   const L=mythList();if(L.length>1){const sel=el('div','mythsel');L.forEach((x,i)=>{const bt=el('button','msel'+(i===mythSel?' on':''));bt.dataset.msel=i;if(MYTH_READY[x[0]]&&imgs['h_'+x[0]])bt.append(cvIcon('h_'+x[0],44,!G.heroes[x[0]]));else bt.textContent='?';if(G.heroes[x[0]])bt.append(txt('i','','★'+G.heroes[x[0]].stars));sel.append(bt)});b.append(sel)}
@@ -2803,7 +2809,9 @@ function timeResume(){const cvs=document.getElementById('cv');cvs.style.filter='
 /* ---------- HUD de poder (referencia: Legend of Mushroom / MapleStory Idle / AFK Journey) ---------- */
 // Poder recomendado medido con simulaciones del combate real (calib.js): umbral de victoria ≈ e^(8.69+0.139·w).
 // ×1.15 para que "recomendado" signifique ~65% de victoria; más suave en las primeras oleadas; extra en jefes.
-function wavePow(w){const base=Math.exp(8.692+.1394*w)*1.15,early=Math.min(1,.35+.08*w),boss=w%10===0?1.5:w%5===0?1.15:1;return base*early*boss}
+// Poder recomendado. Hasta la 40: curva medida con el simulador. Después de la 40 la dificultad real crece más lento
+// (medido hasta la 100 con renacimientos: ×e^0,11 por oleada), así que la curva cambia de pendiente.
+function wavePow(w){const lw=Math.min(w,40),base=Math.exp(8.692+.1394*lw+(w>40?.11*(w-40):0))*1.15*(w>40?1-.2*Math.min(1,(w-40)/15):1),early=Math.min(1,.2+.08*w),boss=w%10===0?1.2:w%5===0?1.15:1;return base*early*boss}
 const winP=(p,r)=>{const x=Math.pow(Math.max(1,p)/Math.max(1,r),4);return x/(x+1)};
 function bossIcon(key,sz){const S=typeof SPRM!=='undefined'&&SPRM[key];if(!S||!imgs[key])return cvIcon(key,sz);const c=document.createElement('canvas');c.width=sz;c.height=sz;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const f=Math.max(S.fw,S.fh);x.drawImage(imgs[key],0,0,S.fw,S.fh,(sz-sz*S.fw/f)/2,(sz-sz*S.fh/f)/2,sz*S.fw/f,sz*S.fh/f);return c}
 const recPow=()=>wavePow(typeof effWave==='function'?effWave():G.wave);
@@ -2839,7 +2847,7 @@ setInterval(()=>{try{chalUpd()}catch(e){}},700);
 
 /* ---------- Desglose de poder ---------- */
 function powParts(){const b=bonus();let tr=0;ids().forEach((id,i)=>{const T=TIERS[i];tr+=G.own[id]*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])});
-  const up=tr*(Math.sqrt((1+b.atk)*(1+b.hp))-1);let he=0;for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);he+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st)*3}}
+  const up=tr*(Math.sqrt((1+b.atk)*(1+b.hp))-1);let he=0;for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);he+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st,id)*hWave(G.best)*3}}
   return [['Tropas y niveles',tr*10,'#6ac8ff','army'],['Mejoras y bonos',up*10,'#ffd24a','eco'],['Héroes del equipo',he*10,'#c88aff','heroes']]}
 function powBox(){const P=powParts(),T=P.reduce((a,p)=>a+p[1],0)||1,box=el('div','powbox');
   box.append(el('div','pbt','<span>Poder de combate</span><b>'+fmt(power())+'</b>'));
@@ -3160,7 +3168,23 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Compras simuladas (jugador que paga): dar un héroe o gemas.
     giveHero(id,stars){if(!heroOf(id))return false;G.heroes[id]=G.heroes[id]||{stars:0,lvl:0};G.heroes[id].stars=Math.max(G.heroes[id].stars,stars||1);if(!G.team.includes(id)){G.team.unshift(id);G.team=G.team.slice(0,3)}return true},
     addGems(n){G.gems+=n;return G.gems},
+    save:()=>JSON.parse(JSON.stringify(G)),power:()=>Math.round(power()),
+    // Recompensas que un jugador real reclama: misiones (y cofre diario), ruta de 7 días, calendario y pase gratis. Devuelve gemas ganadas.
+    claimAll(){const g0=G.gems;try{ensureMissions()}catch(e){}
+      if(G.ms){G.ms.list.forEach((m,i)=>{if(!m.c&&m.p>=m.n)claim(i,true)});if(!G.ms.bonus&&G.ms.list.every(m=>m.c)){G.ms.bonus=true;gainGems(100);G.mfr=(G.mfr||0)+2}}
+      if(G.r7){const day=dayNum()-G.r7.start+1;R7.forEach((r,i)=>{if(!G.r7.c.includes(i)&&i+1<=day&&r[1]()){G.r7.c.push(i);grant(r[2].map(x=>Object.assign({},x)))}})}
+      if(G.cal&&G.cal.last!==dayNum()){const nx=(G.cal.d%7)+1;G.cal.d=nx;G.cal.last=dayNum();grant(CAL[nx-1].map(x=>Object.assign({},x)))}
+      if(G.bp){const lv=Math.min(BPL,Math.floor((G.bp.xp||0)/100));for(let l=1;l<=lv;l++)if(!G.bp.fc.includes(l)){G.bp.fc.push(l);grant(bpFree(l).map(x=>Object.assign({},x)))}}
+      return G.gems-g0},
+    useFreeTen(){if(!(G.freeTen>0))return 0;try{pull('h',10)}catch(e){}return 10},
+    // Formación: poder con cada una (la IA elige la mejor) y cambiarla.
+    forms:()=>Object.keys(FORMS).map(k=>{const o=G.form;G.form=k;const p=Math.round(power());G.form=o;return{k,p}}),
+    setForm(k){if(!FORMS[k])return false;G.form=k;return true},
+    // Renacer: esencias que daría y renacer (reinicia la campaña, conserva héroes y gemas; cada esencia +4% permanente).
+    essGain:()=>essGain(),rebirth(){const n=essGain();if(n<1)return 0;rebirth();closeOverlays();return n},
     heroPullCost:n=>pullCost('h',n),
+    // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
+    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
       vQ=[];cineBusy=false;let n=0;while(n<30*240){tick(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();

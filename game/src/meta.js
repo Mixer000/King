@@ -216,7 +216,7 @@ function openShop(t){shopTab=t||shopTab;const o=$('shop');o.hidden=false;documen
     const g=el('div','grid2');[[100,'0,99'],[550,'4,99'],[1200,'9,99'],[2600,'19,99']].forEach(([n,p],i)=>{const c=el('div','uc');c.append(el('div','hx',SV.cgem),txt('div','v',fmt(n)+' gemas'),txt('div','d',i?'+'+[0,10,20,30][i]+'% extra':'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='g'+n;b.dataset.price=p;c.append(b);g.append(c)});B.append(g);
     B.append(txt('h3','fd mfrh','Fragmentos míticos'));
 
-    const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[110,'14,99','+20% extra'],[250,'29,99','+25% extra']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
+    const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[160,'14,99','Despierta un mítico'],[350,'29,99','Mejor valor']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
     {const ak=txt('button','gbtn shk','Ver aspectos ›');ak.dataset.sh='aspectos';B.append(ak)}
     B.append(txt('p','rsub','Los fragmentos también se ganan jugando: historia, jefe mundial, torre, pase y misiones.'));
   }else if(shopTab==='pase'){
@@ -477,7 +477,7 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
 
 /* ---------- SISTEMA MÍTICO ---------- */
 SV.mfr='<svg class="ico" viewBox="0 0 20 20"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a6a"/><stop offset=".35" stop-color="#fff06a"/><stop offset=".65" stop-color="#6ac8ff"/><stop offset="1" stop-color="#c88aff"/></linearGradient></defs><path d="M10 1l6 5-2 12H6L4 6z" fill="url(#pg)" stroke="#2a0a3a" stroke-width="1.3"/><path d="M10 1v17M4 6h12" stroke="#fff8" stroke-width=".8"/></svg>';
-const MFR_NEED=100,mfrAsc=st=>50*st;
+const MFR_NEED=150,mfrAsc=st=>50*st;
 let mythSel=0;const mythList=()=>HEROES[G.fac].filter(h=>h[3]===4);const mythOf=()=>{const L=mythList();return L[Math.min(mythSel,L.length-1)]};
 function mythPop(){const h=mythOf();if(!h)return;const id=h[0],st=G.heroes[id],ready=!!MYTH_READY[id],b=el('div','mythbox');
   const L=mythList();if(L.length>1){const sel=el('div','mythsel');L.forEach((x,i)=>{const bt=el('button','msel'+(i===mythSel?' on':''));bt.dataset.msel=i;if(MYTH_READY[x[0]]&&imgs['h_'+x[0]])bt.append(cvIcon('h_'+x[0],44,!G.heroes[x[0]]));else bt.textContent='?';if(G.heroes[x[0]])bt.append(txt('i','','★'+G.heroes[x[0]].stars));sel.append(bt)});b.append(sel)}
@@ -515,7 +515,9 @@ function timeResume(){const cvs=document.getElementById('cv');cvs.style.filter='
 /* ---------- HUD de poder (referencia: Legend of Mushroom / MapleStory Idle / AFK Journey) ---------- */
 // Poder recomendado medido con simulaciones del combate real (calib.js): umbral de victoria ≈ e^(8.69+0.139·w).
 // ×1.15 para que "recomendado" signifique ~65% de victoria; más suave en las primeras oleadas; extra en jefes.
-function wavePow(w){const base=Math.exp(8.692+.1394*w)*1.15,early=Math.min(1,.35+.08*w),boss=w%10===0?1.5:w%5===0?1.15:1;return base*early*boss}
+// Poder recomendado. Hasta la 40: curva medida con el simulador. Después de la 40 la dificultad real crece más lento
+// (medido hasta la 100 con renacimientos: ×e^0,11 por oleada), así que la curva cambia de pendiente.
+function wavePow(w){const lw=Math.min(w,40),base=Math.exp(8.692+.1394*lw+(w>40?.11*(w-40):0))*1.15*(w>40?1-.2*Math.min(1,(w-40)/15):1),early=Math.min(1,.2+.08*w),boss=w%10===0?1.2:w%5===0?1.15:1;return base*early*boss}
 const winP=(p,r)=>{const x=Math.pow(Math.max(1,p)/Math.max(1,r),4);return x/(x+1)};
 function bossIcon(key,sz){const S=typeof SPRM!=='undefined'&&SPRM[key];if(!S||!imgs[key])return cvIcon(key,sz);const c=document.createElement('canvas');c.width=sz;c.height=sz;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const f=Math.max(S.fw,S.fh);x.drawImage(imgs[key],0,0,S.fw,S.fh,(sz-sz*S.fw/f)/2,(sz-sz*S.fh/f)/2,sz*S.fw/f,sz*S.fh/f);return c}
 const recPow=()=>wavePow(typeof effWave==='function'?effWave():G.wave);
@@ -551,7 +553,7 @@ setInterval(()=>{try{chalUpd()}catch(e){}},700);
 
 /* ---------- Desglose de poder ---------- */
 function powParts(){const b=bonus();let tr=0;ids().forEach((id,i)=>{const T=TIERS[i];tr+=G.own[id]*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])});
-  const up=tr*(Math.sqrt((1+b.atk)*(1+b.hp))-1);let he=0;for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);he+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st)*3}}
+  const up=tr*(Math.sqrt((1+b.atk)*(1+b.hp))-1);let he=0;for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);he+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st,id)*hWave(G.best)*3}}
   return [['Tropas y niveles',tr*10,'#6ac8ff','army'],['Mejoras y bonos',up*10,'#ffd24a','eco'],['Héroes del equipo',he*10,'#c88aff','heroes']]}
 function powBox(){const P=powParts(),T=P.reduce((a,p)=>a+p[1],0)||1,box=el('div','powbox');
   box.append(el('div','pbt','<span>Poder de combate</span><b>'+fmt(power())+'</b>'));
@@ -872,7 +874,23 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Compras simuladas (jugador que paga): dar un héroe o gemas.
     giveHero(id,stars){if(!heroOf(id))return false;G.heroes[id]=G.heroes[id]||{stars:0,lvl:0};G.heroes[id].stars=Math.max(G.heroes[id].stars,stars||1);if(!G.team.includes(id)){G.team.unshift(id);G.team=G.team.slice(0,3)}return true},
     addGems(n){G.gems+=n;return G.gems},
+    save:()=>JSON.parse(JSON.stringify(G)),power:()=>Math.round(power()),
+    // Recompensas que un jugador real reclama: misiones (y cofre diario), ruta de 7 días, calendario y pase gratis. Devuelve gemas ganadas.
+    claimAll(){const g0=G.gems;try{ensureMissions()}catch(e){}
+      if(G.ms){G.ms.list.forEach((m,i)=>{if(!m.c&&m.p>=m.n)claim(i,true)});if(!G.ms.bonus&&G.ms.list.every(m=>m.c)){G.ms.bonus=true;gainGems(100);G.mfr=(G.mfr||0)+2}}
+      if(G.r7){const day=dayNum()-G.r7.start+1;R7.forEach((r,i)=>{if(!G.r7.c.includes(i)&&i+1<=day&&r[1]()){G.r7.c.push(i);grant(r[2].map(x=>Object.assign({},x)))}})}
+      if(G.cal&&G.cal.last!==dayNum()){const nx=(G.cal.d%7)+1;G.cal.d=nx;G.cal.last=dayNum();grant(CAL[nx-1].map(x=>Object.assign({},x)))}
+      if(G.bp){const lv=Math.min(BPL,Math.floor((G.bp.xp||0)/100));for(let l=1;l<=lv;l++)if(!G.bp.fc.includes(l)){G.bp.fc.push(l);grant(bpFree(l).map(x=>Object.assign({},x)))}}
+      return G.gems-g0},
+    useFreeTen(){if(!(G.freeTen>0))return 0;try{pull('h',10)}catch(e){}return 10},
+    // Formación: poder con cada una (la IA elige la mejor) y cambiarla.
+    forms:()=>Object.keys(FORMS).map(k=>{const o=G.form;G.form=k;const p=Math.round(power());G.form=o;return{k,p}}),
+    setForm(k){if(!FORMS[k])return false;G.form=k;return true},
+    // Renacer: esencias que daría y renacer (reinicia la campaña, conserva héroes y gemas; cada esencia +4% permanente).
+    essGain:()=>essGain(),rebirth(){const n=essGain();if(n<1)return 0;rebirth();closeOverlays();return n},
     heroPullCost:n=>pullCost('h',n),
+    // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
+    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
       vQ=[];cineBusy=false;let n=0;while(n<30*240){tick(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();
