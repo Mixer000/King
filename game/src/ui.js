@@ -18,7 +18,7 @@ const SV={
  cgem:'<svg viewBox="0 0 24 24"><path d="M12 2l9 8-9 12-9-12z" fill="#b07aff" stroke="#3a1a6a" stroke-width="1.5"/><path d="M12 2l4 8H8z" fill="#efe0ff"/></svg>'
 };
 const MICO={kills:'sword',wins:'flag',bosses:'crown',pulls:'cgem',heroPull:'cgem',skills:'star',ups:'up',gold:'bag'};
-function icon(c,key,sz){c.width=sz;c.height=sz;const x=c.getContext('2d');x.clearRect(0,0,sz,sz);x.imageSmoothingEnabled=false;if(!imgs[key])return;x.drawImage(imgs[key],AX-24,2*FH+AY-46,48,48,0,0,sz,sz)}
+function icon(c,key,sz){c.width=sz;c.height=sz;const x=c.getContext('2d');x.clearRect(0,0,sz,sz);x.imageSmoothingEnabled=false;if(!imgs[key])return;const M=typeof SPRM!=='undefined'&&SPRM[key];if(M){const k=sz/Math.max(M.fw,M.fh);x.imageSmoothingEnabled=true;x.drawImage(imgs[key],0,M.fh,M.fw,M.fh,(sz-M.fw*k)/2,(sz-M.fh*k)/2,M.fw*k,M.fh*k);return}x.drawImage(imgs[key],AX-24,2*FH+AY-46,48,48,0,0,sz,sz)}
 function cvIcon(key,sz,dark){const c=document.createElement('canvas');icon(c,key,sz);if(dark){const x=c.getContext('2d');x.globalCompositeOperation='source-in';x.fillStyle='#0b0806';x.fillRect(0,0,sz,sz)}return c}
 // Íconos propios de las 3 habilidades del ejército (PixelLab): sk_icons.png, 6×64 px (Humanos 0-2, Monstruos 3-5)
 const SKI=new Image();SKI.src='sk_icons.png';
