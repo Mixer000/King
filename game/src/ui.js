@@ -31,13 +31,28 @@ const txt=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;e.textC
 let tab=null,mult=1,selH=null,pk='h',showOdds=false,reinoSub='train',sheetUpd=[];
 /* ---------- HUD ---------- */
 // Ofertas: tiempo hasta el próximo pack semanal (o "¡Nuevo!" si falta el de bienvenida)
+// ---- Desbloqueo progresivo (rediseño v3) ----
+// [clave, oleada, nombre, botón al que apunta la manito]
+const UNL=[['heroes',3,'Héroes','[data-nav="heroes"]'],['missions',5,'Misiones','#hubBtn'],['cal',5,'Diario','#hubBtn'],['form',8,'Formación','[data-nav="army"]'],['combos',10,'Combos de clase','[data-nav="army"]'],['pass',10,'Pase','#hubBtn'],
+  ['tower',12,'Aventuras: Torre','[data-nav="adv"]'],['eco',15,'Reino','#hubBtn'],['arena',20,'Arena','[data-nav="adv"]'],['rank',20,'Ranking','#hubBtn'],['wb',25,'Jefe mundial','[data-nav="adv"]']];
+const UNLW=k=>(UNL.find(x=>x[0]===k)||[0,0])[1];
+function unl(k){if(!G||G.pro)return true;const u=UNL.find(x=>x[0]===k);return !u||(G.best||0)>=u[1]}
+function unlTick(){if(!G||G.pro)return;
+  // primera vez (partida antigua o nueva): lo ya alcanzado queda desbloqueado sin avisos en cadena
+  if(!Array.isArray(G.unl)){G.unl=UNL.filter(u=>(G.best||0)>=u[1]).map(u=>u[0]);return}
+  const nw=UNL.filter(u=>(G.best||0)>=u[1]&&!G.unl.includes(u[0]));if(!nw.length)return;
+  nw.forEach(u=>G.unl.push(u[0]));G.unlHand=nw[nw.length-1][0];banner('¡Nuevo!',nw.map(x=>x[2]).join(' · '));try{sfx('legend',{vol:.7})}catch(e){}buildHUD();save()}
+function applyUnl(){if(!G)return;const hide=(sel,k)=>{const e=document.querySelector(sel);if(e)e.hidden=!unl(k)};
+  hide('#sbMis','missions');hide('#sbCal','cal');hide('#sbPass','pass');hide('#sbEco','eco');hide('#sbRank','rank');
+  const cm=$('combos');if(cm)cm.hidden=!unl('combos');
+  if(G.unlHand){const u=UNL.find(x=>x[0]===G.unlHand),e=u&&document.querySelector(u[3]),d=e&&e.querySelector('.dot');if(d)d.hidden=false}}
 function offerTick(){const t=$('offT');if(!t)return;let s='';if(!G.shop.welcome)s='¡Nueva!';else if(G.shop.mweek!==weekNum()){const now=new Date(),end=new Date(now);end.setHours(24,0,0,0);const d=(7-((dayNum()+3)%7)-1),ms=end-now+d*864e5,h=Math.floor(ms/36e5);s=h>=24?Math.floor(h/24)+'d '+(h%24)+'h':h+'h '+Math.floor(ms%36e5/6e4)+'m'}if(t._s!==s){t.textContent=s;t._s=s}$('offerBtn').classList.toggle('hot',!!s)}
 function buildHUD(){
   const f=FAC[G.fac],sb=$('skillbar');sb.textContent='';
   const cb=sb;$('ctrlB').textContent='';const a=el('button','rbtn auto','A');a.id='autoBtn';a.setAttribute('aria-pressed',G.auto);a.setAttribute('aria-label','Habilidades automáticas');cb.append(a);const spB=[];
   const sp=el('button','rbtn auto spd','x'+G.spd);sp.id='spdBtn';sp.setAttribute('aria-pressed',G.spd>1);sp.setAttribute('aria-label','Velocidad del juego');spB.push(sp);
   const hb=el('button','rbtn auto hubb','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#f2c24a" stroke-width="3" stroke-linecap="round"/></svg>');hb.id='hubBtn';hb.setAttribute('aria-label','Menú');const hd=el('i','dot');hd.id='hubDot';hd.hidden=true;hb.append(hd);spB.push(hb);
-  for(let k=0;k<3;k++){const id=G.team[k],ok=id&&G.heroes[id],b=el('button','hslot'+(ok?'':' empty'));if(ok){b.dataset.hcast=id;b.setAttribute('aria-label','Habilidad de '+heroOf(id)[1]+': '+HSK[id][0]);b.append(cvIcon('h_'+id,40),el('i','en'))}else{b.dataset.nav='heroes';b.setAttribute('aria-label','Héroes')}sb.append(b)}
+  for(let k=0;k<(unl('heroes')?3:0);k++){const id=G.team[k],ok=id&&G.heroes[id],b=el('button','hslot'+(ok?'':' empty'));if(ok){b.dataset.hcast=id;b.setAttribute('aria-label','Habilidad de '+heroOf(id)[1]+': '+HSK[id][0]);b.append(cvIcon('h_'+id,40),el('i','en'))}else{b.dataset.nav='heroes';b.setAttribute('aria-label','Héroes')}sb.append(b)}
   const ic=[G.fac==='monstruos'?'spikes':'impact','healring','firering'];
   f.sk.forEach(([n,d],i)=>{const b=el('button','rbtn');b.dataset.s=i;b.title=n+': '+d;b.setAttribute('aria-label',n);const c=document.createElement('canvas');skIcon(c,i,ic[i]);b.append(c,el('div','cd'));sb.append(b)});
   spB.forEach(x=>sb.append(x));
@@ -45,9 +60,9 @@ function buildHUD(){
   $('pName').textContent=G.name;buildNav();
 }
 function buildNav(){
-  const n=$('nav');n.textContent='';
+  const n=$('nav');n.textContent='';n.style.setProperty('--nn',1+(unl('heroes')?1:0)+1+(unl('tower')?1:0)+1);
   const items=[['army','Ejército',()=>cvIcon(ids()[0]+'_'+formOf(G.lvl[ids()[0]]),38)],['heroes','Héroes',()=>G.team[0]&&G.heroes[G.team[0]]?cvIcon('h_'+G.team[0],38):el('span','',SV.helm)],['portal','Invocar'],['adv','Aventuras',()=>el('span','',SV.tower)],['shop','Tienda',()=>el('span','',SV.shop)]];
-  items.forEach(([k,l,ic])=>{
+  items.forEach(([k,l,ic])=>{if((k==='heroes'&&!unl('heroes'))||(k==='adv'&&!unl('tower')))return;
     if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb','<span>'+(tab?'✕':'Invocar')+'</span>'));b.append(el('i','dot'));b.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
     const on=tab===k||(k==='adv'&&['dungeon','arena'].includes(tab));const b=el('button','nb'+(on?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='adv'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
@@ -63,13 +78,14 @@ function refreshUI(){
   else{bar.classList.remove('boss');const p=phase==='battle'?Math.min(1,waveKills/Math.max(1,waveTotal*(waveBoss?.75:1))):phase==='won'?1:0;bar.style.width=(p*100)+'%';$('stKc').textContent=phase==='march'?'En marcha…':Math.min(waveKills,waveTotal)+'/'+waveTotal}
   $('bossI').classList.toggle('on',!!B);$('stTr').classList.toggle('bf',!!B||!!G.mode);
   // guía
-  const g=guidePick(),gb=$('guide');gb.hidden=!g;
+  const g=unl('missions')?guidePick():null,gb=$('guide');gb.hidden=!g;
   if(g){if(g.chest){const ok=G.ms.list.every(m=>m.c);$('gT').textContent='Cofre diario';$('gD').textContent=ok?'¡Listo para abrir!':'Completa las 5 misiones';$('gR').innerHTML=SV.gem+'100';gb.classList.toggle('ok',ok)}
     else{const def=MPOOL.find(x=>x[0]===g.m.k);$('gT').textContent='Misión';$('gD').textContent=def[1].replace('{n}',fmt(g.m.n))+' ['+fmt(g.m.p)+'/'+fmt(g.m.n)+']';$('gR').innerHTML=SV.gem+g.m.g;gb.classList.toggle('ok',g.m.p>=g.m.n)}}
   // habilidades
   document.querySelectorAll('#skillbar [data-hcast]').forEach(b=>{const u=units.find(x=>x.hid===b.dataset.hcast&&!x.dead);const e=u?u.en:0;b.style.setProperty('--e',e+'%');b.classList.toggle('ready',!!u&&e>=100&&phase==='battle')});
   document.querySelectorAll('#skillbar [data-s]').forEach(b=>{const i=+b.dataset.s,cd=b.querySelector('.cd');cd.style.setProperty('--p',(cds[i]/SKCD[i]*100)+'%');cd.textContent=cds[i]>0?Math.ceil(cds[i]):'';b.classList.toggle('ready',phase==='battle'&&cds[i]<=0)});
   // puntos rojos
+  try{unlTick();applyUnl()}catch(e){}
   {const hd=$('hubDot');if(hd)hd.hidden=![...document.querySelectorAll('#hub .dot')].some(x=>!x.hidden);offerTick()}
   const today=new Date().toDateString(),d=(k,v)=>{const e=$('dot-'+k);if(e)e.hidden=!v};
   d('portal',!tab&&(G.free.h!==today||G.free.t!==today||G.gems>=100));d('missions',G.ms.list.some(m=>!m.c&&m.p>=m.n)||(!G.ms.bonus&&G.ms.list.every(m=>m.c)));
@@ -127,7 +143,7 @@ function armySheet(H,Bd,F,f){
     Bd.append(txt('p','rsub','La formación decide en qué orden y en qué filas salen tus tropas.'));const p=el('div','fgrid');Object.entries(FORMS).forEach(([k,fm])=>{const b=el('button','fcard'+(G.form===k?' on':''));b.dataset.form=k;b.append(txt('b','',fm[0]),txt('span','',fm[1]));p.append(b)});Bd.append(p)}
   else if(armySub==='combos'){Bd.append(txt('p','rsub','Combina clases en tu ejército para activar bonos.'));Bd.append(comboPanel())}
   // sub-pestañas abajo
-  const st=el('div','subtabs');[['tropas','Tropas'],['formacion','Formación'],['combos','Combos']].forEach(([k,l])=>{const b=txt('button','stab'+(armySub===k?' on':''),l);b.dataset.asub=k;st.append(b)});F.hidden=false;F.append(st)}
+  const st=el('div','subtabs');[['tropas','Tropas'],['formacion','Formación'],['combos','Combos']].filter(([k])=>k==='tropas'||unl(k==='formacion'?'form':'combos')).forEach(([k,l])=>{const b=txt('button','stab'+(armySub===k?' on':''),l);b.dataset.asub=k;st.append(b)});F.hidden=false;F.append(st)}
 function renderSheet(){
   if(!G||!tab)return;const H=$('shead'),Bd=$('sbody'),F=$('sfoot');H.textContent='';Bd.textContent='';F.textContent='';F.hidden=true;sheetUpd=[];
   const f=FAC[G.fac];
@@ -150,7 +166,7 @@ function renderSheet(){
   else if(tab==='portal'){renderPortal(H,Bd)}
   else if(tab==='adv'){
     H.append(txt('h2','','Aventuras'));const c=chalBody(),ar=el('div','mc');ar.append(el('div','mi',SV.sword));const am=el('div','');am.append(txt('div','n','Arena'),txt('div','s','Pelea contra ejércitos de otros jugadores'),el('div','rw',SV.gem+' gemas por victoria'));
-    const ab=txt('button','ubtn cl',G.best<5?'🔒 Oleada 5':'Entrar');ab.dataset.nav='arena';ab.disabled=G.best<5;ar.append(am,ab);c.append(ar);Bd.append(c)}
+    const ab=txt('button','ubtn cl',unl('arena')?'Entrar':'🔒 Oleada '+UNLW('arena'));ab.dataset.nav='arena';ab.disabled=!unl('arena');ar.append(am,ab);c.append(ar);Bd.append(c)}
   else if(tab==='dungeon'){
     H.append(txt('h2','','Mazmorras'),txt('span','chip','Torre · Jefe mundial'));Bd.append(chalBody());
   }
@@ -212,6 +228,7 @@ document.addEventListener('click',e=>{
   if(!G)return;
   if(b.closest('#hub')&&b.classList.contains('hi'))$('hub').hidden=true;
   if(metaClick(b)){refreshUI();return}
+  if(G&&G.unlHand){const u=UNL.find(x=>x[0]===G.unlHand);if(u&&b.matches(u[3]))G.unlHand=null}
   if(b.dataset.asub){armySub=b.dataset.asub;armySel=-1;renderSheet();return}
   if(b.dataset.asel!==undefined){armySel=+b.dataset.asel;renderSheet();$('sbody').scrollTop=0;return}
   if(b.dataset.nav){const n=b.dataset.nav;if(n==='center'){openTab(tab?null:'portal')}else if(n==='shop'){openShop('ofertas')}else if(n==='adv'&&['adv','dungeon','arena'].includes(tab)){openTab(null)}else openTab(tab===n?null:n)}

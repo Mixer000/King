@@ -104,6 +104,7 @@ function tutTarget(){if(!G)return null;if(!$('gacha').hidden||!$('pop').hidden||
   if(G.pro){const r=document.querySelector('#skillbar .hslot.ready');return r?[r,'¡Toca a tu héroe!']:null}
   if(G.tut===1){if(phase!=='battle'||cds[0]>0)return null;if(tab){return null}return[document.querySelector('[data-s="0"]'),'Lanza un ataque especial']}
   if(G.tut===2){if(tab!=='portal')return[document.querySelector('[data-nav="center"]'),'¡Regalo! 10 invocaciones gratis'];if(pk!=='h')return[document.querySelector('[data-pk="h"]'),'Portal de héroes'];return[document.querySelector('[data-pull="h"][data-n="10"]'),'Invoca x10 gratis']}
+  if(G.tut>3&&G.unlHand&&!tab){const u=UNL.find(x=>x[0]===G.unlHand),e=u&&document.querySelector(u[3]);if(e&&e.offsetParent)return[e,'¡Nuevo! '+u[2]]}
   if(G.tut===3){if(tab!=='army')return[document.querySelector(tab?'[data-nav="army"]':'[data-nav="army"]'),'Mejora tus tropas'];return[document.querySelector('[data-up="0"]'),'Toca Mejorar']}
   return null}
 function tutTick(){const h=$('hand');const T=tutTarget();if(!T||!T[0]){h.hidden=true;return}
@@ -172,7 +173,7 @@ function chalBody(){const d=dayNum();if(G.wb.day!==d){G.wb.day=d;G.wb.tries=3}
   const b=el('div','chal');
   const t=el('div','mc');t.append(el('div','mi',SV.tower));const tm=el('div','');tm.append(txt('div','n','Torre infinita'),txt('div','s','Piso actual '+G.tw.f+' · Récord '+G.tw.best),el('div','rw',SV.gem+' gemas y oro por cada piso'));const tb=txt('button','ubtn cl','Entrar');tb.dataset.mode='tower';t.append(tm,tb);
   const w=el('div','mc chest');w.append(el('div','mi',SV.crown));const wm=el('div','');wm.append(txt('div','n','Jefe mundial: Dragón ancestral'),txt('div','s','40 s para hacer todo el daño posible · récord '+fmt(G.wb.best)),el('div','rw','Intentos hoy: '+G.wb.tries+'/3'));const wbb=txt('button','ubtn evo cl','Atacar');wbb.dataset.mode='wb';wbb.disabled=G.wb.tries<=0;w.append(wm,wbb);
-  b.append(t,w);if(G.best<8){b.append(txt('p','rsub','Se desbloquean en la oleada 8.'));tb.disabled=wbb.disabled=true}
+  b.append(t,w);if(!unl('tower')){tb.disabled=true;tb.textContent='🔒 Oleada '+UNLW('tower')}if(!unl('wb')){wbb.disabled=true;wbb.textContent='🔒 Oleada '+UNLW('wb')}
   return b}
 function challengesPop(){openTab('dungeon')}
 
@@ -243,7 +244,7 @@ function metaUI(){if(!G)return;comboTick();
   else if(G.pro)$('stTitle').textContent='Prólogo · La última batalla';
   $('offerBtn').hidden=!!G.pro;if(G.pro)$('guide').hidden=true;
   const d=(k,v)=>{const e=$('sd-'+k);if(e)e.hidden=!v};const lvl=Math.floor(G.bp.xp/100);
-  d('cal',G.cal.last!==dayNum()&&G.tut>=2);d('r7',R7.some((r,i)=>!G.r7.c.includes(i)&&i+1<=dayNum()-G.r7.start+1&&r[1]()));d('shop',!G.shop.welcome||Array.from({length:lvl},(_,i)=>i+1).some(l=>!G.bp.fc.includes(l)));d('chal',G.best>=8&&(G.wb.day!==dayNum()||G.wb.tries>0));
+  d('cal',G.cal.last!==dayNum()&&G.tut>=2);d('r7',R7.some((r,i)=>!G.r7.c.includes(i)&&i+1<=dayNum()-G.r7.start+1&&r[1]()));d('shop',!G.shop.welcome||Array.from({length:lvl},(_,i)=>i+1).some(l=>!G.bp.fc.includes(l)));d('chal',unl('tower')&&(G.wb.day!==dayNum()||G.wb.tries>0));
   tutTick()}
 function metaSheet(H,Bd){
   if(tab==='army'){const ln=lostN();if(ln){const rb=el('div','lostbar');const bt=txt('button','ubtn evo','');bt.id='refillBtn';rb.append(txt('span','','⚔ '+ln+' bajas'),bt);Bd.prepend(rb);sheetUpd.push(()=>{const ok=phase!=='battle';bt.disabled=!ok||!lostN();bt.textContent=ok?'Reponer ('+fmt(refillCost())+' oro)':'Tras el jefe';})}
@@ -650,7 +651,7 @@ let ARENA=null;
 async function arenaLoad(){const r=await api('GET','/s/'+ACC.srv+'/arena');if(r.s===200){ARENA=r.j;return true}ARENA={err:r.s===0?'Sin conexión':'No se pudo cargar la Arena'};return false}
 function arenaRender(H,Bd,F){H.append(txt('h2','','Arena'));
   if(!online()){Bd.append(txt('p','rsub','Necesitas conexión a internet para la Arena.'));return}
-  if(G.best<5){Bd.append(txt('p','rsub','La Arena se desbloquea en la oleada 5.'));return}
+  if(!unl('arena')){Bd.append(txt('p','rsub','La Arena se desbloquea en la oleada '+UNLW('arena')+'.'));return}
   if(!ARENA){Bd.append(txt('p','rsub','Buscando rivales…'));arenaLoad().then(()=>{if(tab==='arena')renderSheet()});return}
   if(ARENA.err){Bd.append(txt('p','rsub',ARENA.err));F.hidden=false;const rf=txt('button','gbtn','Reintentar');rf.id='arRef';F.append(rf);return}
   const me=ARENA.me;H.append(txt('span','chip','🏆 '+me.rating+' pts · '+me.w+'V '+me.l+'D'));
