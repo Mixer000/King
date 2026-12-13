@@ -118,6 +118,13 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (GACHA) await S('useFreeTen()');
     if (GACHA) { await S('freePulls()'); if ((await S('state()')).gems >= await S('heroPullCost(10)')) pulls.h += await S('summonHeroes(10)'); } // 7) héroes con gemas
     if (SMART) await smartEquip(); else await S('equipBest()');
+    if (SMART && (await S('arbFree()')) > 0) {                                                       //    gastar esencias en el árbol
+      const ar = await S('army()'), rc = {}; ar.forEach(t => { if (t.own) rc[t.role] = (rc[t.role] || 0) + t.own; });
+      const top = Object.keys(rc).filter(r => r !== 'healer').sort((a, b) => rc[b] - rc[a])[0];
+      const PRI = ['marcha', 'filo', 'coraza', 'botin', 'jefes', 'mando', 'estandarte', 'm_' + top, 'recl', 'teso', 'instr', 'energ', 'vet', 'cofre', 'x3'];
+      for (let it = 0; it < 60; it++) { const T = await S('arb()'), free = await S('arbFree()');
+        const c = T.filter(n => PRI.includes(n.k) && !n.lock && n.lv < n.max && n.cost <= free).sort((a, b) => (PRI.indexOf(a.k) + a.lv * 1.5) - (PRI.indexOf(b.k) + b.lv * 1.5))[0];
+        if (!c || !(await S('arbBuy(a)', c.k))) break; smart.arb = (smart.arb || 0) + 1; } }
     if (SMART) { const F = await S('forms()'), cur = (await S('save()')).form; const b = F.reduce((a, f) => f.p > a.p ? f : a);   //    formación con más poder
       if (b.k !== cur && b.p > F.find(f => f.k === cur).p * 1.005) { await S('setForm(a)', b.k); smart.form++; } }
     const s = await S('state()');                                                                   // 8) revancha
@@ -173,7 +180,7 @@ function report(d, TARGET, MAXSIM) {
   for (const r of L) if (r.wave > best) { const dt = r.t - prev; if (dt > 240) walls.push([r.wave - 1, dt]); best = r.wave; prev = r.t; first[r.wave] = r; }
   const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
   const lines = [];
-  lines.push(`# Partida simulada · ${d.fac}${d.heroe ? ' · con ' + d.heroe : ''}${d.gh ? ' · paga ' + d.gh + ' gemas/h' : ''} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ' · mezcla ' + (d.mezcla || 'fija') : ''}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero}, cambios de formación ${d.smart.form || 0}, gemas reclamadas ${d.smart.gemsClaim || 0}, renacimientos ${(d.reb || []).length})` : ''}`);
+  lines.push(`# Partida simulada · ${d.fac}${d.heroe ? ' · con ' + d.heroe : ''}${d.gh ? ' · paga ' + d.gh + ' gemas/h' : ''} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ' · mezcla ' + (d.mezcla || 'fija') : ''}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero}, cambios de formación ${d.smart.form || 0}, gemas reclamadas ${d.smart.gemsClaim || 0}, renacimientos ${(d.reb || []).length}, nodos del árbol ${d.smart.arb || 0})` : ''}`);
   if (d.stalled) lines.push(`⛔ Se detuvo antes: llevaba ${d.stallMin} min de juego sin superar la oleada ${d.stalled} (muro).`);
   lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
   lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');

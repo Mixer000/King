@@ -243,7 +243,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.s!==undefined)skill(+b.dataset.s);
   else if(b.dataset.hcast){const u=units.find(x=>x.hid===b.dataset.hcast&&!x.dead);if(u&&u.en>=100&&phase==='battle')castHero(u);else if(!u||phase!=='battle'){openTab('heroes')}else toast(HSK[b.dataset.hcast][0]+': cargando '+Math.floor(u.en)+'%',1200)}
   else if(b.id==='autoBtn'){G.auto=!G.auto;b.setAttribute('aria-pressed',G.auto);save()}
-  else if(b.id==='spdBtn'){G.spd=G.spd>1?1:2;b.textContent='x'+G.spd;b.setAttribute('aria-pressed',G.spd>1);toast(G.spd>1?'Velocidad x2':'Velocidad normal',1200);save()}
+  else if(b.id==='spdBtn'){G.spd=G.spd>=(al('x3')?3:2)?1:G.spd+1;b.textContent='x'+G.spd;b.setAttribute('aria-pressed',G.spd>1);toast(G.spd>1?'Velocidad x'+G.spd:'Velocidad normal',1200);save()}
   else if(b.dataset.mult){mult=+b.dataset.mult;renderSheet()}
   else if(b.dataset.up!==undefined){const P=planUp(+b.dataset.up,mult);for(let k=0;k<Math.max(1,P.s);k++)if(!upgradeTroop(+b.dataset.up))break;save();renderSheet()}
   else if(b.id==='upAll'){upAll();renderSheet()}
@@ -354,7 +354,7 @@ function initUI(){
     if(b.dataset&&b.dataset.srv){ACC.srv=b.dataset.srv;saveAcc();tStep=(loadSave()||srvMine(ACC.srv))?'enter':'faction';renderFlow();return}
     if(b.id==='toSrv'||b.id==='toSrv2'){tStep='servers';renderFlow();netServers().then(()=>{if(tStep==='servers')renderFlow()});return}
     if(b.id==='enterBtn'){b.disabled=true;b.textContent='Conectando…';const st=await netEnter();if(!st){b.disabled=false;renderFlow();return}
-      const away=Math.min(8*3600,(Date.now()-(st.t||Date.now()))/1000);begin(st);if(away>30){offlinePop(away,gps()*away);refreshUI()}netGrants();return}
+      const away=(Date.now()-(st.t||Date.now()))/1000;begin(st);if(away>30){offlinePop(Math.min(away,offCap()),offGold(away));refreshUI()}netGrants();return}
     if(b.id==='instBtn'||b.id==='instBtn2'){instGo();return}
     if(b.id==='rankBtn'&&G){rankPop('power');return}
     if(b.id==='recP'&&G){openTab('army');return}

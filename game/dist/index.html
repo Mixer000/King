@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="173bbd4ab1"</script>
+<script>window.BUILD="7a9423f039"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1143,6 +1143,20 @@ body{background:transparent!important}
 .pbtns{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .pbtns .pb{min-width:0}
 @media (max-height:680px){#app[data-tab="portal"] .pbanner{min-height:22vh}}
+
+/* ---------- Árbol de esencias ---------- */
+.arb{margin-top:12px}
+.arbcols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.arbcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+.arbh{font-weight:700;font-size:12px;text-align:center;color:var(--rc);border-bottom:2px solid var(--rc);padding-bottom:3px}
+.arbn{display:flex;flex-direction:column;gap:2px;text-align:left;padding:6px;border-radius:8px;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);background:rgba(0,0,0,.28);color:inherit;font:inherit;min-width:0}
+.arbn b{font-size:11.5px;line-height:1.15}
+.arbn .arbe{font-size:10.5px;color:var(--mute);line-height:1.2}
+.arbn .arbl{font-size:10.5px;color:var(--rc);font-weight:700}
+.arbn.key{border-width:2px;background:color-mix(in srgb,var(--rc) 14%,rgba(0,0,0,.3))}
+.arbn.max{opacity:.75}
+.arbn.lock{filter:grayscale(1);opacity:.55}
+.arbn:not(:disabled):active{transform:scale(.97)}
 </style>
 <script>
 {
@@ -1238,11 +1252,19 @@ const HR={tobias:'tank',nell:'ranger',kiri:'ranger',bram:'mage',mara:'assassin',
 const hRole=id=>HROLE[HR[id]||'warrior'];
 // Fuerza de héroe = calidad × estrellas × entrenamiento × oleada. Calibrado con game/tools/sim/heroes.js:
 // HWK hace que el héroe crezca al ritmo de los enemigos (vale una parte parecida del ejército en la oleada 10 y en la 60).
-const HSTAR=[1.15,1.15,1.15,1.15,1.12],SPAS=[.25,.25,.25,.25,.07];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18;
+const HSTAR=[1.15,1.15,1.15,1.15,1.12],SPAS=[.25,.25,.25,.25,.07];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18,HWK2=.09;/* HWK2: crecimiento después de la 40, menor que el de los enemigos (×1,11 = 0,104) para que los héroes no arrasen solos */
 // Ajuste fino por héroe (medido con heroes.js: cada calidad debe valer parecido entre sus héroes).
 const HADJ={aldric:.55,asterion:.7,oriel:.8,pip:.75,tinta:.9,novia:.92,vorthak:1.15,lumi:1.3,aria:1.3,morgana:.9};
+// Árbol de esencias: id:[rama, nombre, efecto por nivel, niveles, costo base]. Costo del nivel n+1 = base·(n+1). Rama g=Guerra, e=Economía, h=Héroes.
+// Los nodos ★ (clave) piden haber gastado ARBKEY esencias en su rama.
+const ARB={filo:['g','Filo','+5% ataque al ejército',10,1],coraza:['g','Coraza','+5% vida al ejército',10,1],
+ m_melee:['g','Maestría: cuerpo a cuerpo','+10% ataque y vida',5,2],m_ranged:['g','Maestría: tiradores','+10% ataque y vida',5,2],m_fast:['g','Maestría: rápidos','+10% ataque y vida',5,2],m_magic:['g','Maestría: magos','+10% ataque y vida',5,2],m_tank:['g','Maestría: tanques','+10% ataque y vida',5,2],
+ vet:['g','Veteranos curtidos','−15% pérdida de veteranía',3,3],jefes:['g','★ Matajefes','+15% daño contra jefes',5,5],
+ botin:['e','Botín','+8% oro',10,1],teso:['e','Tesorería','Reino 5% más barato',5,2],recl:['e','Reclutas','Invocar tropas 5% más barato',5,2],cofre:['e','Cofre amplio','+1 h al cofre de ausencia',4,3],marcha:['e','★ Marcha veloz','Al renacer, tus tropas conservan +3 niveles',3,8],
+ instr:['h','Instrucción','Entrenar héroes 5% más barato',5,2],energ:['h','Energía','Habilidades cargan 5% más rápido',5,2],mando:['h','Mando','Pasivas de héroes +5%',5,3],x3:['h','Velocidad x3','Desbloquea el botón x3',1,10],estandarte:['h','★ Cuarto estandarte','Tu mejor héroe fuera del equipo aporta su pasiva',1,25]},ARBKEY=15;
+const al=k=>(G&&G.arb&&G.arb[k])||0;
 const hMult=(r,st,id)=>RMULT[r]*(HADJ[id]||1)*Math.pow(HSTAR[r],(st.stars||1)-1)*Math.pow(HLVL,st.lvl||0);
-const hWave=b=>HW0*Math.max(.5,Math.exp(HWK*((b||1)-10)));
+const hWave=b=>{b=b||1;return HW0*Math.max(.5,Math.exp(HWK*(Math.min(b,40)-10)+HWK2*Math.max(0,b-40)))};
 // héroes: id, nombre, título, rareza, tier de combate, ataque, pasiva [[stat,valor,roles]]
 const MYTH_READY={oriel:true,tinta:true,pip:true,novia:true,vorthak:true},HPOR=['tinta','pip','novia'];// id:true cuando llegue su arte
 const HEROES={
@@ -1276,7 +1298,7 @@ function ensureMissions(){const d=new Date().toDateString();if(G.ms&&G.ms.day===
   const pool=MPOOL.slice();const list=[];while(list.length<5){const m=pool.splice(Math.floor(R()*pool.length),1)[0];list.push({k:m[0],n:m[2](G.best),g:m[3],p:0,c:false})}
   G.ms={day:d,list,bonus:false};setTimeout(()=>{if(typeof renderSheet==='function')renderSheet()})}
 function track(k,v=1){if(!G)return;G.st=G.st||{};G.st[k]=(G.st[k]||0)+v;bpXP(k,v);if(!G.ms)return;for(const m of G.ms.list)if(m.k===k&&!m.c)m.p=Math.min(m.n,m.p+v)}
-function earn(g){if(adx2())g*=2;G.gold+=g;track('gold',g)}
+function earn(g){if(adx2())g*=2;g*=1+.08*al('botin');G.gold+=g;track('gold',g)}
 const heroOf=id=>HEROES[G.fac].find(h=>h[0]===id);
 const imgs={};
 const $=id=>document.getElementById(id);
@@ -1303,7 +1325,7 @@ const recruitCost=i=>Math.round(TIERS[i].cost*Math.pow(1.13,G.own[ids()[i]]));
 const incK=()=>Math.pow(1.05,Math.min(G&&G.wave||1,120));
 const upCost=i=>{const l=G.lvl[ids()[i]];return Math.round(TIERS[i].cost*4*Math.pow(1.45,l)*(EVO.includes(l+1)?2:1))};
 const ECO={atk:{base:60,g:1.32,max:999},hp:{base:60,g:1.32,max:999},tesoro:{base:40,g:1.7,max:999,off:1},botin:{base:80,g:1.8,max:40},cuartel:{base:250,g:1.55,max:10}};
-const ecoCost=(k,l)=>{const E=ECO[k];l=l==null?G.up[k]:l;return Math.round(E.base*Math.pow(E.g,l-(E.off||0)))};
+const ecoCost=(k,l)=>{const E=ECO[k];l=l==null?G.up[k]:l;return Math.round(E.base*Math.pow(E.g,l-(E.off||0))*(1-.05*al('teso')))};
 const gps=()=>G.up.tesoro*0.8*(1+G.wave*0.15)*(1+essB())*incK();
 const botin=()=>1+G.up.botin*0.25+bonus().gold;
 const statMult=l=>Math.pow(1.15,l)*Math.pow(1.3,formOf(l)-1);
@@ -1314,7 +1336,7 @@ const vetRank=id=>{const a=vetAvg(id);return a>=VR[2]?3:a>=VR[1]?2:a>=VR[0]?1:0}
 const vetMult=id=>VM[vetRank(id)];
 function vetGain(big){if(!G.vx)G.vx={};const cnt={};for(const u of units)if(u.side===0&&!u.dead&&!u.hero&&!u.wild&&!u.ink&&G.own[u.id])cnt[u.id]=(cnt[u.id]||0)+1;
   const ups=[];for(const id in cnt){const r0=vetRank(id);G.vx[id]=Math.min(G.own[id]*100,(G.vx[id]||0)+cnt[id]*(big?5:2));const r1=vetRank(id);if(r1>r0)ups.push([id,r1])}return ups}
-function vetLoss(id){if(G.vx&&G.vx[id])G.vx[id]=Math.max(0,G.vx[id]-vetAvg(id)*.6)}
+function vetLoss(id){if(Math.random()<.15*al('vet'))return;if(G.vx&&G.vx[id])G.vx[id]=Math.max(0,G.vx[id]-vetAvg(id)*.6)}
 /* ---- ventaja por tipo: Infantería > Rápidos > Tiradores > Infantería · Magos > Tanques > Rápidos ---- */
 const ADV={melee:['fast'],fast:['ranged','magic'],ranged:['melee'],magic:['tank'],tank:['fast']};
 const RLI={melee:['⚔','Infantería'],ranged:['🏹','Tiradores'],fast:['🐎','Rápidos'],magic:['✨','Magos'],tank:['🛡','Tanques'],healer:['✚','Sanadores']};
@@ -1363,8 +1385,11 @@ function bossInfo(w,force){if(w%5&&!force)return null;
 const troopName=id=>{const i=ids().indexOf(id);return i<0?id:FAC[G.fac].names[i][formOf(G.lvl[id]||0)-1]};
 function bonus(){const b={atk:0,hp:0,heal:0,gold:0,r:{}};if(!G)return b;
   b.atk+=(G.up.atk||0)*.02;b.hp+=(G.up.hp||0)*.02;
-  for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(!h||!st)continue;const k=(1+SPAS[h[3]]*(st.stars-1))*(1+.02*(st.lvl||0));// estrellas y entrenamiento suben el bono
-    for(const [t,v,roles] of h[6]){if(roles)roles.forEach(r=>{b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r][t]+=v*k});else b[t]+=v*k}}metaBonus(b);return b}
+  const pas=id=>{const h=heroOf(id),st=G.heroes[id];if(!h||!st)return;const k=(1+SPAS[h[3]]*(st.stars-1))*(1+.02*(st.lvl||0))*(1+.05*al('mando'));// estrellas, entrenamiento y Mando suben el bono
+    for(const [t,v,roles] of h[6]){if(roles)roles.forEach(r=>{b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r][t]+=v*k});else b[t]+=v*k}};
+  G.team.forEach(pas);const sh=standardHero();if(sh)pas(sh);metaBonus(b);return b}
+// Cuarto estandarte: el héroe de más calidad (y estrellas) que no está en el equipo aporta su pasiva. El servidor elige igual.
+function standardHero(){if(!al('estandarte'))return null;let best=null,bv=-1;for(const h of HEROES[G.fac]){const st=G.heroes[h[0]];if(!st||G.team.includes(h[0]))continue;const v=h[3]*10+st.stars;if(v>bv){bv=v;best=h[0]}}return best}
 // eff=true: descuenta las bajas pendientes (fuerza real en el campo)
 function power(eff){if(!G)return 0;const b=bonus();let p=0;ids().forEach((id,i)=>{const T=TIERS[i];p+=(G.own[id]-(eff?lostOf(id):0))*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])*vetMult(id)});
   p*=Math.sqrt((1+b.atk)*(1+b.hp))*comboPow();for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);p+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st,id)*hWave(G.best)*3}}return p*10}
@@ -1464,7 +1489,7 @@ function tintSheet(k,col){const id=k+col;if(TINT[id])return TINT[id];const im=im
 const inV=o=>o.x<WW+10+(o.boss?70*o.s:0);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function dirTo(u,dx,dy){if(dx>1)u.dir=3;else if(dx<-1)u.dir=1;else if(u.dir!==1&&u.dir!==3)u.dir=u.side===0?3:1}
-function damage(t,d,crit,src){
+function damage(t,d,crit,src){if(t.boss&&src&&src.side===0&&G&&G.arb)d*=1+.15*al('jefes');
   if(G&&G.mode==='arena'&&typeof arenaGuard==='function')d=arenaGuard(t,d);
   if(t.dead)return;if(t.trait&&traitDef(t))return;if(src&&src.trait)d=traitAtk(src,t,d);if(t.trait==='wall')d*=.82;
   if(t.side===0&&shieldT>0)d*=.5;
@@ -1540,7 +1565,7 @@ const SPD=2.75;   // ritmo frenético (+20%)
 function step(dt){
   phaseT+=dt;vowT=Math.max(0,vowT-dt);stepBig(dt);if(tsT>0){tsT-=dt;if(tsT<=0)timeResume()}buffT=Math.max(0,buffT-dt);shieldT=Math.max(0,shieldT-dt);goldT=Math.max(0,goldT-dt);
   const oriOn=units.some(o=>o.hid==='oriel'&&!o.dead);
-  if(phase==='battle')for(const u of units)if(u.hero&&!u.dead){u.en=Math.min(100,u.en+dt*7*(oriOn?1.2:1));if(u.en>=100&&G.auto&&!cineBusy)castHero(u)}
+  if(phase==='battle')for(const u of units)if(u.hero&&!u.dead){u.en=Math.min(100,u.en+dt*7*(oriOn?1.2:1)*(1+.05*al('energ')));if(u.en>=100&&G.auto&&!cineBusy)castHero(u)}
   for(let i=0;i<3;i++)cds[i]=Math.max(0,cds[i]-dt);
   earn(gps()*dt);try{infirmary(dt)}catch(e){}
   const live=s=>units.some(u=>u.side===s&&!u.dead);
@@ -2108,7 +2133,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.s!==undefined)skill(+b.dataset.s);
   else if(b.dataset.hcast){const u=units.find(x=>x.hid===b.dataset.hcast&&!x.dead);if(u&&u.en>=100&&phase==='battle')castHero(u);else if(!u||phase!=='battle'){openTab('heroes')}else toast(HSK[b.dataset.hcast][0]+': cargando '+Math.floor(u.en)+'%',1200)}
   else if(b.id==='autoBtn'){G.auto=!G.auto;b.setAttribute('aria-pressed',G.auto);save()}
-  else if(b.id==='spdBtn'){G.spd=G.spd>1?1:2;b.textContent='x'+G.spd;b.setAttribute('aria-pressed',G.spd>1);toast(G.spd>1?'Velocidad x2':'Velocidad normal',1200);save()}
+  else if(b.id==='spdBtn'){G.spd=G.spd>=(al('x3')?3:2)?1:G.spd+1;b.textContent='x'+G.spd;b.setAttribute('aria-pressed',G.spd>1);toast(G.spd>1?'Velocidad x'+G.spd:'Velocidad normal',1200);save()}
   else if(b.dataset.mult){mult=+b.dataset.mult;renderSheet()}
   else if(b.dataset.up!==undefined){const P=planUp(+b.dataset.up,mult);for(let k=0;k<Math.max(1,P.s);k++)if(!upgradeTroop(+b.dataset.up))break;save();renderSheet()}
   else if(b.id==='upAll'){upAll();renderSheet()}
@@ -2219,7 +2244,7 @@ function initUI(){
     if(b.dataset&&b.dataset.srv){ACC.srv=b.dataset.srv;saveAcc();tStep=(loadSave()||srvMine(ACC.srv))?'enter':'faction';renderFlow();return}
     if(b.id==='toSrv'||b.id==='toSrv2'){tStep='servers';renderFlow();netServers().then(()=>{if(tStep==='servers')renderFlow()});return}
     if(b.id==='enterBtn'){b.disabled=true;b.textContent='Conectando…';const st=await netEnter();if(!st){b.disabled=false;renderFlow();return}
-      const away=Math.min(8*3600,(Date.now()-(st.t||Date.now()))/1000);begin(st);if(away>30){offlinePop(away,gps()*away);refreshUI()}netGrants();return}
+      const away=(Date.now()-(st.t||Date.now()))/1000;begin(st);if(away>30){offlinePop(Math.min(away,offCap()),offGold(away));refreshUI()}netGrants();return}
     if(b.id==='instBtn'||b.id==='instBtn2'){instGo();return}
     if(b.id==='rankBtn'&&G){rankPop('power');return}
     if(b.id==='recP'&&G){openTab('army');return}
@@ -2321,13 +2346,13 @@ const ADS=[['gold2','Oro x2 durante 30 min','coin'],['gems','+30 gemas','gem'],[
 const dayNum=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5)};
 const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)};
 
-function fixMeta(s){s.st=s.st||{};s.bes=s.bes||{};s.besC=s.besC||0;if(s.tut==null)s.tut=9;s.form=s.form||'eq';s.ess=s.ess||0;s.reb=s.reb||0;s.freeTen=s.freeTen||0;s.chestW=s.chestW||0;
+function fixMeta(s){s.arb=s.arb||{};s.st=s.st||{};s.bes=s.bes||{};s.besC=s.besC||0;if(s.tut==null)s.tut=9;s.form=s.form||'eq';s.ess=s.ess||0;s.reb=s.reb||0;s.freeTen=s.freeTen||0;s.chestW=s.chestW||0;
   s.cal=s.cal||{d:0,last:-1};s.chap=s.chap||0;s.r7=s.r7||{start:dayNum(),c:[]};s.tw=s.tw||{f:1,best:0};s.wb=s.wb||{day:-1,tries:3,best:0};s.skins=s.skins||[];s.skin=s.skin||'';s.shop=s.shop||{};s.ads=s.ads||{day:-1,n:{}};s.adGold=s.adGold||0;s.lost=s.lost||{};s.mfr=s.mfr||0;s.off=s.off||{};s.hist=s.hist||[];
   if(!s.bp||s.bp.m!==monthKey())s.bp={m:monthKey(),xp:0,prem:s.bp&&s.bp.prem&&s.bp.m===monthKey(),fc:[],pc:[]};delete s.mode;return s}
-const essB=()=>G?G.ess*.04:0;
+const essB=()=>G?G.ess*.02:0;// cada esencia ganada: +2% pasivo (el resto del poder sale del árbol)
 const adx2=()=>G&&G.adGold>Date.now();
 const effWave=()=>!G?1:G.mode==='tower'?4+G.tw.f*2:G.mode==='wb'?Math.max(10,G.best):G.wave;
-function metaBonus(b){const e=essB();b.atk+=e;b.hp+=e;b.gold+=e;const F=FORMS[G.form]||FORMS.eq;F[3](b);
+function metaBonus(b){const e=essB();b.atk+=e;b.hp+=e;b.gold+=e;b.atk+=.05*al('filo');b.hp+=.05*al('coraza');['melee','ranged','fast','magic','tank'].forEach(r=>{const v=.1*al('m_'+r);if(v){b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r].atk+=v;b.r[r].hp+=v}});const F=FORMS[G.form]||FORMS.eq;F[3](b);
   (SYN[G.fac]||[]).forEach(s=>{if(G.team.includes(s[0])&&G.team.includes(s[1])&&G.heroes[s[0]]&&G.heroes[s[1]])s[4](b)})}
 const formOrder=()=>(FORMS[G.form]||FORMS.eq)[2];
 function bpXP(k,v){if(!G||G.pro||!G.bp||!BPXP[k])return;G.bp.xp=Math.min(BPL*100,G.bp.xp+BPXP[k]*v)}
@@ -2477,12 +2502,28 @@ function r7Pop(){const day=dayNum()-G.r7.start+1,b=el('div','');b.append(txt('p'
     const m=el('div','');m.append(txt('div','n',r[0]));const [l]=itemLabel(r[2][0]);m.append(txt('div','rw',r[2].map(x=>itemLabel(x)[0]).join(' · ')));const bt=txt('button','ubtn cl',got?'Hecho':lock?'Día '+(i+1):ok?'Reclamar':'En curso');bt.disabled=got||lock||!ok;bt.dataset.r7=i;c.append(m,bt);b.append(c)});
   popOpen('Ruta del Comandante',b,[['Cerrar','ghost',null]])}
 
+/* ---------- ausencia ---------- */
+// Cofre de ausencia: tope 4 h (+1 h por nivel de Cofre amplio) y rinde OFFK del oro pasivo: es un complemento, no lo principal.
+const OFFK=.15,offCap=()=>(4+al('cofre'))*3600,offGold=sec=>gps()*Math.min(offCap(),sec)*OFFK;
 /* ---------- renacer ---------- */
 const essGain=()=>G.best<40?0:Math.floor(Math.pow(G.best-30,1.25)/4);
 function renderRebirth(Bd){const c=el('div','uc reb');c.append(el('div','hx',SV.star),txt('div','n','Renacer'),txt('div','v',G.ess+' esencias · +'+Math.round(essB()*100)+'% ataque, vida y oro'),
-  txt('div','d','Reinicia oleada, oro, tropas y mejoras. Conservas héroes, gemas, aspectos y esencias. Cada esencia da +4% permanente.'),txt('div','v','Ganarías: +'+essGain()+' esencias'+(G.best<40?' (desde la oleada 40)':'')));
-  const b=txt('button','ubtn evo','Renacer');b.id='rebBtn';b.disabled=essGain()<1;c.append(b);Bd.append(c)}
-function rebirth(){const n=essGain();if(n<1)return;const keep=G,s=fresh(keep.fac);['heroes','team','gems','ess','reb','skins','skin','shop','bp','cal','r7','tw','wb','st','bes','besC','name','ads','freeTen','spd','auto','ms','free','sl','pity','daily'].forEach(k=>s[k]=keep[k]);s.ess+=n;s.reb++;s.tut=9;
+  txt('div','d','Reinicia oleada, oro, tropas y mejoras. Conservas héroes, gemas, aspectos, esencias y el Árbol. Cada esencia da +2% permanente y además es un punto para el Árbol de esencias.'),txt('div','v','Ganarías: +'+essGain()+' esencias'+(G.best<40?' (desde la oleada 40)':'')));
+  const b=txt('button','ubtn evo','Renacer');b.id='rebBtn';b.disabled=essGain()<1;c.append(b);Bd.append(c);renderTree(Bd)}
+/* ---------- Árbol de esencias ---------- */
+const ARBR={g:['Guerra','#ff7a5a'],e:['Economía','#ffd24a'],h:['Héroes','#c88aff']};
+const arbSpent=r=>Object.keys(ARB).filter(k=>!r||ARB[k][0]===r).reduce((a,k)=>{let c=0;for(let i=0;i<al(k);i++)c+=ARB[k][4]*(i+1);return a+c},0);
+const arbFree=()=>Math.max(0,(G.ess||0)-arbSpent());
+const arbCost=k=>ARB[k][4]*(al(k)+1);
+const arbLock=k=>ARB[k][1][0]==='★'&&arbSpent(ARB[k][0])<ARBKEY;
+function arbBuy(k){const A=ARB[k];if(!A||al(k)>=A[3]||arbLock(k)||arbFree()<arbCost(k))return false;G.arb=G.arb||{};G.arb[k]=al(k)+1;save();return true}
+function renderTree(Bd){const w=el('div','arb');w.append(txt('h3','fd','Árbol de esencias'),txt('p','rsub','Puntos libres: '+arbFree()+' · gastados: '+arbSpent()+'. Los nodos ★ se abren al gastar '+ARBKEY+' esencias en su rama.'));
+  if(!G.reb&&!G.ess){w.append(txt('p','rsub','Renace por primera vez (desde la oleada 40) para ganar esencias y abrir el Árbol.'))}
+  const cols=el('div','arbcols');for(const r in ARBR){const col=el('div','arbcol');col.style.setProperty('--rc',ARBR[r][1]);col.append(txt('div','arbh',ARBR[r][0]+' · '+arbSpent(r)));
+    for(const k in ARB){const A=ARB[k];if(A[0]!==r)continue;const lv=al(k),max=lv>=A[3],lock=arbLock(k),c=el('button','arbn'+(lock?' lock':'')+(max?' max':'')+(A[1][0]==='★'?' key':''));c.dataset.arb=k;
+      c.append(txt('b','',A[1]),txt('span','arbe',A[2]),txt('span','arbl',lock?'🔒 '+arbSpent(r)+'/'+ARBKEY:max?'Máximo ('+lv+')':'Nv '+lv+'/'+A[3]+' · '+arbCost(k)+' ✦'));c.disabled=lock||max||arbFree()<arbCost(k);col.append(c)}
+    cols.append(col)}w.append(cols);Bd.append(w)}
+function rebirth(){const n=essGain();if(n<1)return;const keep=G,s=fresh(keep.fac);['heroes','team','gems','ess','reb','arb','skins','skin','shop','bp','cal','r7','tw','wb','st','bes','besC','name','ads','freeTen','spd','auto','ms','free','sl','pity','daily'].forEach(k=>s[k]=keep[k]);s.ess+=n;s.reb++;s.tut=9;{const mk=3*((keep.arb&&keep.arb.marcha)||0);if(mk)FAC[s.fac].ids.forEach(id=>s.lvl[id]=Math.max(s.lvl[id]||0,mk))}
   G=s;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;openTab(null);flash();camShake(8);startMarch();buildHUD();save();
   rewardPop('¡Renaciste!',[{t:'text',v:'+'+n+' esencias'},{t:'text',v:'Bonus total: +'+Math.round(essB()*100)+'% ataque, vida y oro'}],{nogrant:true})}
 
@@ -2569,6 +2610,7 @@ function metaClick(b){
   if(b.dataset.mode){if(b.dataset.mode==='wb'){if(G.wb.tries<=0)return true;G.wb.tries--}startMode(b.dataset.mode);return true}
   if(b.dataset.r7!==undefined){const i=+b.dataset.r7;if(G.r7.c.includes(i)||!R7[i][1]())return true;G.r7.c.push(i);rewardPop('Ruta · Día '+(i+1),R7[i][2].map(x=>Object.assign({},x)));return true}
   if(b.id==='refillBtn'){if(phase==='battle')return true;if(G.gold>=refillCost())refill(true);else refill(false);if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();return true}
+  if(b.dataset.arb){if(arbBuy(b.dataset.arb)){sfx('rise',{vol:.6});toast(ARB[b.dataset.arb][1]+' · nivel '+al(b.dataset.arb),1400);buildHUD();renderSheet()}return true}
   if(b.id==='rebBtn'){if(!b.dataset.c){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';return true}rebirth();return true}
   if(b.id==='besClaim'){const n=+b.dataset.n||0;G.besC+=n;gainGems(n*5);sfx('gem',{vol:.8});toast('+'+n*5+' gemas de la colección',1800);openMenu('coleccion');save();return true}
   if(b.dataset.form){G.form=b.dataset.form;if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();save();return true}
@@ -3183,19 +3225,20 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Renacer: esencias que daría y renacer (reinicia la campaña, conserva héroes y gemas; cada esencia +4% permanente).
     // Simulación por días: el reloj del juego avanza "sec" segundos (misiones, calendario e invocaciones gratis se reinician solos)
     // y se cobra el oro de ausencia como al volver al juego (tope 8 h, x2 si mira el anuncio). Devuelve el oro ganado.
-    offline(sec,ad){if(window.__simClock)window.__simClock.add(sec*1000);const g=gps()*Math.min(8*3600,sec)*(ad?2:1);G.gold+=g;try{ensureMissions()}catch(e){}return Math.round(g)},
+    offline(sec,ad){if(window.__simClock)window.__simClock.add(sec*1000);const g=offGold(sec)*(ad?2:1);G.gold+=g;try{ensureMissions()}catch(e){}return Math.round(g)},
     unlocks:()=>(typeof UNL!=='undefined'?UNL:[]).map(u=>({k:u[0],w:u[1],n:u[2]})),
+    arb:()=>Object.keys(ARB).map(k=>({k,r:ARB[k][0],lv:al(k),max:ARB[k][3],cost:arbCost(k),lock:arbLock(k)})),arbFree:()=>arbFree(),arbBuy:k=>arbBuy(k),setArb(o){G.arb=Object.assign({},o);return true},showTree(ess){if(ess!=null)G.ess=ess;reinoSub='ren';openTab('eco');return true},
     essGain:()=>essGain(),rebirth(){const n=essGain();if(n<1)return 0;rebirth();closeOverlays();return n},
     heroPullCost:n=>pullCost('h',n),
     // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
-    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
+    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hwk2!=null)HWK2=o.hwk2;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
       vQ=[];cineBusy=false;let n=0;while(n<30*240){tick(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();
 
 /* ================= gacha ================= */
-const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1));
-const heroTrainCost=st=>Math.round(300*Math.pow(1.55,st.lvl||0));
+const pullCost=(k,n)=>k==='h'?(n===10?900:100):Math.round((25+G.best*6)*(n===10?9:1)*(1-.05*al('recl')));
+const heroTrainCost=st=>Math.round(300*Math.pow(1.55,st.lvl||0)*(1-.05*al('instr')));
 const heroLvlCap=r=>10+5*r;// tope de entrenamiento por calidad: común 10 … mítico 30
 const slv=k=>Math.min(10,1+Math.floor((G.sl[k]||0)/40));
 function oddsFor(k){const base=(k==='h'?HODDS:TODDS).slice(),l=slv(k)-1;base[3]+=l*(k==='h'?.2:.3);base[2]+=l*.5;base[0]-=l*(k==='h'?.7:.8);return base.map(x=>Math.round(x*10)/10)}
@@ -3319,7 +3362,7 @@ function frame(now){
   const rdt=Math.min(.05,(now-last)/1000);last=now;
   if(hitStop>0){hitStop-=rdt;TS=.04}else if(slowT>0){slowT-=rdt;TS=slowT>.35?.2:.2+.8*(1-Math.max(0,slowT)/.35)}else TS=1;
   hsCD=Math.max(0,hsCD-rdt);
-  if(G&&!titleOn&&$('menu').hidden){const n=G.spd>1?2:1;for(let i=0;i<n;i++)step(rdt*TS);camUpdate(rdt);uiT+=rdt;if(uiT>.25){uiT=0;refreshUI()}}
+  if(G&&!titleOn&&$('menu').hidden){const n=Math.max(1,Math.min(G.spd||1,al('x3')?3:2));for(let i=0;i<n;i++)step(rdt*TS);camUpdate(rdt);uiT+=rdt;if(uiT>.25){uiT=0;refreshUI()}}
   if(G&&!titleOn)draw();
   if(titleOn)drawTitle(now/1000,rdt);
   if(tab==='portal')drawPortal(now/1000);

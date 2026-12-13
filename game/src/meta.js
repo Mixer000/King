@@ -27,13 +27,13 @@ const ADS=[['gold2','Oro x2 durante 30 min','coin'],['gems','+30 gemas','gem'],[
 const dayNum=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5)};
 const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)};
 
-function fixMeta(s){s.st=s.st||{};s.bes=s.bes||{};s.besC=s.besC||0;if(s.tut==null)s.tut=9;s.form=s.form||'eq';s.ess=s.ess||0;s.reb=s.reb||0;s.freeTen=s.freeTen||0;s.chestW=s.chestW||0;
+function fixMeta(s){s.arb=s.arb||{};s.st=s.st||{};s.bes=s.bes||{};s.besC=s.besC||0;if(s.tut==null)s.tut=9;s.form=s.form||'eq';s.ess=s.ess||0;s.reb=s.reb||0;s.freeTen=s.freeTen||0;s.chestW=s.chestW||0;
   s.cal=s.cal||{d:0,last:-1};s.chap=s.chap||0;s.r7=s.r7||{start:dayNum(),c:[]};s.tw=s.tw||{f:1,best:0};s.wb=s.wb||{day:-1,tries:3,best:0};s.skins=s.skins||[];s.skin=s.skin||'';s.shop=s.shop||{};s.ads=s.ads||{day:-1,n:{}};s.adGold=s.adGold||0;s.lost=s.lost||{};s.mfr=s.mfr||0;s.off=s.off||{};s.hist=s.hist||[];
   if(!s.bp||s.bp.m!==monthKey())s.bp={m:monthKey(),xp:0,prem:s.bp&&s.bp.prem&&s.bp.m===monthKey(),fc:[],pc:[]};delete s.mode;return s}
-const essB=()=>G?G.ess*.04:0;
+const essB=()=>G?G.ess*.02:0;// cada esencia ganada: +2% pasivo (el resto del poder sale del árbol)
 const adx2=()=>G&&G.adGold>Date.now();
 const effWave=()=>!G?1:G.mode==='tower'?4+G.tw.f*2:G.mode==='wb'?Math.max(10,G.best):G.wave;
-function metaBonus(b){const e=essB();b.atk+=e;b.hp+=e;b.gold+=e;const F=FORMS[G.form]||FORMS.eq;F[3](b);
+function metaBonus(b){const e=essB();b.atk+=e;b.hp+=e;b.gold+=e;b.atk+=.05*al('filo');b.hp+=.05*al('coraza');['melee','ranged','fast','magic','tank'].forEach(r=>{const v=.1*al('m_'+r);if(v){b.r[r]=b.r[r]||{atk:0,hp:0};b.r[r].atk+=v;b.r[r].hp+=v}});const F=FORMS[G.form]||FORMS.eq;F[3](b);
   (SYN[G.fac]||[]).forEach(s=>{if(G.team.includes(s[0])&&G.team.includes(s[1])&&G.heroes[s[0]]&&G.heroes[s[1]])s[4](b)})}
 const formOrder=()=>(FORMS[G.form]||FORMS.eq)[2];
 function bpXP(k,v){if(!G||G.pro||!G.bp||!BPXP[k])return;G.bp.xp=Math.min(BPL*100,G.bp.xp+BPXP[k]*v)}
@@ -183,12 +183,28 @@ function r7Pop(){const day=dayNum()-G.r7.start+1,b=el('div','');b.append(txt('p'
     const m=el('div','');m.append(txt('div','n',r[0]));const [l]=itemLabel(r[2][0]);m.append(txt('div','rw',r[2].map(x=>itemLabel(x)[0]).join(' · ')));const bt=txt('button','ubtn cl',got?'Hecho':lock?'Día '+(i+1):ok?'Reclamar':'En curso');bt.disabled=got||lock||!ok;bt.dataset.r7=i;c.append(m,bt);b.append(c)});
   popOpen('Ruta del Comandante',b,[['Cerrar','ghost',null]])}
 
+/* ---------- ausencia ---------- */
+// Cofre de ausencia: tope 4 h (+1 h por nivel de Cofre amplio) y rinde OFFK del oro pasivo: es un complemento, no lo principal.
+const OFFK=.15,offCap=()=>(4+al('cofre'))*3600,offGold=sec=>gps()*Math.min(offCap(),sec)*OFFK;
 /* ---------- renacer ---------- */
 const essGain=()=>G.best<40?0:Math.floor(Math.pow(G.best-30,1.25)/4);
 function renderRebirth(Bd){const c=el('div','uc reb');c.append(el('div','hx',SV.star),txt('div','n','Renacer'),txt('div','v',G.ess+' esencias · +'+Math.round(essB()*100)+'% ataque, vida y oro'),
-  txt('div','d','Reinicia oleada, oro, tropas y mejoras. Conservas héroes, gemas, aspectos y esencias. Cada esencia da +4% permanente.'),txt('div','v','Ganarías: +'+essGain()+' esencias'+(G.best<40?' (desde la oleada 40)':'')));
-  const b=txt('button','ubtn evo','Renacer');b.id='rebBtn';b.disabled=essGain()<1;c.append(b);Bd.append(c)}
-function rebirth(){const n=essGain();if(n<1)return;const keep=G,s=fresh(keep.fac);['heroes','team','gems','ess','reb','skins','skin','shop','bp','cal','r7','tw','wb','st','bes','besC','name','ads','freeTen','spd','auto','ms','free','sl','pity','daily'].forEach(k=>s[k]=keep[k]);s.ess+=n;s.reb++;s.tut=9;
+  txt('div','d','Reinicia oleada, oro, tropas y mejoras. Conservas héroes, gemas, aspectos, esencias y el Árbol. Cada esencia da +2% permanente y además es un punto para el Árbol de esencias.'),txt('div','v','Ganarías: +'+essGain()+' esencias'+(G.best<40?' (desde la oleada 40)':'')));
+  const b=txt('button','ubtn evo','Renacer');b.id='rebBtn';b.disabled=essGain()<1;c.append(b);Bd.append(c);renderTree(Bd)}
+/* ---------- Árbol de esencias ---------- */
+const ARBR={g:['Guerra','#ff7a5a'],e:['Economía','#ffd24a'],h:['Héroes','#c88aff']};
+const arbSpent=r=>Object.keys(ARB).filter(k=>!r||ARB[k][0]===r).reduce((a,k)=>{let c=0;for(let i=0;i<al(k);i++)c+=ARB[k][4]*(i+1);return a+c},0);
+const arbFree=()=>Math.max(0,(G.ess||0)-arbSpent());
+const arbCost=k=>ARB[k][4]*(al(k)+1);
+const arbLock=k=>ARB[k][1][0]==='★'&&arbSpent(ARB[k][0])<ARBKEY;
+function arbBuy(k){const A=ARB[k];if(!A||al(k)>=A[3]||arbLock(k)||arbFree()<arbCost(k))return false;G.arb=G.arb||{};G.arb[k]=al(k)+1;save();return true}
+function renderTree(Bd){const w=el('div','arb');w.append(txt('h3','fd','Árbol de esencias'),txt('p','rsub','Puntos libres: '+arbFree()+' · gastados: '+arbSpent()+'. Los nodos ★ se abren al gastar '+ARBKEY+' esencias en su rama.'));
+  if(!G.reb&&!G.ess){w.append(txt('p','rsub','Renace por primera vez (desde la oleada 40) para ganar esencias y abrir el Árbol.'))}
+  const cols=el('div','arbcols');for(const r in ARBR){const col=el('div','arbcol');col.style.setProperty('--rc',ARBR[r][1]);col.append(txt('div','arbh',ARBR[r][0]+' · '+arbSpent(r)));
+    for(const k in ARB){const A=ARB[k];if(A[0]!==r)continue;const lv=al(k),max=lv>=A[3],lock=arbLock(k),c=el('button','arbn'+(lock?' lock':'')+(max?' max':'')+(A[1][0]==='★'?' key':''));c.dataset.arb=k;
+      c.append(txt('b','',A[1]),txt('span','arbe',A[2]),txt('span','arbl',lock?'🔒 '+arbSpent(r)+'/'+ARBKEY:max?'Máximo ('+lv+')':'Nv '+lv+'/'+A[3]+' · '+arbCost(k)+' ✦'));c.disabled=lock||max||arbFree()<arbCost(k);col.append(c)}
+    cols.append(col)}w.append(cols);Bd.append(w)}
+function rebirth(){const n=essGain();if(n<1)return;const keep=G,s=fresh(keep.fac);['heroes','team','gems','ess','reb','arb','skins','skin','shop','bp','cal','r7','tw','wb','st','bes','besC','name','ads','freeTen','spd','auto','ms','free','sl','pity','daily'].forEach(k=>s[k]=keep[k]);s.ess+=n;s.reb++;s.tut=9;{const mk=3*((keep.arb&&keep.arb.marcha)||0);if(mk)FAC[s.fac].ids.forEach(id=>s.lvl[id]=Math.max(s.lvl[id]||0,mk))}
   G=s;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;openTab(null);flash();camShake(8);startMarch();buildHUD();save();
   rewardPop('¡Renaciste!',[{t:'text',v:'+'+n+' esencias'},{t:'text',v:'Bonus total: +'+Math.round(essB()*100)+'% ataque, vida y oro'}],{nogrant:true})}
 
@@ -275,6 +291,7 @@ function metaClick(b){
   if(b.dataset.mode){if(b.dataset.mode==='wb'){if(G.wb.tries<=0)return true;G.wb.tries--}startMode(b.dataset.mode);return true}
   if(b.dataset.r7!==undefined){const i=+b.dataset.r7;if(G.r7.c.includes(i)||!R7[i][1]())return true;G.r7.c.push(i);rewardPop('Ruta · Día '+(i+1),R7[i][2].map(x=>Object.assign({},x)));return true}
   if(b.id==='refillBtn'){if(phase==='battle')return true;if(G.gold>=refillCost())refill(true);else refill(false);if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();return true}
+  if(b.dataset.arb){if(arbBuy(b.dataset.arb)){sfx('rise',{vol:.6});toast(ARB[b.dataset.arb][1]+' · nivel '+al(b.dataset.arb),1400);buildHUD();renderSheet()}return true}
   if(b.id==='rebBtn'){if(!b.dataset.c){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';return true}rebirth();return true}
   if(b.id==='besClaim'){const n=+b.dataset.n||0;G.besC+=n;gainGems(n*5);sfx('gem',{vol:.8});toast('+'+n*5+' gemas de la colección',1800);openMenu('coleccion');save();return true}
   if(b.dataset.form){G.form=b.dataset.form;if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();save();return true}
@@ -889,12 +906,13 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Renacer: esencias que daría y renacer (reinicia la campaña, conserva héroes y gemas; cada esencia +4% permanente).
     // Simulación por días: el reloj del juego avanza "sec" segundos (misiones, calendario e invocaciones gratis se reinician solos)
     // y se cobra el oro de ausencia como al volver al juego (tope 8 h, x2 si mira el anuncio). Devuelve el oro ganado.
-    offline(sec,ad){if(window.__simClock)window.__simClock.add(sec*1000);const g=gps()*Math.min(8*3600,sec)*(ad?2:1);G.gold+=g;try{ensureMissions()}catch(e){}return Math.round(g)},
+    offline(sec,ad){if(window.__simClock)window.__simClock.add(sec*1000);const g=offGold(sec)*(ad?2:1);G.gold+=g;try{ensureMissions()}catch(e){}return Math.round(g)},
     unlocks:()=>(typeof UNL!=='undefined'?UNL:[]).map(u=>({k:u[0],w:u[1],n:u[2]})),
+    arb:()=>Object.keys(ARB).map(k=>({k,r:ARB[k][0],lv:al(k),max:ARB[k][3],cost:arbCost(k),lock:arbLock(k)})),arbFree:()=>arbFree(),arbBuy:k=>arbBuy(k),setArb(o){G.arb=Object.assign({},o);return true},showTree(ess){if(ess!=null)G.ess=ess;reinoSub='ren';openTab('eco');return true},
     essGain:()=>essGain(),rebirth(){const n=essGain();if(n<1)return 0;rebirth();closeOverlays();return n},
     heroPullCost:n=>pullCost('h',n),
     // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
-    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
+    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hwk2!=null)HWK2=o.hwk2;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
       vQ=[];cineBusy=false;let n=0;while(n<30*240){tick(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();

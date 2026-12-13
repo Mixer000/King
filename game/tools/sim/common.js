@@ -10,7 +10,7 @@ const NEEDS = ['ready', 'newGame', 'run', 'blocked', 'closeOverlays', 'state', '
   'summonHeroes', 'freePulls', 'upgradeAll', 'ecoCost', 'buyEco', 'equipBest', 'challenge', 'calibMode', 'setArmy', 'fight',
   'army', 'waveRoles', 'adv', 'comboNeeds', 'pullOdds', 'upgrade', 'fuse', 'heroes', 'trainHero', 'troopGain',
   'fightArmy', 'heroList', 'owned', 'teamPower', 'setTeam', 'giveHero', 'addGems', 'heroPullCost',
-  'save', 'claimAll', 'useFreeTen', 'forms', 'setForm', 'essGain', 'rebirth', 'offline', 'unlocks'];
+  'save', 'claimAll', 'useFreeTen', 'forms', 'setForm', 'essGain', 'rebirth', 'offline', 'unlocks', 'arb', 'arbFree', 'arbBuy'];
 
 // Lee argumentos estilo --clave valor
 function args(defs) {

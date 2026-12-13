@@ -148,3 +148,17 @@ body{background:transparent!important}
 .pbtns{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .pbtns .pb{min-width:0}
 @media (max-height:680px){#app[data-tab="portal"] .pbanner{min-height:22vh}}
+
+/* ---------- Árbol de esencias ---------- */
+.arb{margin-top:12px}
+.arbcols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.arbcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+.arbh{font-weight:700;font-size:12px;text-align:center;color:var(--rc);border-bottom:2px solid var(--rc);padding-bottom:3px}
+.arbn{display:flex;flex-direction:column;gap:2px;text-align:left;padding:6px;border-radius:8px;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);background:rgba(0,0,0,.28);color:inherit;font:inherit;min-width:0}
+.arbn b{font-size:11.5px;line-height:1.15}
+.arbn .arbe{font-size:10.5px;color:var(--mute);line-height:1.2}
+.arbn .arbl{font-size:10.5px;color:var(--rc);font-weight:700}
+.arbn.key{border-width:2px;background:color-mix(in srgb,var(--rc) 14%,rgba(0,0,0,.3))}
+.arbn.max{opacity:.75}
+.arbn.lock{filter:grayscale(1);opacity:.55}
+.arbn:not(:disabled):active{transform:scale(.97)}
