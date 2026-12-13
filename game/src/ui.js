@@ -95,27 +95,43 @@ function planEco(k,n){const E=ECO[k];let l=G.up[k],c=0,s=0;while(s<n&&l<E.max+(E
 const MULTS=[1,10,100];
 function multPills(){const p=el('div','pills');MULTS.forEach(m=>{const b=txt('button','pill'+(mult===m?' on':''),'x'+m);b.dataset.mult=m;p.append(b)});return p}
 /* ---------- paneles ---------- */
+// ---- Panel Ejército (rediseño v3): sub-pestañas Tropas | Formación | Combos, una fila por tropa y detalle al tocarla ----
+let armySub='tropas',armySel=-1;
+function armyField(){try{return formation().length}catch(e){return totalOwn()}}
+function evoLine(id,i){const l=G.lvl[id],nE=EVO.find(e=>e>l);if(nE===undefined)return null;const need=EVOF[EVO.indexOf(nE)],have=G.fichas[id]||0,w=el('div','evol');const br=el('div','bar'),bi=el('i');bi.style.width=Math.min(100,have/need*100)+'%';br.append(bi);
+  w.append(txt('div','s','Evolución: '+have+'/'+need+' fichas'+(have>=need?' ✓':'')+' · Nv '+(nE+1)),br);return w}
+function upBtn(i){const id=ids()[i],ub=el('button','ubtn big2');ub.dataset.up=i;const upd=()=>{const T=TIERS[i],lock=G.best<T.unlock,P=planUp(i,mult);ub.classList.toggle('evo',P.evo);ub.innerHTML='';ub.append(P.evo?'Evolucionar':(mult>1&&P.s>1?'Mejorar x'+P.s:'Mejorar'));const cc=el('span','cost',SV.coin);cc.append(fmt(P.s?P.c:P.next));ub.append(cc);ub.disabled=lock||G.own[id]===0||P.s===0};upd();sheetUpd.push(upd);return ub}
+function armySheet(H,Bd,F,f){
+  H.append(txt('h2','','Ejército'),txt('span','chip','En campo '+armyField()+' · Cuartel '+cap()));
+  if(armySub==='tropas'&&armySel<0)H.append(multPills());
+  if(armySub==='tropas'&&armySel>=0){const i=armySel,id=f.ids[i],T=TIERS[i],l=G.lvl[id],fo=formOf(l),lock=G.best<T.unlock;
+    const bk=txt('button','gbtn abk','‹ Tropas');bk.dataset.asel=-1;Bd.append(bk);
+    const d=el('div','tdet');const pt=el('div','pt rb'+TRAR[i]);pt.append(cvIcon(id+'_'+fo,84,lock&&G.own[id]===0));const hd=el('div','');hd.append(txt('div','n',f.names[i][fo-1]),txt('div','s','')); hd.lastChild.append(txt('span','r'+TRAR[i],RAR[TRAR[i]]),' · Nv '+(l+1)+' · '+(G.own[id]||0)+' en el ejército');d.append(pt,hd);Bd.append(d);
+    const ro=RLI[T.role],sc=ADV[T.role];Bd.append(txt('div','tline',ro[0]+' '+ro[1]+(sc?' · fuerte contra '+sc.map(k=>RLI[k][0]+' '+RLI[k][1]).join(', '):'')));
+    const TR=TRAITS[id];if(TR)Bd.append(el('div','trait','<b style="color:'+TCOL[TR[0]]+'">◆ '+TR[1]+':</b> '+TR[2]));
+    if(G.own[id]){const vr=vetRank(id),va=vetAvg(id),nx=VR[vr];const v=el('div','evol');v.append(txt('div','s','Veteranía: '+(vr?'★'.repeat(vr)+' ':'')+VN[vr]+(nx?' · '+Math.floor(va)+'/'+nx+' XP':' · máxima')));if(nx){const vb=el('div','bar vbar2'),vi=el('i');vi.style.width=Math.min(100,va/nx*100)+'%';vb.append(vi);v.append(vb)}Bd.append(v)}
+    if(lock)Bd.append(txt('p','rsub','Se desbloquea en la oleada '+T.unlock));else{const e=evoLine(id,i);Bd.append(e||txt('div','tline','Forma final · fichas '+(G.fichas[id]||0)))}
+    const tg=txt('button','gbtn fieldtg2'+(G.off[id]?' off':''),G.off[id]?'En reserva · tocar para llevar al campo':'En el campo · tocar para dejar en reserva');tg.dataset.field=id;Bd.append(tg);
+    if(i<8){const fz=el('div','fusebx');fz.append(txt('div','s','Fusionar: 3 '+f.names[i][fo-1]+' → 1 '+f.names[i+1][formOf(G.lvl[f.ids[i+1]])-1]+' (+1 ficha). Útil cuando tienes demasiadas tropas débiles.'));const fb=txt('button','gbtn','Fusionar 3 → 1');fb.dataset.fuse=i;fz.append(fb);sheetUpd.push(()=>{fb.disabled=!canFuse(i)});Bd.append(fz)}
+    F.hidden=false;F.append(upBtn(i))}
+  else if(armySub==='tropas'){
+    const L=el('div','tlist');Bd.append(L);
+    f.ids.forEach((id,i)=>{const T=TIERS[i],lock=G.best<T.unlock,l=G.lvl[id],fo=formOf(l);if(lock&&!G.own[id]&&TIERS[Math.max(0,i-1)].unlock>G.best)return;
+      const r=el('div','trow'+(lock?' lock':'')+(G.off[id]?' benched':''));const sel=el('button','tsel');sel.dataset.asel=i;sel.setAttribute('aria-label','Ver '+f.names[i][fo-1]);
+      const pt=el('div','pt rb'+TRAR[i]);pt.append(cvIcon(id+'_'+fo,40,lock&&G.own[id]===0));const vr=G.own[id]?vetRank(id):0;
+      const tx=el('div','tt');tx.append(txt('div','n',f.names[i][fo-1]),txt('div','s',lock?'🔒 Oleada '+T.unlock:'Nv '+(l+1)+(vr?' · '+'★'.repeat(vr):'')+' · '+(G.own[id]||0)+(G.off[id]?' · reserva':'')));
+      const e=EVO.find(x=>x>l),need=e!==undefined?EVOF[EVO.indexOf(e)]:0;if(!lock&&need&&(G.fichas[id]||0)>=need)tx.append(txt('span','evok','¡Puede evolucionar!'));
+      sel.append(pt,tx);r.append(sel,upBtn(i));L.append(r)});
+    F.hidden=false;const a=txt('button','ybtn','Mejorar todo');a.id='upAll';F.append(a)}
+  else if(armySub==='formacion'){
+    Bd.append(txt('p','rsub','La formación decide en qué orden y en qué filas salen tus tropas.'));const p=el('div','fgrid');Object.entries(FORMS).forEach(([k,fm])=>{const b=el('button','fcard'+(G.form===k?' on':''));b.dataset.form=k;b.append(txt('b','',fm[0]),txt('span','',fm[1]));p.append(b)});Bd.append(p)}
+  else if(armySub==='combos'){Bd.append(txt('p','rsub','Combina clases en tu ejército para activar bonos.'));Bd.append(comboPanel())}
+  // sub-pestañas abajo
+  const st=el('div','subtabs');[['tropas','Tropas'],['formacion','Formación'],['combos','Combos']].forEach(([k,l])=>{const b=txt('button','stab'+(armySub===k?' on':''),l);b.dataset.asub=k;st.append(b)});F.hidden=false;F.append(st)}
 function renderSheet(){
   if(!G||!tab)return;const H=$('shead'),Bd=$('sbody'),F=$('sfoot');H.textContent='';Bd.textContent='';F.textContent='';F.hidden=true;sheetUpd=[];
   const f=FAC[G.fac];
-  if(tab==='army'){
-    H.append(txt('h2','','Ejército'),txt('span','chip',totalOwn()+'/'+cap()+' tropas'),multPills());
-    const g=el('div','grid2');Bd.append(g);
-    f.ids.forEach((id,i)=>{const T=TIERS[i],lock=G.best<T.unlock,c=el('div','tc'+(lock?' lock':'')),l=G.lvl[id],fo=formOf(l);
-      const pt=el('div','pt rb'+TRAR[i]);pt.append(cvIcon(id+'_'+fo,52,lock&&G.own[id]===0));
-      const n=txt('div','n',f.names[i][fo-1]),s=txt('div','s',''),ev=el('div',''),bt=el('div','bt'),ub=el('button','ubtn');ub.dataset.up=i;bt.append(ub);
-      c.append(pt,n,s,ev,bt);g.append(c);
-      const upd=()=>{const l=G.lvl[id],fo=formOf(l),nE=EVO.find(e=>e>l);
-        s.innerHTML='';s.append(txt('span','r'+TRAR[i],RAR[TRAR[i]]),' · Nv '+(l+1)+' · '+G.own[id]+' en filas');
-        {const ro=RLI[T.role],sc=ADV[T.role];s.append(txt('span','cls',ro[0]+' '+ro[1]+(sc?' · fuerte vs '+sc.map(k=>RLI[k][0]+' '+RLI[k][1]).join(', '):'')));if(G.own[id]){const vr=vetRank(id),va=vetAvg(id),nx=VR[vr];s.append(txt('span','cls vet',(vr?'★'.repeat(vr)+' ':'')+VN[vr]+(nx?' · '+Math.floor(va)+'/'+nx+' XP':' · máx.')));if(nx){const vb=el('div','vbar'),vi=el('i','');vi.style.width=Math.min(100,va/nx*100)+'%';vb.append(vi);s.append(vb)}}}
-        ev.textContent='';if(lock){ev.append(txt('div','s','Se desbloquea en la oleada '+T.unlock))}
-        else if(nE!==undefined){const need=EVOF[EVO.indexOf(nE)],br=el('div','bar');const bi=el('i');bi.style.width=Math.min(100,G.fichas[id]/need*100)+'%';br.append(bi);ev.append(br,txt('div','s','Fichas '+G.fichas[id]+'/'+need+' · evoluciona en nv '+(nE+1)))}
-        else ev.append(txt('div','s','Forma final · fichas '+G.fichas[id]));
-        const P=planUp(i,mult);ub.classList.toggle('evo',P.evo);ub.innerHTML='';ub.append(P.evo?'Evolucionar':(mult>1&&P.s>1?'Mejorar x'+P.s:'Mejorar'));const cc=el('span','cost',SV.coin);cc.append(fmt(P.s?P.c:P.next));ub.append(cc);
-        ub.disabled=lock||G.own[id]===0||P.s===0};
-      upd();sheetUpd.push(upd)});
-    F.hidden=false;const a=txt('button','ybtn','Mejorar todo');a.id='upAll';F.append(a);
-  }
+  if(tab==='army'){armySheet(H,Bd,F,f)}
   else if(tab==='heroes'){
     const own=HEROES[G.fac].filter(h=>G.heroes[h[0]]).length;
     H.append(txt('h2','','Héroes'),txt('span','chip','Equipo '+G.team.length+'/3 · '+own+'/'+HEROES[G.fac].length+' obtenidos'));
@@ -196,6 +212,8 @@ document.addEventListener('click',e=>{
   if(!G)return;
   if(b.closest('#hub')&&b.classList.contains('hi'))$('hub').hidden=true;
   if(metaClick(b)){refreshUI();return}
+  if(b.dataset.asub){armySub=b.dataset.asub;armySel=-1;renderSheet();return}
+  if(b.dataset.asel!==undefined){armySel=+b.dataset.asel;renderSheet();$('sbody').scrollTop=0;return}
   if(b.dataset.nav){const n=b.dataset.nav;if(n==='center'){openTab(tab?null:'portal')}else if(n==='shop'){openShop('ofertas')}else if(n==='adv'&&['adv','dungeon','arena'].includes(tab)){openTab(null)}else openTab(tab===n?null:n)}
   else if(b.id==='profBtn')openMenu('perfil');
   else if(b.id==='menuBtn')openMenu('ajustes');

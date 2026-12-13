@@ -80,3 +80,45 @@
 .ko{display:none!important}
 .toast{top:calc(132px + env(safe-area-inset-top,0px))!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:min(92%,340px);padding:6px 12px!important;font-size:13px!important}
 #app:has(#pop:not([hidden])) .bossin,#app:has(#pop:not([hidden])) .banner{visibility:hidden}
+
+/* ---------- Fase 4: panel Ejército ---------- */
+.tlist{display:flex;flex-direction:column;gap:6px}
+.trow{display:flex;align-items:center;gap:6px;padding:5px;border:2px solid #3a3070;background:linear-gradient(180deg,#241d4c,#16112f)}
+.trow.benched{opacity:.6}
+.trow.lock{opacity:.5}
+.tsel{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;background:none!important;border:0!important;padding:0!important;color:#fff;text-align:left;box-shadow:none!important;min-height:44px;cursor:pointer}
+.tsel .pt{flex:none;width:44px;height:44px;display:grid;place-items:center}
+.tsel .pt canvas{width:40px;height:40px}
+.tt{min-width:0}
+.tt .n{font:700 14px/1.1 JerseyUI,Pixelify Sans,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt .s{font-size:12px;color:#b8b0e0;white-space:nowrap}
+.tt .evok{display:inline-block;margin-top:2px;font:700 11px JerseyUI,Pixelify Sans,sans-serif;color:#7ef08a}
+.ubtn.big2{flex:none;min-width:clamp(96px,30vw,128px);min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px}
+.ubtn.big2 .cost{font-size:12px}
+.sfoot{display:flex;flex-direction:column;gap:6px}
+.sfoot>.ybtn,.sfoot>.ubtn{width:100%;min-height:44px}
+.subtabs{display:flex;gap:4px}
+.stab{flex:1 1 0;min-height:40px;font:700 13px JerseyUI,Pixelify Sans,sans-serif;color:#cfc6ff;background:#16112f;border:2px solid #3a3070;cursor:pointer}
+.stab.on{color:#1a1030;background:linear-gradient(#ffe27a,#e8a52a);border-color:#ffd24a}
+.abk{margin-bottom:8px}
+.tdet{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.tdet .pt{width:88px;height:88px;display:grid;place-items:center;flex:none}
+.tdet .pt canvas{width:84px;height:84px}
+.tdet .n{font:700 18px JerseyUI,Pixelify Sans,sans-serif}
+.tdet .s{font-size:12px;color:#b8b0e0}
+.tline{font-size:13px;margin:6px 0;color:#e8e2ff}
+.evol{margin:8px 0}
+.evol .s{font-size:12px;color:#e8e2ff;margin-bottom:3px}
+.evol .bar{height:10px}
+.fieldtg2{width:100%;margin:8px 0;min-height:40px}
+.fieldtg2.off{filter:saturate(.4)}
+.fusebx{margin-top:6px;padding:8px;border:2px dashed #5a4ab0;display:flex;flex-direction:column;gap:6px}
+.fusebx .s{font-size:12px;color:#d8d0ff}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fcard{display:flex;flex-direction:column;gap:4px;padding:10px;text-align:left;border:2px solid #3a3070;background:#16112f;color:#fff;min-height:72px;cursor:pointer}
+.fcard b{font:700 15px JerseyUI,Pixelify Sans,sans-serif}
+.fcard span{font-size:12px;color:#b8b0e0}
+.fcard.on{border-color:#ffd24a;background:linear-gradient(180deg,#3a2f6e,#1d1740)}
+.trow .ubtn.big2{width:auto!important;flex:0 0 auto!important;margin:0!important}
+.trow .tsel{flex:1 1 auto!important;width:auto!important}
+#app.open .banner{display:none!important}
