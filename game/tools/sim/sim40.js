@@ -24,7 +24,10 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   const GACHA = A['invocar-heroes'] !== 'no';
   if (A.params) console.log('parámetros', JSON.stringify(await S('heroParams(a)', JSON.parse(A.params))));
   if (FH && !(await S('giveHero(a[0],a[1])', [FH, +FHS || 1]))) { console.error('No existe el héroe ' + FH); process.exit(1); }
-  const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0, hero: 0, form: 0, gemsClaim: 0 }, reb = [], walls = {};
+  const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0, hero: 0, form: 0, gemsClaim: 0 }, reb = [], walls = {}, ev = [], wins = {};
+  const UNLS = await S('unlocks()'); let pw = 1, kSnap = null;
+  // Medidor de enganche: foto de héroes/estrellas/evoluciones/tropas para detectar logros nuevos.
+  const snapK = async () => { const ow = await S('owned()'), ar = await S('army()'); return { h: ow.length, st: ow.reduce((a, h) => a + h.stars, 0), ev: ar.reduce((a, t) => a + (t.lvl >= 9 ? 3 : t.lvl >= 4 ? 2 : 1) * (t.own > 0 ? 1 : 0), 0), tr: ar.filter(t => t.unlocked).length }; };
   let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0, cycBest = 0, cycT = 0;
   const ROLES = ['melee', 'ranged', 'fast', 'magic', 'healer', 'tank'], ADV = {};
   for (const a of ROLES) for (const b of ROLES) ADV[a + b] = await S('adv(a[0],a[1])', [a, b]);
@@ -127,9 +130,13 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     const r = await S('run(20)');
     for (const w of r.lost) loss[w] = (loss[w] || 0) + 1;
     log.push(...r.waves);
-    if (r.t - lastAI >= 10) { lastAI = r.t; await ai(); }
+    for (const x of r.waves) { if (x.wave > pw) wins[pw] = (wins[pw] || 0) + 1; pw = x.wave; }
+    if (r.t - lastAI >= 10) { lastAI = r.t; await ai();
+      const k = await snapK(); if (kSnap) { if (k.h > kSnap.h) ev.push({ t: r.t, k: 'héroe nuevo' }); else if (k.st > kSnap.st) ev.push({ t: r.t, k: 'estrella de héroe' });
+        if (k.ev > kSnap.ev) ev.push({ t: r.t, k: 'evolución' }); if (k.tr > kSnap.tr) ev.push({ t: r.t, k: 'tropa nueva' }); } kSnap = k; }
     if (r.blocked) { if (!(await S('closeOverlays()'))) await p.waitForTimeout(300); } // deja correr los temporizadores del juego
-    if (r.best > cycBest) { cycBest = r.best; cycT = r.t; }
+    if (r.best > cycBest) { cycBest = r.best; cycT = r.t; ev.push({ t: r.t, k: 'oleada', w: r.best }); }
+    if (r.best > best) { for (const u of UNLS) if (u.w > best && u.w <= r.best) ev.push({ t: r.t, k: 'desbloqueo', n: u.n }); }
     if (r.best > best) { best = r.best; bestT = r.t; console.log('oleada', best, 'a los', mmss(r.t)); }
     // Diagnóstico: la primera vez que se traba 4 min en una oleada, anota qué trae el enemigo y cómo está el ejército.
     if (r.t - cycT > 240 && !walls[cycBest]) { const w = cycBest, x = await waveRoles(w), ar = await S('army()'), st2 = await S('state()'), sv = await S('save()');
@@ -138,11 +145,12 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     // Renacer: después de la 40, si lleva 6 min trabado y gana al menos 3 esencias (cada una +4% permanente).
     if (SMART && A.renacer !== 'no' && cycBest >= 40 && r.t - cycT > 360) { const e = await S('essGain()');
       const ess = (await S('save()')).ess || 0;                                                     // solo si suma de verdad: ≥30% más esencias
-      if (e >= 3 && e >= ess * .3) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
+      if (e >= 3 && e >= ess * .3) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); ev.push({ t: r.t, k: 'renacer' }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
     if (DAYS && r.t - sesT >= A['min-sesion'] * 60) {                                              // fin de la sesión: ausencia
       const gap = GAPS[ses % GAPS.length] * 3600, g = await S('offline(a[0],a[1])', [gap, A.anuncio === 'si']); offG += g; offDay += g; ses++; sesT = r.t; lastAI = -10;
       if (ses % A.sesiones === 0) { const sv = await S('save()'), stt = await S('state()'), actG = ((sv.st || {}).gold || 0) - actG0; actG0 = (sv.st || {}).gold || 0;
-        days.push({ d: days.length + 1, best, cyc: stt.best, reb: reb.length, ess: sv.ess || 0, heroes: stt.team, hn: stt.heroes, act: Math.round(actG), off: Math.round(offDay), lvl: stt.lvl, gems: stt.gems, mfr: sv.mfr || 0 });
+        const nov = ev.filter(e => e.t > (days.length ? days[days.length - 1].t : 0) && e.k !== 'oleada').length;
+        days.push({ d: days.length + 1, t: r.t, nov, best, cyc: stt.best, reb: reb.length, ess: sv.ess || 0, heroes: stt.team, hn: stt.heroes, act: Math.round(actG), off: Math.round(offDay), lvl: stt.lvl, gems: stt.gems, mfr: sv.mfr || 0 });
         console.log('día', days.length, '· oleada máx', best, '· renacimientos', reb.length); offDay = 0;
         if (days.length >= DAYS) break; } }
     if (!DAYS && A['stall-min'] > 0 && r.t - bestT > A['stall-min'] * 60) { stalled = best; console.log('detenido: muro en la oleada', best, '(' + A['stall-min'] + ' min sin avanzar)'); break; }
@@ -150,7 +158,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   }
   const end = await S('state()');
   end.hlv = (await S('owned()')).map(h => h.id + ' ' + h.stars + '★ nv' + h.lvl).join(', ');
-  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', mezcla: A.mezcla, reb, walls, days, dcfg: DAYS ? A.sesiones + '×' + A['min-sesion'] + ' min/día' : '', heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
+  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', mezcla: A.mezcla, reb, walls, days, ev, wins, dcfg: DAYS ? A.sesiones + '×' + A['min-sesion'] + ' min/día' : '', heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
   const tag = FAC + (A.heroe ? '_' + FH : '');
   fs.writeFileSync(path.join(A.out, 'sim_' + tag + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
@@ -174,9 +182,10 @@ function report(d, TARGET, MAXSIM) {
   lines.push('', '## Muros (oleadas donde se quedó trabado más de 4 min)');
   if (!walls.length) lines.push('Ninguno.');
   for (const [w, dt] of walls) lines.push(`- Oleada ${w}: ${mmss(dt)}${d.loss[w] ? ' · ' + d.loss[w] + ' derrotas' : ''}`);
+  lines.push('', ...engage(d));
   if (d.days && d.days.length) { lines.push('', `## Progreso por días (${d.dcfg}, oro de ausencia ${A.anuncio === 'si' ? 'x2 con anuncio' : 'sin anuncio'})`,
-    '| Día | Oleada máx | Oleada actual | Renac. | Esencias | Oro jugando | Oro ausente | Gemas | Fragm. míticos | Héroes (equipo) | Niveles |', '|---|---|---|---|---|---|---|---|---|---|---|');
-    for (const x of d.days) lines.push(`| ${x.d} | ${x.best} | ${x.cyc} | ${x.reb} | ${x.ess} | ${fmt(x.act)} | ${fmt(x.off)} (${Math.round(x.off / Math.max(1, x.act + x.off) * 100)}%) | ${x.gems} | ${x.mfr} | ${x.hn} (${x.heroes}) | ${x.lvl} |`); }
+    '| Día | Novedades | Oleada máx | Oleada actual | Renac. | Esencias | Oro jugando | Oro ausente | Gemas | Fragm. míticos | Héroes (equipo) | Niveles |', '|---|---|---|---|---|---|---|---|---|---|---|---|');
+    for (const x of d.days) lines.push(`| ${x.d} | ${x.nov} | ${x.best} | ${x.cyc} | ${x.reb} | ${x.ess} | ${fmt(x.act)} | ${fmt(x.off)} (${Math.round(x.off / Math.max(1, x.act + x.off) * 100)}%) | ${x.gems} | ${x.mfr} | ${x.hn} (${x.heroes}) | ${x.lvl} |`); }
   if (d.reb && d.reb.length) lines.push('', '## Renacimientos', ...d.reb.map(x => `- ${mmss(x.t)}: renació en la oleada ${x.w} (+${x.ess} esencias)`));
   if (d.walls && Object.keys(d.walls).length) { lines.push('', '## Diagnóstico de muros (qué traía el enemigo y cómo estaba el ejército al trabarse)');
     for (const w in d.walls) { const x = d.walls[w], pc = o => Object.entries(o).map(([k, v]) => k + ' ' + v).join(', ');
@@ -185,5 +194,24 @@ function report(d, TARGET, MAXSIM) {
   lines.push(`Oleada ${e.wave} · poder ${fmt(e.pow)} (recom. ${fmt(e.rec)}) · tropas ${e.own}/${e.cap} · bajas pendientes ${e.lost} · niveles ${e.lvl} · veteranía ${e.vet} · combos ${e.combos || '—'} · héroes ${e.heroes} (${e.team}; ${e.hlv}) · Reino atk/vida/tesoro/cuartel ${e.up} · oro ${fmt(e.gold)} · gemas ${e.gems} · invocaciones tropas ${d.pulls.t}, héroes ${d.pulls.h}`);
   if (d.errors.length) lines.push('', '## Errores del juego', ...d.errors.map(x => '- ' + x));
   return lines.join('\n') + '\n';
+}
+// Medidor de enganche: intentos por jefe, tiempo trabado, tiempo sin logros (tiempo de juego activo), comparado con las metas.
+function engage(d) {
+  const ev = (d.ev || []).slice().sort((a, b) => a.t - b.t), t40 = (ev.find(e => e.k === 'oleada' && e.w >= 41) || { t: Infinity }).t;
+  const stage = t => t < t40 ? 0 : 1, gaps = [[], []]; let prev = 0;
+  for (const e of ev) { gaps[stage(e.t)].push({ g: e.t - prev, t: e.t }); prev = e.t; }
+  const bossA = [[], []]; for (const w in d.wins) if (w % 5 === 0) bossA[+w > 40 ? 1 : 0].push(((d.loss[w] || 0) + d.wins[w]) / d.wins[w]);
+  const stuck = [[], []]; { let b = 0, pt = 0; for (const r of d.log) { if (r.wave > b) { stuck[(b > 40) ? 1 : 0].push(r.t - pt); b = r.wave; pt = r.t; } } }
+  const mx = a => a.length ? Math.max(...a) : 0, avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, p90 = a => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length * .9)]; };
+  const ok = (v, m) => v <= m ? '✅' : '❌', L = ['## Medidor de enganche (tiempo de juego activo)', '| Métrica | Inicio (1–40) | Meta | Medio (41+) | Meta |', '|---|---|---|---|---|'];
+  const row = (n, a, ma, b, mb, f) => L.push(`| ${n} | ${f(a)} ${ok(a, ma)} | ≤ ${f(ma)} | ${b ? f(b) + ' ' + ok(b, mb) : '—'} | ≤ ${f(mb)} |`);
+  row('Intentos por jefe (promedio)', avg(bossA[0]), 2, avg(bossA[1]), 3, x => x.toFixed(1));
+  row('Intentos por jefe (peor)', mx(bossA[0]), 3, mx(bossA[1]), 5, x => x.toFixed(0));
+  row('Tiempo máximo trabado en una oleada', mx(stuck[0]), 300, mx(stuck[1]), 900, mmss);
+  row('Tiempo sin ningún logro (peor)', mx(gaps[0].map(x => x.g)), 120, mx(gaps[1].map(x => x.g)), 300, mmss);
+  row('Tiempo sin ningún logro (90% de las veces)', p90(gaps[0].map(x => x.g)), 60, p90(gaps[1].map(x => x.g)), 180, mmss);
+  const cnt = {}; for (const e of ev) if (e.k !== 'oleada') cnt[e.k] = (cnt[e.k] || 0) + 1;
+  L.push('', 'Logros (además de oleadas): ' + (Object.entries(cnt).map(([k, v]) => k + ' ' + v).join(' · ') || 'ninguno'));
+  return L;
 }
 function fmt(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); }
