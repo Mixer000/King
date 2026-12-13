@@ -49,13 +49,12 @@ function applyUnl(){if(!G)return;const hide=(sel,k)=>{const e=document.querySele
 function offerTick(){const t=$('offT');if(!t)return;let s='';if(!G.shop.welcome)s='¡Nueva!';else if(G.shop.mweek!==weekNum()){const now=new Date(),end=new Date(now);end.setHours(24,0,0,0);const d=(7-((dayNum()+3)%7)-1),ms=end-now+d*864e5,h=Math.floor(ms/36e5);s=h>=24?Math.floor(h/24)+'d '+(h%24)+'h':h+'h '+Math.floor(ms%36e5/6e4)+'m'}if(t._s!==s){t.textContent=s;t._s=s}$('offerBtn').classList.toggle('hot',!!s)}
 function buildHUD(){
   const f=FAC[G.fac],sb=$('skillbar');sb.textContent='';
-  const cb=sb;$('ctrlB').textContent='';const a=el('button','rbtn auto','A');a.id='autoBtn';a.setAttribute('aria-pressed',G.auto);a.setAttribute('aria-label','Habilidades automáticas');cb.append(a);const spB=[];
+  const cb=$('qctl');cb.textContent='';$('ctrlB').textContent='';const a=el('button','rbtn auto','A');a.id='autoBtn';a.setAttribute('aria-pressed',G.auto);a.setAttribute('aria-label','Habilidades automáticas');cb.append(a);const spB=[];
   const sp=el('button','rbtn auto spd','x'+G.spd);sp.id='spdBtn';sp.setAttribute('aria-pressed',G.spd>1);sp.setAttribute('aria-label','Velocidad del juego');spB.push(sp);
-  const hb=el('button','rbtn auto hubb','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#f2c24a" stroke-width="3" stroke-linecap="round"/></svg>');hb.id='hubBtn';hb.setAttribute('aria-label','Menú');const hd=el('i','dot');hd.id='hubDot';hd.hidden=true;hb.append(hd);spB.push(hb);
   for(let k=0;k<(unl('heroes')?3:0);k++){const id=G.team[k],ok=id&&G.heroes[id],b=el('button','hslot'+(ok?'':' empty'));if(ok){b.dataset.hcast=id;b.setAttribute('aria-label','Habilidad de '+heroOf(id)[1]+': '+HSK[id][0]);b.append(cvIcon('h_'+id,40),el('i','en'))}else{b.dataset.nav='heroes';b.setAttribute('aria-label','Héroes')}sb.append(b)}
-  const ic=[G.fac==='monstruos'?'spikes':'impact','healring','firering'];
+  if(sb.children.length)sb.append(el('i','sbdiv'));const ic=[G.fac==='monstruos'?'spikes':'impact','healring','firering'];
   f.sk.forEach(([n,d],i)=>{const b=el('button','rbtn');b.dataset.s=i;b.title=n+': '+d;b.setAttribute('aria-label',n);const c=document.createElement('canvas');skIcon(c,i,ic[i]);b.append(c,el('div','cd'));sb.append(b)});
-  spB.forEach(x=>sb.append(x));
+  spB.forEach(x=>cb.append(x));
   const av=$('avCv');const x=av.getContext('2d');x.clearRect(0,0,44,44);const k=G.team[0]&&G.heroes[G.team[0]]?'h_'+G.team[0]:ids()[0]+'_'+formOf(G.lvl[ids()[0]]);icon(av,k,44);
   $('pName').textContent=G.name;buildNav();
 }

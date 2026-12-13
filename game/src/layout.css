@@ -210,3 +210,44 @@ body{background:transparent!important}
 .arbn.key{border-image-source:url(ui_c_premio.png)!important}
 .offer{border-radius:0!important;box-shadow:0 0 16px #ff6ac044!important;background:none!important;border-style:solid!important;border-width:14px!important;border-image:url(ui_c_oferta.png) 40 fill round!important}
 .modal .mh{background:none!important;border:0!important;border-style:solid!important;border-width:4px 34px 8px!important;border-image:url(ui_c_cinta.png) 18 70 26 fill stretch!important;margin:6px 8px 0;text-shadow:0 2px 0 #1a0f30}
+
+/* ---------- HUD v4: 3 filas arriba, barra de combate solo con héroes + habilidades ---------- */
+/* fila 1: perfil · monedas · ☰ */
+.tl3{flex-direction:row!important;align-items:center!important;gap:5px!important;min-width:0;flex:1 1 auto}
+.top3 .prof{min-height:40px!important;padding:2px 7px 2px 2px!important;flex:0 1 auto;min-width:0}
+.top3 .prof .av{width:36px!important;height:36px!important}
+.top3 .nm{max-width:clamp(52px,19vw,110px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pw{width:clamp(62px,19vw,110px)!important;height:15px!important}.pw>span{font-size:11px!important;line-height:13px!important}
+.top3 .curs{flex:0 1 auto;min-width:0}
+.top3 .cur{font-size:12px!important;padding:1px 2px!important}.top3 .cur small{display:none!important}
+.top3 .cur .ico{width:18px!important;height:18px!important}
+.top3 .sp{display:none}
+#hubBtn.cfgb{position:relative;width:38px!important;height:38px!important;flex:none;margin-left:auto}
+#hubBtn svg{width:26px!important;height:26px!important}
+/* fila 2: 🎁 · título · velocidad y A */
+#app{--r2:calc(55px + env(safe-area-inset-top,0px))}
+.offb{position:absolute!important;left:8px;top:var(--r2);width:40px!important;min-width:0!important;height:40px!important;padding:0!important;border-radius:10px!important;z-index:4}
+.offb b{display:none!important}
+.offb .gift svg{width:28px!important;height:28px!important}
+.offb small{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);font-size:9px!important;line-height:11px!important;padding:0 3px!important;border:1px solid #120d24}
+.offb.hot{animation:offglow 2.4s steps(6) infinite}
+@keyframes offglow{0%,70%,100%{box-shadow:0 0 0 0 #ffd34a00}85%{box-shadow:0 0 10px 2px #ffd34acc}}
+.qctl{position:absolute;right:8px;top:var(--r2);display:flex;gap:5px;z-index:4}
+.qctl .rbtn.auto{width:38px!important;height:38px!important;font:700 15px JerseyUI,Pixelify Sans,sans-serif!important;border-color:var(--t-gold2)!important;background:radial-gradient(circle at 50% 30%,#5d50b8,#211a4c 70%)!important;color:#fff}
+.qctl .rbtn.auto[aria-pressed="true"]{border-color:var(--t-gold)!important;background:radial-gradient(circle at 50% 30%,#ffe27a,#c8861a 75%)!important;color:#2a1600}
+.stagebox{top:var(--r2)!important;width:calc(100% - 16px)!important;max-width:464px}
+.stagebox h3{display:block!important;height:40px;line-height:40px;margin:0 auto 2px!important;padding:0 96px 0 52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(15px,4.4vw,18px)!important}
+/* fila 3: barra y cápsula de sinergias */
+.combos{display:inline-flex!important;margin:5px auto 0!important;padding:3px 5px;background:rgba(15,15,25,.75);border:1px solid #6a5ab8;border-radius:999px}
+.stagebox{text-align:center}
+/* barra de combate: 3 héroes · divisor · 3 habilidades, centrada y más grande */
+#app{--cb:clamp(40px,calc((min(100vw,480px) - 48px) / 6.7),60px)}
+.skillbar{justify-content:center!important;gap:clamp(5px,1.8vw,10px)!important}
+.skillbar .sbdiv{flex:none;width:2px;align-self:stretch;margin:6px 2px;background:linear-gradient(transparent,#f5cf6a99,transparent)}
+#app.open .skillbar .rbtn,#app.open .skillbar .hslot{width:44px!important;height:44px!important}
+/* avisos rojos: esquina superior derecha, borde oscuro */
+.dot{top:-4px!important;right:-4px!important;border:1px solid #120d24!important;width:10px!important;height:10px!important}
+.nb .dot{right:calc(50% - 26px)!important;top:-2px!important}
+.nc .dot{top:-14px!important;right:calc(50% - 34px)!important}
+.modal .mh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(14px,4.6vw,20px)!important}
+#app.open .combos{display:none!important}

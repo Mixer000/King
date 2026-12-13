@@ -335,7 +335,7 @@ function metaClick(b){
   return false}
 
 (function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbEco','castle'],['sbMis','scroll'],['sbRank','trophy'],['hbCol','chest'],['hbProf','helm'],['hbCfg','gear']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
-  const rep=(sel,html)=>{const e=document.querySelector(sel);if(e)e.outerHTML=html};rep('#curGold svg',SV.coin);rep('#curGems svg',SV.gem);rep('#offerBtn .gift svg',SV.offer);rep('#menuBtn svg',SV.gear);rep('#bossI svg',SV.boss);
+  const rep=(sel,html)=>{const e=document.querySelector(sel);if(e)e.outerHTML=html};rep('#curGold svg',SV.coin);rep('#curGems svg',SV.gem);rep('#offerBtn .gift svg',SV.offer);rep('#hubBtn svg',SV.menu);rep('#bossI svg',SV.boss);
   const h=document.querySelector('#hand .hf');if(h)h.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(SV.hand.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")'})();
 
 /* ---------- bajas y refuerzos ---------- */
