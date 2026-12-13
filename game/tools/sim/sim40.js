@@ -7,7 +7,7 @@
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
 const { args, startGame, mmss, FACN } = require('./common');
-const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, 'invocar-heroes': 'si', params: '', renacer: 'si', out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, 'invocar-heroes': 'si', params: '', renacer: 'si', mezcla: 'adaptable', out: path.join(__dirname, 'out') });
 // --heroe id[:estrellas]  empieza con ese héroe (como si lo hubiera comprado) y lo deja siempre en el equipo. Sirve para probar cada héroe en una partida completa.
 // --gemas-hora N          jugador que paga: recibe N gemas por hora de juego (además de las normales).
 // --stall-min: si pasa este tiempo de juego sin superar una oleada nueva, se detiene y lo informa como muro.
@@ -59,15 +59,17 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   // (infantería → arqueros → rápidos → magos → tiradores → sanador → tanques) cuando ese tipo está por debajo de su meta.
   // Nunca deja un combo activo por debajo de su mínimo, y solo fusiona si hay oro para rellenar los huecos.
   const MIX = [30, 20, 30, 20, 18, 18, 4, 6, 4];
-  async function smartFuse() {
+  // --mezcla adaptable: la meta de mezcla se inclina hacia los tipos con ventaja contra lo que viene (más fuerte si está trabado).
+  async function smartFuse(V, stuck) {
     const s = await S('state()'); if (s.own < s.cap) return;
     const c1 = (await S('troopCost(10)')) / 10; let slots = 0;
     for (let it = 0; it < 20; it++) {
       if ((await S('state()')).gold < c1 * (slots + 2) * 1.3) break;
       const ar = await S('army()'), need = await S('comboNeeds()'), rc = {};
       for (const t of ar) if (!t.off) rc[t.role] = (rc[t.role] || 0) + t.own;
-      const ok = ar.filter(t => t.unlocked), tot = ok.reduce((a, t) => a + MIX[t.i], 0), cap = s.cap;
-      const T = ar.map(t => t.unlocked ? cap * MIX[t.i] / tot : 0);
+      const W = ar.map(t => MIX[t.i] * (A.mezcla === 'adaptable' && V ? Math.pow(V[t.role] || 1, stuck ? 4 : 2) : 1));
+      const ok = ar.filter(t => t.unlocked), tot = ok.reduce((a, t) => a + W[t.i], 0), cap = s.cap;
+      const T = ar.map(t => t.unlocked ? cap * W[t.i] / tot : 0);
       let best = null, bd = 0;
       for (const t of ar) { if (!t.canFuse || t.off || t.lost) continue; const u = ar[t.i + 1];
         const deficit = T[u.i] - u.own; if (deficit < 1 || t.own - 3 < T[t.i] * .6) continue;
@@ -91,8 +93,11 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   async function ai() {
     const st = await S('state()');
     const V = SMART ? await roleValue(st.wave) : null;
+    // Trabado: la mezcla mira solo la oleada que lo frena.
+    const Vw = SMART && st.farm && A.mezcla === 'adaptable' ? await (async () => { const x = await waveRoles(st.wave + 1), R = {}; let tt = 0; for (const r in x.roles) { R[r] = x.roles[r]; tt += x.roles[r]; }
+      const o = {}; for (const a of ROLES) { let v = 0; for (const e in R) v += R[e] / tt * ADV[a + e]; o[a] = v || 1; } return o; })() : V;
     if (st.lost && st.phase !== 'battle') await S('refill()');                                   // 1) reponer bajas
-    if (SMART) await smartFuse();                                                                // 1b) fusionar lo débil
+    if (SMART) await smartFuse(Vw, st.farm);                                                                // 1b) fusionar lo débil
     for (let k = 0; k < 6; k++) { const s = await S('state()'); if (s.own >= s.cap) break;            // 2) llenar el cuartel
       const n = s.cap - s.own >= 10 && s.gold >= await S('troopCost(10)') ? 10 : 1;
       if (s.gold < (await S('troopCost(a)', n)) * (n === 1 ? 1.5 : 1)) break; pulls.t += await S('summonTroops(a)', n); }
@@ -136,7 +141,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   }
   const end = await S('state()');
   end.hlv = (await S('owned()')).map(h => h.id + ' ' + h.stars + '★ nv' + h.lvl).join(', ');
-  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', reb, walls, heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
+  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', mezcla: A.mezcla, reb, walls, heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
   const tag = FAC + (A.heroe ? '_' + FH : '');
   fs.writeFileSync(path.join(A.out, 'sim_' + tag + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
@@ -151,7 +156,7 @@ function report(d, TARGET, MAXSIM) {
   for (const r of L) if (r.wave > best) { const dt = r.t - prev; if (dt > 240) walls.push([r.wave - 1, dt]); best = r.wave; prev = r.t; first[r.wave] = r; }
   const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
   const lines = [];
-  lines.push(`# Partida simulada · ${d.fac}${d.heroe ? ' · con ' + d.heroe : ''}${d.gh ? ' · paga ' + d.gh + ' gemas/h' : ''} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero}, cambios de formación ${d.smart.form || 0}, gemas reclamadas ${d.smart.gemsClaim || 0}, renacimientos ${(d.reb || []).length})` : ''}`);
+  lines.push(`# Partida simulada · ${d.fac}${d.heroe ? ' · con ' + d.heroe : ''}${d.gh ? ' · paga ' + d.gh + ' gemas/h' : ''} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ' · mezcla ' + (d.mezcla || 'fija') : ''}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero}, cambios de formación ${d.smart.form || 0}, gemas reclamadas ${d.smart.gemsClaim || 0}, renacimientos ${(d.reb || []).length})` : ''}`);
   if (d.stalled) lines.push(`⛔ Se detuvo antes: llevaba ${d.stallMin} min de juego sin superar la oleada ${d.stalled} (muro).`);
   lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
   lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');

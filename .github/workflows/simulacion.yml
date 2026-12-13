@@ -19,9 +19,9 @@ on:
         description: 'Detener si pasan estos minutos sin avanzar (0 = nunca)'
         default: '30'
       modo:
-        description: 'normal = partida + banco de héroes · heroes = solo banco · cada-heroe = una partida completa por héroe (21 máquinas) · compras = gratis vs legendario vs mítico 1★/5★, 5 partidas de cada uno con la misma suerte (40 máquinas)'
+        description: 'normal = partida + banco de héroes · heroes = solo banco · cada-heroe = una partida completa por héroe (21 máquinas) · compras = gratis vs legendario vs mítico 1★/5★, 5 partidas de cada uno con la misma suerte (40 máquinas) · ia = mezcla fija vs adaptable, 3 semillas por bando hasta la meta (12 máquinas)'
         type: choice
-        options: [normal, heroes, cada-heroe, compras]
+        options: [normal, heroes, cada-heroe, compras, ia]
         default: normal
       real_min:
         description: 'Minutos reales máximos por partida (35 alcanza para la 40; usar 80 para la 100)'
@@ -224,8 +224,44 @@ jobs:
           path: game/tools/sim/out/
           if-no-files-found: ignore
 
+  # Comparar versiones de la IA: mezcla fija vs adaptable (misma suerte con semilla).
+  ia:
+    if: ${{ inputs.modo == 'ia' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        fac: [0, 1]
+        mezcla: [fija, adaptable]
+        rep: [1, 2, 3]
+    name: ia ${{ matrix.mezcla }} ${{ matrix.fac == 0 && 'Humanos' || 'Monstruos' }} ${{ matrix.rep }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: game/tools/sim/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recordar Chromium entre ejecuciones
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('game/tools/sim/package-lock.json') }}
+      - name: Instalar
+        working-directory: game/tools/sim
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Armar el juego
+        run: python3 game/build.py
+      - name: Simular
+        working-directory: game/tools/sim
+        run: node sim40.js --fac ${{ matrix.fac }} --mezcla ${{ matrix.mezcla }} --semilla ${{ matrix.rep }} --target "${{ inputs.target || '40' }}" --max-min "${{ inputs.max_min || '150' }}" --stall-min "${{ inputs.stall_min || '30' }}" --real-max-min "${{ inputs.real_min || '35' }}"
+
   informe:
-    needs: [simular, heroes, cada_heroe, compras]
+    needs: [simular, heroes, cada_heroe, compras, ia]
     if: always()
     runs-on: ubuntu-latest
     steps:
