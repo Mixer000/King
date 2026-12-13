@@ -62,7 +62,7 @@ function buildNav(){
   const n=$('nav');n.textContent='';n.style.setProperty('--nn',1+(unl('heroes')?1:0)+1+(unl('tower')?1:0)+1);
   const items=[['army','Ejército',()=>el('span','',SV.sword)],['heroes','Héroes',()=>el('span','',SV.helm)],['portal','Invocar'],['adv','Aventuras',()=>el('span','',SV.map)],['shop','Tienda',()=>el('span','',SV.shop)]];
   items.forEach(([k,l,ic])=>{if((k==='heroes'&&!unl('heroes'))||(k==='adv'&&!unl('tower')))return;
-    if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb',(tab?'':SV.portal)+'<span>'+(tab?'✕':'Invocar')+'</span>'));b.append(el('i','dot'));b.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
+    if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb',(tab?'':SV.portal)+'<span>'+(tab?'✕':'Invocar')+'</span>'));b.firstChild.append(el('i','dot'));b.firstChild.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
     const on=tab===k||(k==='adv'&&['dungeon','arena'].includes(tab));const b=el('button','nb'+(on?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='adv'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
 const FLOAT_TABS=['missions'];

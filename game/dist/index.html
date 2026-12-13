@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="1ea087ba6b"</script>
+<script>window.BUILD="4c8482fc25"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1241,6 +1241,17 @@ body{background:transparent!important}
 .nc .dot{top:-14px!important;right:calc(50% - 34px)!important}
 .modal .mh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(14px,4.6vw,20px)!important}
 #app.open .combos{display:none!important}
+/* correcciones HUD v4 */
+#app.open .skillbar{display:none!important}
+.nc .gemb .dot{top:-6px!important;left:calc(50% - 6px)!important;right:auto!important;transform:rotate(-45deg);z-index:2}
+#app:has(.over:not([hidden])) .hand,#app:has(.over:not([hidden])) #hand{display:none!important}
+.top3 .nm{font-size:12px!important;max-width:clamp(64px,22vw,120px)!important}
+.top3 .curs{gap:3px!important}
+.top3 .cur{gap:2px!important;padding:1px 1px 1px 2px!important;font-size:11.5px!important}
+.top3 .cur .ico{width:16px!important;height:16px!important}
+.cur .plus{width:14px!important;height:14px!important;font-size:12px!important;margin-left:1px!important}
+.tl3{gap:4px!important}
+.top3.top{padding-left:6px!important;padding-right:6px!important}
 </style>
 <script>
 {
@@ -2039,7 +2050,7 @@ function buildNav(){
   const n=$('nav');n.textContent='';n.style.setProperty('--nn',1+(unl('heroes')?1:0)+1+(unl('tower')?1:0)+1);
   const items=[['army','Ejército',()=>el('span','',SV.sword)],['heroes','Héroes',()=>el('span','',SV.helm)],['portal','Invocar'],['adv','Aventuras',()=>el('span','',SV.map)],['shop','Tienda',()=>el('span','',SV.shop)]];
   items.forEach(([k,l,ic])=>{if((k==='heroes'&&!unl('heroes'))||(k==='adv'&&!unl('tower')))return;
-    if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb',(tab?'':SV.portal)+'<span>'+(tab?'✕':'Invocar')+'</span>'));b.append(el('i','dot'));b.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
+    if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb',(tab?'':SV.portal)+'<span>'+(tab?'✕':'Invocar')+'</span>'));b.firstChild.append(el('i','dot'));b.firstChild.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
     const on=tab===k||(k==='adv'&&['dungeon','arena'].includes(tab));const b=el('button','nb'+(on?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='adv'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
 const FLOAT_TABS=['missions'];
@@ -2459,7 +2470,7 @@ function grant(items){items.forEach(it=>{
   else if(it.t==='mfr')mythGain(it.v);
   else if(it.t==='hero'){const pool=HEROES[G.fac].filter(h=>h[3]===it.v),nw=pool.filter(h=>!G.heroes[h[0]]),h=rnd(nw.length?nw:pool),st=G.heroes[h[0]];
     if(!st){G.heroes[h[0]]={stars:1,lvl:0};if(G.team.length<3)G.team.push(h[0])}else if(st.stars<5)st.stars++;else gainGems(50);it.key='h_'+h[0];it.name=h[1];buildHUD()}})}
-function itemLabel(it){return it.t==='gems'?['+'+fmt(it.v)+' gemas',SV.gem]:it.t==='gold'||it.t==='goldx'?['+'+fmt(it.t==='goldx'?it.v*Math.max(1,G.best):it.v)+' de oro',SV.coin]:it.t==='fichas'?['+'+it.v+' fichas a cada tropa','<svg class="ico" viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14" fill="#7ad8ff" stroke="#123" stroke-width="2"/></svg>']
+function itemLabel(it){return it.t==='gems'?['+'+fmt(it.v)+' gemas',SV.gem]:it.t==='gold'||it.t==='goldx'?['+'+fmt(it.t==='goldx'?it.v*Math.max(1,G.best):it.v)+' de oro',SV.coin]:it.t==='fichas'?['+'+it.v+' fichas a cada tropa',UI('ticket','ico')]
   :it.t==='mfr'?['+'+it.v+' fragmentos míticos',SV.mfr]:it.t==='ten'?[it.v+' invocación x10 gratis',SV.cgem]:it.t==='skin'?['Aspecto: '+SKINS[it.v][0],'<i class="sw" style="background:'+SKINS[it.v][1]+'"></i>']:it.t==='hero'?[it.name?'Héroe: '+it.name:'Héroe '+RAR[it.v],null]:it.t==='text'?[it.v,null]:['',null]}
 const POPQ=[];let popCb={};
 function popOpen(title,body,btns,cls){if(!$('gacha').hidden||!$('story').hidden||!$('evo').hidden||!$('adv').hidden){setTimeout(()=>popOpen(title,body,btns,cls),400);return}const o=$('pop');if(!o.hidden&&!(cls||'').includes('force')){POPQ.push([title,body,btns,cls]);return}

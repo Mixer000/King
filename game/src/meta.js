@@ -50,7 +50,7 @@ function grant(items){items.forEach(it=>{
   else if(it.t==='mfr')mythGain(it.v);
   else if(it.t==='hero'){const pool=HEROES[G.fac].filter(h=>h[3]===it.v),nw=pool.filter(h=>!G.heroes[h[0]]),h=rnd(nw.length?nw:pool),st=G.heroes[h[0]];
     if(!st){G.heroes[h[0]]={stars:1,lvl:0};if(G.team.length<3)G.team.push(h[0])}else if(st.stars<5)st.stars++;else gainGems(50);it.key='h_'+h[0];it.name=h[1];buildHUD()}})}
-function itemLabel(it){return it.t==='gems'?['+'+fmt(it.v)+' gemas',SV.gem]:it.t==='gold'||it.t==='goldx'?['+'+fmt(it.t==='goldx'?it.v*Math.max(1,G.best):it.v)+' de oro',SV.coin]:it.t==='fichas'?['+'+it.v+' fichas a cada tropa','<svg class="ico" viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14" fill="#7ad8ff" stroke="#123" stroke-width="2"/></svg>']
+function itemLabel(it){return it.t==='gems'?['+'+fmt(it.v)+' gemas',SV.gem]:it.t==='gold'||it.t==='goldx'?['+'+fmt(it.t==='goldx'?it.v*Math.max(1,G.best):it.v)+' de oro',SV.coin]:it.t==='fichas'?['+'+it.v+' fichas a cada tropa',UI('ticket','ico')]
   :it.t==='mfr'?['+'+it.v+' fragmentos míticos',SV.mfr]:it.t==='ten'?[it.v+' invocación x10 gratis',SV.cgem]:it.t==='skin'?['Aspecto: '+SKINS[it.v][0],'<i class="sw" style="background:'+SKINS[it.v][1]+'"></i>']:it.t==='hero'?[it.name?'Héroe: '+it.name:'Héroe '+RAR[it.v],null]:it.t==='text'?[it.v,null]:['',null]}
 const POPQ=[];let popCb={};
 function popOpen(title,body,btns,cls){if(!$('gacha').hidden||!$('story').hidden||!$('evo').hidden||!$('adv').hidden){setTimeout(()=>popOpen(title,body,btns,cls),400);return}const o=$('pop');if(!o.hidden&&!(cls||'').includes('force')){POPQ.push([title,body,btns,cls]);return}
