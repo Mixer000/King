@@ -165,9 +165,9 @@ let wbT=0,wbDmg=0,arT=0;
 // Desde el piso 3 cada piso trae una regla (rotan). Son retos tipo puzle: se resuelven cambiando formación, equipo o tropas.
 // k: ajuste de fuerza enemiga para que sea un reto que se gana en 2–3 intentos.
 const TWR={escudo:['Escudos de hierro','Tus tiradores y magos hacen la mitad de daño','Lleva cuerpo a cuerpo y rápidos al frente',1],
- solo:['Solo un tipo','Solo pelean tus {R}','Mejora a tus {R} o sube su formación',.45],
+ solo:['Solo un tipo','Solo pelean tus {R}','Mejora a tus {R} o sube su formación',.55],
  enjambre:['Enjambre','El doble de enemigos, la mitad de fuertes','Los magos dañan en área',1],
- sinheroe:['Sin héroes','Tus héroes descansan este piso','Formación y combos marcan la diferencia',.85],
+ sinheroe:['Sin héroes','Tus héroes descansan este piso','Formación y combos marcan la diferencia',1],
  gigantes:['Gigantes','La mitad de enemigos, el doble de fuertes','Los magos ganan a los tanques; concentra el daño',1],
  furia:['Furia','Enemigos +50% ataque y −30% vida','Tanques al frente y sanadores atrás',1],
  regen:['Regeneración','Los enemigos se curan 3% por segundo','Daño alto y rápido: Matajefes y habilidades',.9]};
@@ -182,7 +182,7 @@ function twDeploy(){if(!G||G.mode!=='tower')return;const r=twRule();if(r==='sinh
   if(r==='solo'){const ro=twSoloRole(G.tw.f);units=units.filter(u=>u.side!==0||u.hero||u.role===ro)}}
 function twSpawn(){if(!G||G.mode!=='tower')return;const r=twRule();if(!r)return;const k=TWR[r][3],F=units.filter(u=>u.side===1&&!u.dead);if(pendingBoss)F.push(pendingBoss);
   const mul=(u,a,h)=>{u.atk*=a;u.hp*=h;u.max*=h};F.forEach(u=>mul(u,k,k));
-  if(r==='enjambre'){const add=[];units.filter(u=>u.side===1&&!u.dead&&!u.boss).forEach(u=>{mul(u,.5,.5);const c=Object.assign({},u,{x:u.x+11,y:u.y+9,tgt:null});add.push(c)});units.push(...add)}
+  if(r==='enjambre'){const add=[];units.filter(u=>u.side===1&&!u.dead&&!u.boss).forEach(u=>{mul(u,.65,.65);const c=Object.assign({},u,{x:u.x+11,y:u.y+9,tgt:null});add.push(c)});units.push(...add)}
   if(r==='gigantes'){let i=0;units=units.filter(u=>u.side!==1||u.boss||(i++%2===0));units.filter(u=>u.side===1&&!u.boss).forEach(u=>{mul(u,2,2);u.s*=1.25;u.spd*=.8})}
   if(r==='furia')F.forEach(u=>mul(u,1.5,.7))}
 function startMode(m){$('pop').hidden=true;POPQ.length=0;openTab(null);G.mode=m;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;wbDmg=0;wbT=40;arT=75;curZone=-1;startMarch();const tx=m==='tower'?twText(G.tw.f):null;banner(m==='tower'?'Torre · Piso '+G.tw.f+(tx?' · '+tx.n:''):m==='arena'?'Arena':'Jefe mundial',m==='arena'?'vs '+ARENA.opp.name:tx?tx.d:'¡A por todas!')}
