@@ -152,7 +152,8 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     // Renacer: después de la 40, si lleva 6 min trabado y gana al menos 3 esencias (cada una +4% permanente).
     if (SMART && A.renacer !== 'no' && cycBest >= 40 && r.t - cycT > 360) { const e = await S('essGain()');
       const ess = (await S('save()')).ess || 0;                                                     // solo si suma de verdad: ≥30% más esencias
-      if (e >= 3 && e >= ess * .3) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); ev.push({ t: r.t, k: 'renacer' }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
+      const need = Math.max(.05, .3 - (r.t - cycT) / 3600 * .25);                              // cuanto más tiempo trabado, menos exige (un jugador real termina renaciendo)
+      if (e >= 3 && e >= ess * need) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); ev.push({ t: r.t, k: 'renacer' }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
     if (DAYS && r.t - sesT >= A['min-sesion'] * 60) {                                              // fin de la sesión: ausencia
       const gap = GAPS[ses % GAPS.length] * 3600, g = await S('offline(a[0],a[1])', [gap, A.anuncio === 'si']); offG += g; offDay += g; ses++; sesT = r.t; lastAI = -10;
       if (ses % A.sesiones === 0) { const sv = await S('save()'), stt = await S('state()'), actG = ((sv.st || {}).gold || 0) - actG0; actG0 = (sv.st || {}).gold || 0;
