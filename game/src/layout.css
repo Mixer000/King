@@ -191,5 +191,6 @@ body{background:transparent!important}
 /* ventanas con marco dorado */
 .modal{border-radius:0!important;border-style:solid!important;border-width:12px!important;border-image:url(ui_p_panel.png) 36 fill stretch!important;background:none!important}
 .modal .mh{border-radius:0!important}
-.hc .rfr{transform:scale(1.16)}
+.hc .rfr{transform:none}
+.hc>canvas:first-child{width:78%!important;margin:11% auto 11%}
 .ybtn::before,.big::before,.pb.ten::before{display:none}
