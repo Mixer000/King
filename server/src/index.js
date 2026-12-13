@@ -17,7 +17,7 @@ export const PRODUCTS = {
   m10:     [{ t: 'mfr', v: 10 }],
   m50:     [{ t: 'mfr', v: 50 }],
   m160:    [{ t: 'mfr', v: 160 }],
-  m250:    [{ t: 'mfr', v: 250 }],
+  m350:    [{ t: 'mfr', v: 350 }],
 };
 
 const FACS = ['humanos', 'monstruos'];
