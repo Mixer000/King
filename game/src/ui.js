@@ -367,19 +367,19 @@ function initUI(){
 }
 
 /* ---------- música ---------- */
-const TRK={titulo:{f:'m_titulo.mp3',le:115.7},batalla:{f:'m_batalla.mp3'},marcha:{f:'m_marcha.mp3'},jefe:{f:'m_jefe.mp3'},victoria:{f:'j_victoria.mp3',jingle:1},legend:{f:'j_legend.mp3',jingle:1}};
+const MV='?v=2',TRK={titulo:{f:'m_titulo.mp3'+MV},batalla:{f:'m_batalla.mp3'+MV},marcha:{f:'m_marcha.mp3'+MV},jefe:{f:'m_jefe.mp3'+MV},victoria:{f:'j_victoria.mp3'+MV,jingle:1},legend:{f:'j_legend.mp3'+MV,jingle:1}};/* música propia (tools/make_music.py): temas largos, se libera de memoria el que deja de sonar */
 let AC=null,master=null,musicOn=true,musicVol=.5,cur=null,bufs={},loading={},lastPhase=null,duckT=0;
 try{musicOn=localStorage.getItem('legMusic')!=='0';const v=localStorage.getItem('legVol');if(v!==null)musicVol=+v}catch(_){}
 function musicIcon(){const w=document.getElementById('mWaves'),x=document.getElementById('mX');if(w){w.style.display=musicOn?'':'none';x.style.display=musicOn?'none':''}}
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=musicVol;master.connect(AC.destination)}catch(_){return null}}if(AC.state==='suspended')AC.resume();return AC}
 function getBuf(k){if(bufs[k])return Promise.resolve(bufs[k]);if(!loading[k])loading[k]=fetch(TRK[k].f).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>bufs[k]=b);return loading[k]}
 function playTrack(k){if(!musicOn||!ac())return;if(cur&&cur.k===k)return;const old=cur;const g=AC.createGain();g.gain.value=0;g.connect(master);cur={k,g,src:null};const me=cur;
-  if(old){const t=AC.currentTime;old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.9);setTimeout(()=>{try{old.src&&old.src.stop()}catch(_){}},1000)}
+  if(old){const t=AC.currentTime;old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.9);setTimeout(()=>{try{old.src&&old.src.stop()}catch(_){}if(!cur||cur.k!==old.k){delete bufs[old.k];delete loading[old.k]}},1000)}
   getBuf(k).then(buf=>{if(cur!==me)return;const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=.04;s.loopEnd=TRK[k].le||buf.duration-.03;s.connect(g);s.start(0,.04);me.src=s;const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.2)}).catch(()=>{})}
 function stopAll(){if(cur){try{cur.src&&cur.src.stop()}catch(_){}cur=null}}
 function jingle(k){if(!musicOn||!ac())return;getBuf(k).then(buf=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=1.1;s.buffer=buf;s.connect(g);g.connect(master);s.start();
   if(cur){const t=AC.currentTime;cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.g.gain.value,t);cur.g.gain.linearRampToValueAtTime(.2,t+.3);cur.g.gain.setValueAtTime(.2,t+buf.duration-1.2);cur.g.gain.linearRampToValueAtTime(1,t+buf.duration+.6)}}).catch(()=>{})}
-function wantedTrack(){if(titleOn||!G)return'titulo';if(units.some(u=>u.boss&&!u.dead))return'jefe';return G.wave%2?'batalla':'marcha'}
+function wantedTrack(){if(titleOn||!G)return'titulo';if(units.some(u=>u.boss&&!u.dead))return'jefe';return Math.floor((G.wave-1)/5)%2?'batalla':'marcha'}
 function musicTick(){if(!musicOn||!AC)return;playTrack(wantedTrack());if(G&&phase!==lastPhase){if(phase==='won')jingle('victoria');lastPhase=phase}}
 function startMusic(){musicIcon();if(!musicOn)return;if(ac())musicTick()}
 function setMusic(on){musicOn=on;try{localStorage.setItem('legMusic',on?'1':'0')}catch(_){}if(on)startMusic();else{stopAll();musicIcon()}}

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="2833dca7da"</script>
+<script>window.BUILD="34aa425cec"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -709,13 +709,7 @@ html{background:#000}
       <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener">GPL 2.0</a>
       <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL 3.0</a>
       <p style="margin:8px 0 4px"><b>Música</b></p>
-      <div class="p" style="margin-bottom:4px">«Tema de batalla»: creado para este juego con IA (ElevenLabs Music v2.5, vía Higgsfield). No forma parte de las licencias libres.</div>
-      <div class="p">«Epic Boss Battle» · Juhani Junkala (SubspaceAudio) · CC0 · <a style="display:inline" href="https://opengameart.org/content/boss-battle-music" target="_blank" rel="noopener">OpenGameArt</a></div>
-      <div class="p">«Heroes Theme» · Alexander Zhelanov · <a style="display:inline" href="https://creativecommons.org/licenses/by/3.0/deed.es" target="_blank" rel="noopener">CC-BY 3.0</a> · <a style="display:inline" href="https://opengameart.org/content/heroes-theme" target="_blank" rel="noopener">OpenGameArt</a></div>
-      <div class="p">«Battle March» · PlayOnLoop · <a style="display:inline" href="https://creativecommons.org/licenses/by/3.0/deed.es" target="_blank" rel="noopener">CC-BY 3.0</a> · <a style="display:inline" href="https://www.playonloop.com" target="_blank" rel="noopener">playonloop.com</a> · <a style="display:inline" href="https://opengameart.org/content/battle-march-epic-orchestral-music-loop" target="_blank" rel="noopener">OpenGameArt</a></div>
-      <div class="p">«Victory Fanfare Short» · cynicmusic (cynicmusic.com) · CC0 · <a style="display:inline" href="https://opengameart.org/content/victory-fanfare-short" target="_blank" rel="noopener">OpenGameArt</a></div>
-      <div class="p">«Just a random fanfare» · Spring Spring · CC0 · <a style="display:inline" href="https://opengameart.org/content/just-a-random-fanfare" target="_blank" rel="noopener">OpenGameArt</a></div>
-      <div class="p" style="margin-top:4px">Las pistas libres se recortaron, se normalizó su volumen y se convirtieron a MP3.</div>
+      <div class="p">Toda la música («Banner of the High Keep», «Banner over the Plains», «Charge of the Iron Legion», «Titan's Heavy Tread», «Banner of Gold», «The Gilded Relic») es arte propio del juego, creada con IA (Lyria 3). Se recortó para repetirse sin cortes y se niveló su volumen.</div>
       <p style="margin:8px 0 4px"><b>Efectos de sonido</b> (todos CC0, recortados, nivelados y convertidos a MP3)</p>
       <div class="p">«80 CC0 RPG SFX» · rubberduck · <a style="display:inline" href="https://opengameart.org/content/80-cc0-rpg-sfx" target="_blank" rel="noopener">OpenGameArt</a></div>
       <div class="p">«RPG Sound Pack» · artisticdude · <a style="display:inline" href="https://opengameart.org/content/rpg-sound-pack" target="_blank" rel="noopener">OpenGameArt</a></div>
@@ -2292,19 +2286,19 @@ function initUI(){
 }
 
 /* ---------- música ---------- */
-const TRK={titulo:{f:'m_titulo.mp3',le:115.7},batalla:{f:'m_batalla.mp3'},marcha:{f:'m_marcha.mp3'},jefe:{f:'m_jefe.mp3'},victoria:{f:'j_victoria.mp3',jingle:1},legend:{f:'j_legend.mp3',jingle:1}};
+const MV='?v=2',TRK={titulo:{f:'m_titulo.mp3'+MV},batalla:{f:'m_batalla.mp3'+MV},marcha:{f:'m_marcha.mp3'+MV},jefe:{f:'m_jefe.mp3'+MV},victoria:{f:'j_victoria.mp3'+MV,jingle:1},legend:{f:'j_legend.mp3'+MV,jingle:1}};/* música propia (tools/make_music.py): temas largos, se libera de memoria el que deja de sonar */
 let AC=null,master=null,musicOn=true,musicVol=.5,cur=null,bufs={},loading={},lastPhase=null,duckT=0;
 try{musicOn=localStorage.getItem('legMusic')!=='0';const v=localStorage.getItem('legVol');if(v!==null)musicVol=+v}catch(_){}
 function musicIcon(){const w=document.getElementById('mWaves'),x=document.getElementById('mX');if(w){w.style.display=musicOn?'':'none';x.style.display=musicOn?'none':''}}
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=musicVol;master.connect(AC.destination)}catch(_){return null}}if(AC.state==='suspended')AC.resume();return AC}
 function getBuf(k){if(bufs[k])return Promise.resolve(bufs[k]);if(!loading[k])loading[k]=fetch(TRK[k].f).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>bufs[k]=b);return loading[k]}
 function playTrack(k){if(!musicOn||!ac())return;if(cur&&cur.k===k)return;const old=cur;const g=AC.createGain();g.gain.value=0;g.connect(master);cur={k,g,src:null};const me=cur;
-  if(old){const t=AC.currentTime;old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.9);setTimeout(()=>{try{old.src&&old.src.stop()}catch(_){}},1000)}
+  if(old){const t=AC.currentTime;old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.9);setTimeout(()=>{try{old.src&&old.src.stop()}catch(_){}if(!cur||cur.k!==old.k){delete bufs[old.k];delete loading[old.k]}},1000)}
   getBuf(k).then(buf=>{if(cur!==me)return;const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=.04;s.loopEnd=TRK[k].le||buf.duration-.03;s.connect(g);s.start(0,.04);me.src=s;const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.2)}).catch(()=>{})}
 function stopAll(){if(cur){try{cur.src&&cur.src.stop()}catch(_){}cur=null}}
 function jingle(k){if(!musicOn||!ac())return;getBuf(k).then(buf=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=1.1;s.buffer=buf;s.connect(g);g.connect(master);s.start();
   if(cur){const t=AC.currentTime;cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.g.gain.value,t);cur.g.gain.linearRampToValueAtTime(.2,t+.3);cur.g.gain.setValueAtTime(.2,t+buf.duration-1.2);cur.g.gain.linearRampToValueAtTime(1,t+buf.duration+.6)}}).catch(()=>{})}
-function wantedTrack(){if(titleOn||!G)return'titulo';if(units.some(u=>u.boss&&!u.dead))return'jefe';return G.wave%2?'batalla':'marcha'}
+function wantedTrack(){if(titleOn||!G)return'titulo';if(units.some(u=>u.boss&&!u.dead))return'jefe';return Math.floor((G.wave-1)/5)%2?'batalla':'marcha'}
 function musicTick(){if(!musicOn||!AC)return;playTrack(wantedTrack());if(G&&phase!==lastPhase){if(phase==='won')jingle('victoria');lastPhase=phase}}
 function startMusic(){musicIcon();if(!musicOn)return;if(ac())musicTick()}
 function setMusic(on){musicOn=on;try{localStorage.setItem('legMusic',on?'1':'0')}catch(_){}if(on)startMusic();else{stopAll();musicIcon()}}
