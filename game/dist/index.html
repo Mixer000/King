@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="81fc14bfd0"</script>
+<script>window.BUILD="9c9fec2247"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1731,12 +1731,12 @@ function artBg(k){if(ART[k])return ART[k];if(!ARTL[k]){ARTL[k]=1;const i=new Ima
 function setZone(z,announce,key){key=key||'z'+z;if(z===curZone&&key===bgKey)return;try{document.documentElement.style.setProperty('--sidebg','url(bg/'+key+'.webp)')}catch(e){}const nz=z!==curZone;curZone=z;bgKey=key;bg=artBg(key)||getBg(z);try{artBg('z'+((z+1)%ZONES.length))}catch(e){}announce=announce&&nz;if(announce){cine(2);banner('Zona '+(z+1)+': '+ZONES[z].n,'¡Nuevos enemigos, nuevo terreno!');if(typeof jingle==='function')jingle('legend')}}
 let VIG={z:-1};if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{TXC.clear();bubbles.forEach(b=>b.cv=null)});
 function drawLight(){const z=curZone<0?0:curZone,t=performance.now()/1000;
-  if(z!==4){const x0=cam.x-WW/(2*cam.z),w=WW/cam.z;ctx.fillStyle=z===2?'rgba(10,0,30,.16)':'rgba(10,20,40,.10)';
+  if(z!==4){const x0=(cam.vx||cam.x)-WW/(2*cam.z),w=WW/cam.z;ctx.fillStyle=z===2?'rgba(10,0,30,.16)':'rgba(10,20,40,.10)';
     const cs=ellF(ctx.fillStyle);for(let i=0;i<5;i++){const cx=x0+(((i*331+t*12+scroll*.3)%(w+600))+w+600)%(w+600)-300,cyy=WH*(.15+((i*.37)%1)*.7);dE(cs,cx,cyy,160+i*30,60+i*10);dE(cs,cx+90,cyy+20,100,40)}}
   if(VIG.z!==z){VIG.z=z;const T=[['rgba(255,240,190,.16)','135deg'],['rgba(255,170,70,.16)','135deg'],['rgba(60,40,110,.28)','all'],['rgba(150,200,255,.16)','135deg'],['rgba(255,60,20,.22)','0deg']][z],v=document.getElementById('vig');
     if(v)v.style.background='radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.5) 100%),'+(T[1]==='all'?'linear-gradient('+T[0]+','+T[0]+')':'linear-gradient('+T[1]+','+T[0]+',rgba(0,0,0,0) 60%)')}}
 function drawAmbient(){const a=ZONES[curZone<0?0:curZone].amb;if(!a)return;const t=performance.now()/1000,Z=ZOOMS[zi];
-  const x0=cam.x-WW/(2*cam.z),y0=cam.y-WH/(2*cam.z),w=WW/cam.z,h=WH/cam.z;
+  const x0=(cam.vx||cam.x)-WW/(2*cam.z),y0=(cam.vy||cam.y)-WH/(2*cam.z),w=WW/cam.z,h=WH/cam.z;
   for(let i=0;i<(a==='fog'?14:70);i++){const sx=((i*97.3)%1),sy=((i*57.7)%1);
     if(a==='snow'){const x=x0+((sx*w+t*(8+i%5*4))%w),y=y0+((sy*h+t*(30+i%7*6))%h);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x,y,2/Z,2/Z)}
     else if(a==='ember'){const x=x0+((sx*w+Math.sin(t+i)*20)%w+w)%w,y=y0+h-((sy*h+t*(25+i%6*8))%h);ctx.fillStyle=i%3?'rgba(255,140,40,.8)':'rgba(255,220,90,.9)';ctx.fillRect(x,y,2/Z,2/Z)}
@@ -1767,7 +1767,9 @@ function camUpdate(rdt){
     for(const u of units){if(u.dead)continue;if(phase==='march'&&u.side)continue;if(u.side===1&&u.x>WW+20)continue;xs.push(u.x);ys.push(u.y)}
     if(xs.length){xs.sort((p,q)=>p-q);ys.sort((p,q)=>p-q);const t=Math.floor(xs.length*.1),x0=xs[t]-40,x1=xs[xs.length-1-t]+40,y0=ys[t]-75,y1=ys[ys.length-1-t]+25;
       const sx=Math.max(170,x1-x0),sy=Math.max(130,y1-y0);const fh=Math.max(90,WH-SAFE.t-SAFE.b);tz=Math.max(1,Math.min(phase==='march'?1.4:1.5,WW*.9/sx,fh*.86/sy));tx=(x0+x1)/2+(phase==='march'?WW*.05:0);ty=(y0+y1)/2-(SAFE.t-SAFE.b)/(2*tz)}}
-  const k=1-Math.exp(-rdt*(cam.focus?3.2:1.4));cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;cam.z+=(tz-cam.z)*k;
+  // Acercamiento mínimo: la vista nunca puede ser más alta (o, con fondo fijo, más ancha) que el escenario.
+  const zmin=bg?Math.max(WH/(bg.height-4),bg.fixed?WW/(bg.width-4):0):0;tz=Math.max(tz,zmin);
+  const k=1-Math.exp(-rdt*(cam.focus?3.2:1.4));cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;cam.z+=(tz-cam.z)*k;cam.z=Math.max(cam.z,zmin);
   const hw=WW/(2*cam.z),hh=WH/(2*cam.z);cam.x=Math.max(hw,Math.min(WW-hw,cam.x));cam.y=Math.max(hh-SAFE.t/cam.z,Math.min(WH-hh+SAFE.b/cam.z,cam.y));
   cam.sh=Math.max(0,cam.sh-rdt*16);
 }
@@ -1776,9 +1778,13 @@ function draw(){
   ctx.imageSmoothingEnabled=false;ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle='#5e9c44';ctx.fillRect(0,0,cv.width,cv.height);
   const shx=(Math.random()-.5)*cam.sh*2,shy=(Math.random()-.5)*cam.sh*2;
-  ctx.setTransform(K*cam.z,0,0,K*cam.z,(WW/2-cam.x*cam.z+shx)*K,(WH/2-cam.y*cam.z+shy)*K);
-  const oy=Math.round(WH/2-bg.height/2),BW=bg.width;
-  if(bg.fixed)ctx.drawImage(bg,Math.round(WW/2-BW/2),oy);else for(let x=-Math.floor(scroll%BW);x<WW;x+=BW)ctx.drawImage(bg,x,oy);
+  // Cámara dentro del escenario: el centro visto (con temblor incluido) nunca deja ver fuera del fondo (antes asomaba el verde en los bordes).
+  const oy=Math.round(WH/2-bg.height/2),BW=bg.width,vw=WW/cam.z,vh=WH/cam.z,fx0=Math.round(WW/2-BW/2);
+  let vx=cam.x-shx/cam.z,vy=cam.y-shy/cam.z;
+  vy=vh>=bg.height?oy+bg.height/2:Math.max(oy+vh/2,Math.min(oy+bg.height-vh/2,vy));
+  if(bg.fixed)vx=vw>=BW?fx0+BW/2:Math.max(fx0+vw/2,Math.min(fx0+BW-vw/2,vx));
+  cam.vx=vx;cam.vy=vy;ctx.setTransform(K*cam.z,0,0,K*cam.z,(WW/2-vx*cam.z)*K,(WH/2-vy*cam.z)*K);
+  if(bg.fixed)ctx.drawImage(bg,fx0,oy);else{const s0=-Math.floor(scroll%BW),L=vx-vw/2-2,R=vx+vw/2+2;for(let x=s0+Math.floor((L-s0)/BW)*BW;x<R;x+=BW)ctx.drawImage(bg,x,oy)}
   drawFx(true);
   for(const b of burns){const a=Math.min(1,(3-b.t)*2)*(.55+.2*Math.sin(b.t*20));ctx.globalAlpha=a*.5;dE(ellF('#ff5a1a'),b.x,b.y,26,9);ctx.globalAlpha=a*.7;dE(ellF('#ffb03a'),b.x,b.y,15,5);ctx.globalAlpha=1}
   const list=units.slice().sort((a,b)=>a.y-b.y);
@@ -1840,7 +1846,7 @@ function draw(){
   for(const b of bubbles){
     if(!b.u.dead){b.x=b.u.x;b.y=(b.u.top||b.u.y-52*b.u.s)-4}
     if(!b.L||b.Z!==Z){b.Z=Z;b.L=wrap(b.text,150/Z);b.w=Math.max(...b.L.map(l=>ctx.measureText(l).width))+pad*2;b.cv=null}const L=b.L,w=b.w,h=L.length*lh+pad*2;
-    const X0=cam.x+(WW*.15-WW/2)/cam.z,X1=cam.x+(WW*.85-WW/2)/cam.z,Y0=cam.y+(SAFE.t+4-WH/2)/cam.z;
+    const X0=(cam.vx||cam.x)+(WW*.15-WW/2)/cam.z,X1=(cam.vx||cam.x)+(WW*.85-WW/2)/cam.z,Y0=(cam.vy||cam.y)+(SAFE.t+4-WH/2)/cam.z;
     const bx=w>X1-X0?(X0+X1-w)/2:Math.max(X0,Math.min(X1-w,b.x-w/2));let by=b.y-h-8/Z;const dn=by<Y0;if(dn)by=Math.max(Y0,(b.u.dead?b.y:b.u.y)+8/Z);
     ctx.globalAlpha=Math.min(1,(b.life-b.t)*3,b.t*6);
     ctx.fillStyle=b.u.side===0?'#fffaf0':'#f3e6ff';ctx.strokeStyle='#2a1f1a';ctx.lineWidth=1.5/Z;
@@ -2674,7 +2680,7 @@ function chaptersBox(){const b=el('div','');b.append(txt('h3','fd','Historia'));
 let BIG=[],dimT=0;
 const RSC=r=>[1,1.25,1.6,2.1,2.5][r||0];
 function bigFx(type,x,y,o){BIG.push(Object.assign({type,x,y,t:0,life:1,k:1,hit:false},o||{}))}
-function skyY(){return cam.y-WH/(2*cam.z)-40}
+function skyY(){return (cam.vy||cam.y)-WH/(2*cam.z)-40}
 function stepBig(dt){dimT=Math.max(0,dimT-dt);for(const b of BIG){b.t+=dt;
   if(b.type==='meteor'){const p=Math.min(1,b.t/b.dur);b.cx=b.x0+(b.x-b.x0)*p*p;b.cy=b.y0+(b.y-b.y0)*p*p;if(Math.random()<.9)for(let i=0;i<3;i++)pAdd(b.cx+(Math.random()-.5)*20*b.k,b.cy+(Math.random()-.5)*20*b.k,(Math.random()-.5)*40,-30-Math.random()*40,.5+Math.random()*.4,['#ff8a2a','#ffd24a','#ff4a1a','#a05aff'][i%4],3*b.k,0,0);
     if(p>=1&&!b.hit){b.hit=true;b.t=b.life;impactBig(b.x,b.y,b.k,'#ff8a2a');b.onHit&&b.onHit()}}
