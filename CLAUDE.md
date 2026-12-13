@@ -59,7 +59,7 @@ Publicar el juego = commit + push a `main` (Cloudflare lo despliega; verificar c
 - **Árbol de esencias** (`ARB` en `script.html`, `renderTree` en `meta.js`, `G.arb`): 3 ramas (guerra/economía/héroes), nodos ★ piden 15 esencias gastadas en su rama; sobrevive al renacer. Esencia da +2% cada una. `power.js` lo calcula igual.
 - **Torre con reglas** (`TWR` en `meta.js`): desde el piso 3, regla rotativa (escudo, solo un tipo, enjambre, sin héroes, gigantes, furia, regeneración); +50% gemas en pisos con regla. Meta: cada regla "cuesta" 1–3 pisos (modo `torre` del simulador).
 - **Ausencia:** oro = 15% del ritmo (`OFFK`), tope 4 h (+1 h por nodo Cofre). Héroes tras la 40 crecen más lento (`HWK2`=0,09) para no desbocarse.
-- **Interfaz con arte propio:** `tools/make_ui.py` procesa `tools/art/ui/*.jpg` → `dist/ui.webp` (atlas de íconos, nombres en `src/uiatlas.js`, helper `UI(nombre,clase)` en `meta.js` que reemplaza los `SV`), `ui_rar.webp` (marcos de rareza), `ui_b_*.png` (botones 9 cortes), `ui_p_*.png` (paneles). Estilos al final de `layout.css`.
+- **Interfaz con arte propio:** `tools/make_ui.py` procesa `tools/art/ui/*.jpg` → `dist/ui.webp` (atlas de íconos, nombres en `src/uiatlas.js`, helper `UI(nombre,clase)` en `meta.js` que reemplaza los `SV`), `ui_rar.webp` (marcos de rareza), `ui_b_*.png` (botones 9 cortes), `ui_p_*.png` (paneles), `ui_c_*.png` (tarjetas), `tx_*.webp` (texturas que se repiten), `ui_nav2.png` + `ui_crest.png` (barra de abajo). Estilos al final de `layout.css`.
 - **Vigilante de pausa** (`meta.js`): si el juego queda en pausa sin ventanas abiertas 1,5 s, reanuda la marcha.
 
 ## Simulador de equilibrio

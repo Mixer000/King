@@ -60,6 +60,27 @@ EXTRA={'a_instr':'a_m_melee','a_energ':'energy','a_mando':'crown','a_estandarte'
 def fit(im,box):
     s=min(box/im.width,box/im.height);return im.resize((max(1,round(im.width*s)),max(1,round(im.height*s))),Image.LANCZOS)
 
+def seamless(im,m=.14):
+    # funde las orillas con la textura desplazada media vuelta: se repite sin línea visible
+    a=np.asarray(im).astype(np.float32);h,w=a.shape[:2];r=np.roll(a,(h//2,w//2),(0,1))
+    y=np.minimum(np.arange(h),h-1-np.arange(h))/(h*m);x=np.minimum(np.arange(w),w-1-np.arange(w))/(w*m)
+    k=np.clip(np.minimum(y[:,None],x[None,:]),0,1)[...,None]
+    return Image.fromarray((a*k+r*(1-k)).astype(np.uint8),im.mode)
+def extras():
+    tx=pieces('9_texturas',gap=25);assert len(tx)==6,len(tx)
+    for n,p in zip(['piedra','cuero','cielo','terciopelo','madera','remolino'],tx):
+        p=p.crop((8,8,p.width-8,p.height-8)).convert('RGB').resize((160,160),Image.LANCZOS)
+        seamless(p).save(os.path.join(O,'tx_'+n+'.webp'),quality=88,method=6)
+    cd=pieces('10_tarjetas',gap=25);assert len(cd)==6,len(cd)
+    for n,p,w in zip(['lista','elegida','bloqueada','premio','oferta','cinta'],cd,[200,200,200,200,200,300]):
+        p.resize((w,round(p.height*w/p.width)),Image.LANCZOS).save(os.path.join(O,'ui_c_'+n+'.png'),optimize=True)
+    I=key(os.path.join(A,'11_barra.jpg'));a=I[...,3]>128;xs=np.nonzero(a[250])[0];x0,x1=xs.min(),xs.max()+1
+    bar=I.copy();bar[43:387,1080:1500]=I[43:387,501:921]          # tapar el adorno central con un tramo igual de la barra
+    k=1200/(x1-x0)
+    Image.fromarray(bar[128:387,x0:x1],'RGBA').resize((1200,round(259*k)),Image.LANCZOS).save(os.path.join(O,'ui_nav2.png'),optimize=True)
+    cr=Image.fromarray(I[40:200,1070:1510],'RGBA');cr.resize((round(cr.width*k),round(cr.height*k)),Image.LANCZOS).save(os.path.join(O,'ui_crest.png'),optimize=True)
+    print('texturas, tarjetas y barra listas')
+
 def main():
     icons={}
     for sh,names in ICONS.items():
@@ -91,3 +112,4 @@ def main():
     open(os.path.join(S,'uiatlas.js'),'w').write(js)
     print('ui.webp',at.size,os.path.getsize(os.path.join(O,'ui.webp'))//1024,'KB;',len(names),'íconos')
 main()
+extras()

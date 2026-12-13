@@ -194,3 +194,19 @@ body{background:transparent!important}
 .hc .rfr{transform:none}
 .hc>canvas:first-child{width:78%!important;margin:11% auto 11%}
 .ybtn::before,.big::before,.pb.ten::before{display:none}
+
+/* ---------- arte propio v5: barra de abajo, tarjetas con relleno y texturas ---------- */
+.nav{position:relative;background:none!important;box-shadow:0 -6px 16px #0008!important;border-style:solid!important;border-width:13px 18px 7px!important;border-image:url(ui_nav2.png) 26 36 14 fill round!important}
+.nav::before{content:"";position:absolute;left:50%;top:-34px;width:107px;height:39px;transform:translateX(-50%);background:url(ui_crest.png) 0 0/100% 100% no-repeat;pointer-events:none;z-index:0}
+.nav>*{position:relative;z-index:1}
+.sheet{background:url(tx_cuero.webp) 0 0/96px 96px repeat!important}
+.sheet .shead{background:url(tx_piedra.webp) 0 0/80px 80px repeat!important}
+.modal{border-image:url(ui_p_panel.png) 36 stretch!important;background:url(tx_cielo.webp) 0 0/120px 120px repeat!important;background-clip:padding-box!important}
+.mc,.hc,.arbn,.cday,.hi,.ri{border-radius:0!important;box-shadow:none!important;background:none!important;border-style:solid!important;border-width:9px!important;border-image:url(ui_c_lista.png) 34 fill round!important}
+.hc.sel,.cday.today{border-image-source:url(ui_c_elegida.png)!important;box-shadow:0 0 12px #8f7dff88!important}
+.cday,.ri{border-image-source:url(ui_c_premio.png)!important}
+.cday.today{border-image-source:url(ui_c_elegida.png)!important}
+.arbn.lock{border-image-source:url(ui_c_bloqueada.png)!important}
+.arbn.key{border-image-source:url(ui_c_premio.png)!important}
+.offer{border-radius:0!important;box-shadow:0 0 16px #ff6ac044!important;background:none!important;border-style:solid!important;border-width:14px!important;border-image:url(ui_c_oferta.png) 40 fill round!important}
+.modal .mh{background:none!important;border:0!important;border-style:solid!important;border-width:4px 34px 8px!important;border-image:url(ui_c_cinta.png) 18 70 26 fill stretch!important;margin:6px 8px 0;text-shadow:0 2px 0 #1a0f30}
