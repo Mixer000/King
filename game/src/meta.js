@@ -838,7 +838,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Poder que suma subir un nivel a cada tipo de tropa (mismo cálculo que power()).
     troopGain:i=>{const id=ids()[i],p0=power();G.lvl[id]++;const g=power()-p0;G.lvl[id]--;return g},
     // Vista previa de habilidades (para capturas): prepara una pelea con el héroe, lo hace lanzar y dibuja cuadros.
-    demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};G.team=[id];G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
+    demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};const ex=HEROES[G.fac].map(h=>h[0]).filter(x=>x!==id).slice(0,2);ex.forEach(x=>G.heroes[x]={stars:2,lvl:3});G.team=[id,...ex];try{buildHUD()}catch(e){}G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
     castNow(id){const u=units.find(o=>o.hid===id&&!o.dead);if(!u)return 'sin héroe';u.en=100;castHero(u);return phase},
     frame(n){for(let k=0;k<(n||1);k++){step(1/30);simT+=1/30;camUpdate(1/30)}draw();try{refreshUI()}catch(e){}return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},

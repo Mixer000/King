@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="89f11e87de"</script>
+<script>window.BUILD="ce6be5f9a4"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1042,6 +1042,27 @@ html.tart .title .sky::after{content:'';position:absolute;inset:0;background:lin
 .hi{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:78px;padding:8px 4px;border-radius:12px;border:2px solid var(--t-gold2,#c8932e);background:linear-gradient(180deg,#3a2f6e,#1d1740);box-shadow:var(--t-frame);color:#fff;cursor:pointer}
 .hi .si svg{width:32px;height:32px;display:block}
 .hi small{font:700 12px/1.1 JerseyUI,Pixelify Sans,sans-serif;text-align:center}
+
+/* ---------- Fase 2: fila de combate única ---------- */
+#app{--cb:clamp(30px,calc((min(100vw,560px) - 52px) / 9),46px)}
+.ctrlB{display:none!important}
+.skillbar{position:absolute!important;left:6px!important;right:6px!important;top:auto!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:4px!important;z-index:3}
+.skillbar>*{flex:none}
+.skillbar .rbtn,.skillbar .hslot{width:var(--cb)!important;height:var(--cb)!important;min-width:0!important}
+.skillbar .rbtn canvas{width:100%;height:100%}
+.skillbar .rbtn.auto{font:700 calc(var(--cb) * .38) JerseyUI,Pixelify Sans,sans-serif}
+.skillbar .hubb svg{width:58%;height:58%}
+/* héroes: octágono (como los demás botones) con anillo de carga que se llena en sentido horario, sin números */
+.skillbar .hslot{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)!important;border:0!important;padding:0!important;display:grid!important;place-items:center;background:conic-gradient(#ffd24a var(--e,0%),#2c2560 0)!important;position:relative}
+.skillbar .hslot canvas{width:calc(100% - 6px)!important;height:calc(100% - 6px)!important;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:radial-gradient(circle at 50% 35%,#3a5a9a,#141d40 75%)}
+.skillbar .hslot .en{display:none}
+.skillbar .hslot.ready{background:#ffd24a!important;animation:hglow .8s steps(2) infinite!important}
+.skillbar .hslot.ready canvas{background:radial-gradient(circle at 50% 35%,#ffe9a0,#c88a1a 75%)}
+@keyframes hglow{50%{filter:brightness(1.35)}}
+.skillbar .hslot.empty{background:#2c2560!important;opacity:.55}
+.skillbar .hslot.empty::before{content:"+";color:#c8b8ff;font:700 calc(var(--cb) * .5) JerseyUI,Pixelify Sans,sans-serif}
+/* lo que flota sobre la fila */
+.guide{bottom:calc(var(--cb) + 16px + env(safe-area-inset-bottom,0px))!important;right:6px!important}
 </style>
 <script>
 {
@@ -1777,22 +1798,22 @@ let tab=null,mult=1,selH=null,pk='h',showOdds=false,reinoSub='train',sheetUpd=[]
 function offerTick(){const t=$('offT');if(!t)return;let s='';if(!G.shop.welcome)s='¡Nueva!';else if(G.shop.mweek!==weekNum()){const now=new Date(),end=new Date(now);end.setHours(24,0,0,0);const d=(7-((dayNum()+3)%7)-1),ms=end-now+d*864e5,h=Math.floor(ms/36e5);s=h>=24?Math.floor(h/24)+'d '+(h%24)+'h':h+'h '+Math.floor(ms%36e5/6e4)+'m'}if(t._s!==s){t.textContent=s;t._s=s}$('offerBtn').classList.toggle('hot',!!s)}
 function buildHUD(){
   const f=FAC[G.fac],sb=$('skillbar');sb.textContent='';
-  const cb=$('ctrlB');cb.textContent='';const a=el('button','rbtn auto','A');a.id='autoBtn';a.setAttribute('aria-pressed',G.auto);a.setAttribute('aria-label','Habilidades automáticas');cb.append(a);
-  const sp=el('button','rbtn auto spd','x'+G.spd);sp.id='spdBtn';sp.setAttribute('aria-pressed',G.spd>1);sp.setAttribute('aria-label','Velocidad del juego');cb.append(sp);
-  const hb=el('button','rbtn auto hubb','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#f2c24a" stroke-width="3" stroke-linecap="round"/></svg>');hb.id='hubBtn';hb.setAttribute('aria-label','Menú');const hd=el('i','dot');hd.id='hubDot';hd.hidden=true;hb.append(hd);cb.append(hb);
+  const cb=sb;$('ctrlB').textContent='';const a=el('button','rbtn auto','A');a.id='autoBtn';a.setAttribute('aria-pressed',G.auto);a.setAttribute('aria-label','Habilidades automáticas');cb.append(a);const spB=[];
+  const sp=el('button','rbtn auto spd','x'+G.spd);sp.id='spdBtn';sp.setAttribute('aria-pressed',G.spd>1);sp.setAttribute('aria-label','Velocidad del juego');spB.push(sp);
+  const hb=el('button','rbtn auto hubb','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#f2c24a" stroke-width="3" stroke-linecap="round"/></svg>');hb.id='hubBtn';hb.setAttribute('aria-label','Menú');const hd=el('i','dot');hd.id='hubDot';hd.hidden=true;hb.append(hd);spB.push(hb);
   for(let k=0;k<3;k++){const id=G.team[k],ok=id&&G.heroes[id],b=el('button','hslot'+(ok?'':' empty'));if(ok){b.dataset.hcast=id;b.setAttribute('aria-label','Habilidad de '+heroOf(id)[1]+': '+HSK[id][0]);b.append(cvIcon('h_'+id,40),el('i','en'))}else{b.dataset.nav='heroes';b.setAttribute('aria-label','Héroes')}sb.append(b)}
-  sb.append(el('div','sp gapc'));
   const ic=[G.fac==='monstruos'?'spikes':'impact','healring','firering'];
   f.sk.forEach(([n,d],i)=>{const b=el('button','rbtn');b.dataset.s=i;b.title=n+': '+d;b.setAttribute('aria-label',n);const c=document.createElement('canvas');skIcon(c,i,ic[i]);b.append(c,el('div','cd'));sb.append(b)});
+  spB.forEach(x=>sb.append(x));
   const av=$('avCv');const x=av.getContext('2d');x.clearRect(0,0,44,44);const k=G.team[0]&&G.heroes[G.team[0]]?'h_'+G.team[0]:ids()[0]+'_'+formOf(G.lvl[ids()[0]]);icon(av,k,44);
   $('pName').textContent=G.name;buildNav();
 }
 function buildNav(){
   const n=$('nav');n.textContent='';
-  const items=[['army','Ejército',()=>cvIcon(ids()[0]+'_'+formOf(G.lvl[ids()[0]]),38)],['heroes','Héroes',()=>G.team[0]&&G.heroes[G.team[0]]?cvIcon('h_'+G.team[0],38):el('span','',SV.helm)],['portal','Invocar'],['dungeon','Mazmorras',()=>el('span','',SV.tower)],['arena','Arena',()=>el('span','',SV.sword)]];
+  const items=[['army','Ejército',()=>cvIcon(ids()[0]+'_'+formOf(G.lvl[ids()[0]]),38)],['heroes','Héroes',()=>G.team[0]&&G.heroes[G.team[0]]?cvIcon('h_'+G.team[0],38):el('span','',SV.helm)],['portal','Invocar'],['adv','Aventuras',()=>el('span','',SV.tower)],['shop','Tienda',()=>el('span','',SV.shop)]];
   items.forEach(([k,l,ic])=>{
     if(k==='portal'){const b=el('button','nb nc'+(tab?' x':''));b.dataset.nav='center';b.append(el('div','gemb','<span>'+(tab?'✕':'Invocar')+'</span>'));b.append(el('i','dot'));b.lastChild.id='dot-portal';b.setAttribute('aria-label',tab?'Cerrar panel':'Invocar');n.append(b);return}
-    const b=el('button','nb'+(tab===k?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='dungeon'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
+    const on=tab===k||(k==='adv'&&['dungeon','arena'].includes(tab));const b=el('button','nb'+(on?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='adv'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
 const FLOAT_TABS=['missions'];
 function openTab(t){tab=t;$('sheet').hidden=!t;const fl=FLOAT_TABS.includes(t);$('app').classList.toggle('fl',fl);$('app').classList.toggle('open',!!t&&!fl);if(t)renderSheet();buildNav();requestAnimationFrame(resize)}
@@ -1875,6 +1896,9 @@ function renderSheet(){
     F.hidden=false;const a=txt('button','ybtn','Equipar mejores');a.id='autoEq';F.append(a);
   }
   else if(tab==='portal'){renderPortal(H,Bd)}
+  else if(tab==='adv'){
+    H.append(txt('h2','','Aventuras'));const c=chalBody(),ar=el('div','mc');ar.append(el('div','mi',SV.sword));const am=el('div','');am.append(txt('div','n','Arena'),txt('div','s','Pelea contra ejércitos de otros jugadores'),el('div','rw',SV.gem+' gemas por victoria'));
+    const ab=txt('button','ubtn cl',G.best<5?'🔒 Oleada 5':'Entrar');ab.dataset.nav='arena';ab.disabled=G.best<5;ar.append(am,ab);c.append(ar);Bd.append(c)}
   else if(tab==='dungeon'){
     H.append(txt('h2','','Mazmorras'),txt('span','chip','Torre · Jefe mundial'));Bd.append(chalBody());
   }
@@ -1936,7 +1960,7 @@ document.addEventListener('click',e=>{
   if(!G)return;
   if(b.closest('#hub')&&b.classList.contains('hi'))$('hub').hidden=true;
   if(metaClick(b)){refreshUI();return}
-  if(b.dataset.nav){const n=b.dataset.nav;if(n==='center'){openTab(tab?null:'portal')}else openTab(tab===n?null:n)}
+  if(b.dataset.nav){const n=b.dataset.nav;if(n==='center'){openTab(tab?null:'portal')}else if(n==='shop'){openShop('ofertas')}else if(n==='adv'&&['adv','dungeon','arena'].includes(tab)){openTab(null)}else openTab(tab===n?null:n)}
   else if(b.id==='profBtn')openMenu('perfil');
   else if(b.id==='menuBtn')openMenu('ajustes');
   else if(b.id==='offerBtn'||b.id==='curGems')openShop('ofertas');
@@ -2968,7 +2992,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Poder que suma subir un nivel a cada tipo de tropa (mismo cálculo que power()).
     troopGain:i=>{const id=ids()[i],p0=power();G.lvl[id]++;const g=power()-p0;G.lvl[id]--;return g},
     // Vista previa de habilidades (para capturas): prepara una pelea con el héroe, lo hace lanzar y dibuja cuadros.
-    demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};G.team=[id];G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
+    demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};const ex=HEROES[G.fac].map(h=>h[0]).filter(x=>x!==id).slice(0,2);ex.forEach(x=>G.heroes[x]={stars:2,lvl:3});G.team=[id,...ex];try{buildHUD()}catch(e){}G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
     castNow(id){const u=units.find(o=>o.hid===id&&!o.dead);if(!u)return 'sin héroe';u.en=100;castHero(u);return phase},
     frame(n){for(let k=0;k<(n||1);k++){step(1/30);simT+=1/30;camUpdate(1/30)}draw();try{refreshUI()}catch(e){}return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},

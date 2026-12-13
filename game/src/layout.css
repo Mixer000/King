@@ -47,3 +47,24 @@
 .hi{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:78px;padding:8px 4px;border-radius:12px;border:2px solid var(--t-gold2,#c8932e);background:linear-gradient(180deg,#3a2f6e,#1d1740);box-shadow:var(--t-frame);color:#fff;cursor:pointer}
 .hi .si svg{width:32px;height:32px;display:block}
 .hi small{font:700 12px/1.1 JerseyUI,Pixelify Sans,sans-serif;text-align:center}
+
+/* ---------- Fase 2: fila de combate única ---------- */
+#app{--cb:clamp(30px,calc((min(100vw,560px) - 52px) / 9),46px)}
+.ctrlB{display:none!important}
+.skillbar{position:absolute!important;left:6px!important;right:6px!important;top:auto!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:4px!important;z-index:3}
+.skillbar>*{flex:none}
+.skillbar .rbtn,.skillbar .hslot{width:var(--cb)!important;height:var(--cb)!important;min-width:0!important}
+.skillbar .rbtn canvas{width:100%;height:100%}
+.skillbar .rbtn.auto{font:700 calc(var(--cb) * .38) JerseyUI,Pixelify Sans,sans-serif}
+.skillbar .hubb svg{width:58%;height:58%}
+/* héroes: octágono (como los demás botones) con anillo de carga que se llena en sentido horario, sin números */
+.skillbar .hslot{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)!important;border:0!important;padding:0!important;display:grid!important;place-items:center;background:conic-gradient(#ffd24a var(--e,0%),#2c2560 0)!important;position:relative}
+.skillbar .hslot canvas{width:calc(100% - 6px)!important;height:calc(100% - 6px)!important;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:radial-gradient(circle at 50% 35%,#3a5a9a,#141d40 75%)}
+.skillbar .hslot .en{display:none}
+.skillbar .hslot.ready{background:#ffd24a!important;animation:hglow .8s steps(2) infinite!important}
+.skillbar .hslot.ready canvas{background:radial-gradient(circle at 50% 35%,#ffe9a0,#c88a1a 75%)}
+@keyframes hglow{50%{filter:brightness(1.35)}}
+.skillbar .hslot.empty{background:#2c2560!important;opacity:.55}
+.skillbar .hslot.empty::before{content:"+";color:#c8b8ff;font:700 calc(var(--cb) * .5) JerseyUI,Pixelify Sans,sans-serif}
+/* lo que flota sobre la fila */
+.guide{bottom:calc(var(--cb) + 16px + env(safe-area-inset-bottom,0px))!important;right:6px!important}
