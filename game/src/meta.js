@@ -874,7 +874,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     addGems(n){G.gems+=n;return G.gems},
     heroPullCost:n=>pullCost('h',n),
     // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
-    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
+    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
       vQ=[];cineBusy=false;let n=0;while(n<30*240){tick(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();

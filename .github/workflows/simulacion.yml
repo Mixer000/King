@@ -19,7 +19,7 @@ on:
         description: 'Detener si pasan estos minutos sin avanzar (0 = nunca)'
         default: '30'
       modo:
-        description: 'normal = partida + banco de héroes · heroes = solo banco · cada-heroe = una partida completa por héroe (21 máquinas) · compras = gratis vs legendario vs mítico 1★/5★, 3 partidas de cada uno (24 máquinas)'
+        description: 'normal = partida + banco de héroes · heroes = solo banco · cada-heroe = una partida completa por héroe (21 máquinas) · compras = gratis vs legendario vs mítico 1★/5★, 5 partidas de cada uno con la misma suerte (40 máquinas)'
         type: choice
         options: [normal, heroes, cada-heroe, compras]
         default: normal
@@ -182,7 +182,7 @@ jobs:
       matrix:
         fac: [0, 1]
         caso: [gratis, legendario, mitico1, mitico5]
-        rep: [1, 2, 3]
+        rep: [1, 2, 3, 4, 5]
     name: ${{ matrix.caso }} ${{ matrix.fac == 0 && 'Humanos' || 'Monstruos' }} ${{ matrix.rep }}
     steps:
       - uses: actions/checkout@v4
@@ -213,7 +213,7 @@ jobs:
             mitico1) H="--heroe ${{ matrix.fac == 0 && 'pip' || 'vorthak' }}:1";;
             mitico5) H="--heroe ${{ matrix.fac == 0 && 'pip' || 'vorthak' }}:5";;
           esac
-          node sim40.js --fac ${{ matrix.fac }} $H --target 40 --max-min 150 --stall-min 30 --real-max-min 35
+          node sim40.js --fac ${{ matrix.fac }} $H --semilla ${{ matrix.rep }} --target 40 --max-min 150 --stall-min 30 --real-max-min 35
       - uses: actions/upload-artifact@v4
         if: always()
         with:
