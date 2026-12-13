@@ -10,7 +10,7 @@ const NEEDS = ['ready', 'newGame', 'run', 'blocked', 'closeOverlays', 'state', '
   'summonHeroes', 'freePulls', 'upgradeAll', 'ecoCost', 'buyEco', 'equipBest', 'challenge', 'calibMode', 'setArmy', 'fight',
   'army', 'waveRoles', 'adv', 'comboNeeds', 'pullOdds', 'upgrade', 'fuse', 'heroes', 'trainHero', 'troopGain',
   'fightArmy', 'heroList', 'owned', 'teamPower', 'setTeam', 'giveHero', 'addGems', 'heroPullCost',
-  'save', 'claimAll', 'useFreeTen', 'forms', 'setForm', 'essGain', 'rebirth'];
+  'save', 'claimAll', 'useFreeTen', 'forms', 'setForm', 'essGain', 'rebirth', 'offline'];
 
 // Lee argumentos estilo --clave valor
 function args(defs) {
@@ -54,6 +54,9 @@ async function startGame(fac) {
   const c = await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
   const p = await c.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
+  // --dias N: reloj del navegador controlable (la simulación por días lo adelanta entre sesiones).
+  if (/--dias \d/.test(process.argv.join(' '))) await p.addInitScript(() => { const RD = Date; let off = 0; window.__simClock = { add: ms => { off += ms; } };
+    class D extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } } window.Date = D; });
   // --semilla N: el azar del juego sale de una semilla fija (misma suerte en invocaciones al comparar casos).
   const seed = Number((process.argv.join(' ').match(/--semilla (\d+)/) || [])[1] || 0);
   if (seed) await p.addInitScript(sd => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);

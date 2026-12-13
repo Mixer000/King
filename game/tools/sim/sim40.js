@@ -7,9 +7,11 @@
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
 const { args, startGame, mmss, FACN } = require('./common');
-const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, 'invocar-heroes': 'si', params: '', renacer: 'si', mezcla: 'adaptable', out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, 'invocar-heroes': 'si', params: '', renacer: 'si', mezcla: 'adaptable', dias: 0, sesiones: 3, 'min-sesion': 15, anuncio: 'si', out: path.join(__dirname, 'out') });
 // --heroe id[:estrellas]  empieza con ese héroe (como si lo hubiera comprado) y lo deja siempre en el equipo. Sirve para probar cada héroe en una partida completa.
 // --gemas-hora N          jugador que paga: recibe N gemas por hora de juego (además de las normales).
+// --dias N: juega como una persona: --sesiones por día de --min-sesion minutos; entre sesiones el reloj avanza
+//   (5 h, 7 h y la noche) y cobra el oro de ausencia (x2 con anuncio si --anuncio si). Informe por día.
 // --stall-min: si pasa este tiempo de juego sin superar una oleada nueva, se detiene y lo informa como muro.
 // --ia: "lista" (por defecto) o "simple" (la IA antigua: solo "Mejorar todo", para comparar).
 
@@ -119,7 +121,8 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (s.farm) { farmT += 10; if (s.nextChance >= .6 || farmT > 240) { farmT = 0; await S('challenge()'); } } else farmT = 0;
     await S('closeOverlays()');
   }
-  const t0 = Date.now();
+  const t0 = Date.now(), DAYS = A.dias, GAPS = A.sesiones === 3 ? [5, 7, 12] : Array.from({ length: A.sesiones }, (_, i) => i === A.sesiones - 1 ? 24 - 14 * (A.sesiones - 1) / A.sesiones : 14 / A.sesiones);
+  const days = []; let sesT = 0, ses = 0, offG = 0, st0 = (await S('save()')).st || {}, actG0 = st0.gold || 0, offDay = 0, rebDay = 0;
   while (true) {
     const r = await S('run(20)');
     for (const w of r.lost) loss[w] = (loss[w] || 0) + 1;
@@ -136,12 +139,18 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (SMART && A.renacer !== 'no' && cycBest >= 40 && r.t - cycT > 360) { const e = await S('essGain()');
       const ess = (await S('save()')).ess || 0;                                                     // solo si suma de verdad: ≥30% más esencias
       if (e >= 3 && e >= ess * .3) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
-    if (A['stall-min'] > 0 && r.t - bestT > A['stall-min'] * 60) { stalled = best; console.log('detenido: muro en la oleada', best, '(' + A['stall-min'] + ' min sin avanzar)'); break; }
-    if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
+    if (DAYS && r.t - sesT >= A['min-sesion'] * 60) {                                              // fin de la sesión: ausencia
+      const gap = GAPS[ses % GAPS.length] * 3600, g = await S('offline(a[0],a[1])', [gap, A.anuncio === 'si']); offG += g; offDay += g; ses++; sesT = r.t; lastAI = -10;
+      if (ses % A.sesiones === 0) { const sv = await S('save()'), stt = await S('state()'), actG = ((sv.st || {}).gold || 0) - actG0; actG0 = (sv.st || {}).gold || 0;
+        days.push({ d: days.length + 1, best, cyc: stt.best, reb: reb.length, ess: sv.ess || 0, heroes: stt.team, hn: stt.heroes, act: Math.round(actG), off: Math.round(offDay), lvl: stt.lvl, gems: stt.gems, mfr: sv.mfr || 0 });
+        console.log('día', days.length, '· oleada máx', best, '· renacimientos', reb.length); offDay = 0;
+        if (days.length >= DAYS) break; } }
+    if (!DAYS && A['stall-min'] > 0 && r.t - bestT > A['stall-min'] * 60) { stalled = best; console.log('detenido: muro en la oleada', best, '(' + A['stall-min'] + ' min sin avanzar)'); break; }
+    if (r.best >= TARGET + 1 || (!DAYS && r.t > MAXSIM) || Date.now() - t0 > A['real-max-min'] * 60000) break;
   }
   const end = await S('state()');
   end.hlv = (await S('owned()')).map(h => h.id + ' ' + h.stars + '★ nv' + h.lvl).join(', ');
-  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', mezcla: A.mezcla, reb, walls, heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
+  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', mezcla: A.mezcla, reb, walls, days, dcfg: DAYS ? A.sesiones + '×' + A['min-sesion'] + ' min/día' : '', heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
   const tag = FAC + (A.heroe ? '_' + FH : '');
   fs.writeFileSync(path.join(A.out, 'sim_' + tag + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
@@ -165,6 +174,9 @@ function report(d, TARGET, MAXSIM) {
   lines.push('', '## Muros (oleadas donde se quedó trabado más de 4 min)');
   if (!walls.length) lines.push('Ninguno.');
   for (const [w, dt] of walls) lines.push(`- Oleada ${w}: ${mmss(dt)}${d.loss[w] ? ' · ' + d.loss[w] + ' derrotas' : ''}`);
+  if (d.days && d.days.length) { lines.push('', `## Progreso por días (${d.dcfg}, oro de ausencia ${A.anuncio === 'si' ? 'x2 con anuncio' : 'sin anuncio'})`,
+    '| Día | Oleada máx | Oleada actual | Renac. | Esencias | Oro jugando | Oro ausente | Gemas | Fragm. míticos | Héroes (equipo) | Niveles |', '|---|---|---|---|---|---|---|---|---|---|---|');
+    for (const x of d.days) lines.push(`| ${x.d} | ${x.best} | ${x.cyc} | ${x.reb} | ${x.ess} | ${fmt(x.act)} | ${fmt(x.off)} (${Math.round(x.off / Math.max(1, x.act + x.off) * 100)}%) | ${x.gems} | ${x.mfr} | ${x.hn} (${x.heroes}) | ${x.lvl} |`); }
   if (d.reb && d.reb.length) lines.push('', '## Renacimientos', ...d.reb.map(x => `- ${mmss(x.t)}: renació en la oleada ${x.w} (+${x.ess} esencias)`));
   if (d.walls && Object.keys(d.walls).length) { lines.push('', '## Diagnóstico de muros (qué traía el enemigo y cómo estaba el ejército al trabarse)');
     for (const w in d.walls) { const x = d.walls[w], pc = o => Object.entries(o).map(([k, v]) => k + ' ' + v).join(', ');

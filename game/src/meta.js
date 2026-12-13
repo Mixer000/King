@@ -887,6 +887,9 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     forms:()=>Object.keys(FORMS).map(k=>{const o=G.form;G.form=k;const p=Math.round(power());G.form=o;return{k,p}}),
     setForm(k){if(!FORMS[k])return false;G.form=k;return true},
     // Renacer: esencias que daría y renacer (reinicia la campaña, conserva héroes y gemas; cada esencia +4% permanente).
+    // Simulación por días: el reloj del juego avanza "sec" segundos (misiones, calendario e invocaciones gratis se reinician solos)
+    // y se cobra el oro de ausencia como al volver al juego (tope 8 h, x2 si mira el anuncio). Devuelve el oro ganado.
+    offline(sec,ad){if(window.__simClock)window.__simClock.add(sec*1000);const g=gps()*Math.min(8*3600,sec)*(ad?2:1);G.gold+=g;try{ensureMissions()}catch(e){}return Math.round(g)},
     essGain:()=>essGain(),rebirth(){const n=essGain();if(n<1)return 0;rebirth();closeOverlays();return n},
     heroPullCost:n=>pullCost('h',n),
     // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
