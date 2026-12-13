@@ -68,3 +68,15 @@
 .skillbar .hslot.empty::before{content:"+";color:#c8b8ff;font:700 calc(var(--cb) * .5) JerseyUI,Pixelify Sans,sans-serif}
 /* lo que flota sobre la fila */
 .guide{bottom:calc(var(--cb) + 16px + env(safe-area-inset-bottom,0px))!important;right:6px!important}
+
+/* ---------- Fase 3: tarjeta de jefe derrotado ---------- */
+.pop.bosscard .modal{max-width:320px;border-color:#ffd24a!important;box-shadow:0 0 30px #ffd24a66,var(--t-frame)!important}
+.pop.bosscard .mh{color:#ffe27a;font-size:20px}
+.bossrw{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0}
+.bossrw canvas{width:96px;height:96px;image-rendering:pixelated;filter:drop-shadow(0 4px 0 #0008)}
+.bossrw .bn{font:700 16px JerseyUI,Pixelify Sans,sans-serif;color:#fff;text-align:center}
+.bossrw .ritems{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.bossrw .ri{display:flex;align-items:center;gap:5px;padding:4px 10px;background:#0006;border:1px solid #ffd24a55;font:700 14px JerseyUI,Pixelify Sans,sans-serif;color:#fff}
+.ko{display:none!important}
+.toast{top:calc(132px + env(safe-area-inset-top,0px))!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:min(92%,340px);padding:6px 12px!important;font-size:13px!important}
+#app:has(#pop:not([hidden])) .bossin,#app:has(#pop:not([hidden])) .banner{visibility:hidden}

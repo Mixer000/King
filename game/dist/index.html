@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="ce6be5f9a4"</script>
+<script>window.BUILD="c8fd7f79be"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1063,6 +1063,18 @@ html.tart .title .sky::after{content:'';position:absolute;inset:0;background:lin
 .skillbar .hslot.empty::before{content:"+";color:#c8b8ff;font:700 calc(var(--cb) * .5) JerseyUI,Pixelify Sans,sans-serif}
 /* lo que flota sobre la fila */
 .guide{bottom:calc(var(--cb) + 16px + env(safe-area-inset-bottom,0px))!important;right:6px!important}
+
+/* ---------- Fase 3: tarjeta de jefe derrotado ---------- */
+.pop.bosscard .modal{max-width:320px;border-color:#ffd24a!important;box-shadow:0 0 30px #ffd24a66,var(--t-frame)!important}
+.pop.bosscard .mh{color:#ffe27a;font-size:20px}
+.bossrw{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0}
+.bossrw canvas{width:96px;height:96px;image-rendering:pixelated;filter:drop-shadow(0 4px 0 #0008)}
+.bossrw .bn{font:700 16px JerseyUI,Pixelify Sans,sans-serif;color:#fff;text-align:center}
+.bossrw .ritems{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.bossrw .ri{display:flex;align-items:center;gap:5px;padding:4px 10px;background:#0006;border:1px solid #ffd24a55;font:700 14px JerseyUI,Pixelify Sans,sans-serif;color:#fff}
+.ko{display:none!important}
+.toast{top:calc(132px + env(safe-area-inset-top,0px))!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:min(92%,340px);padding:6px 12px!important;font-size:13px!important}
+#app:has(#pop:not([hidden])) .bossin,#app:has(#pop:not([hidden])) .banner{visibility:hidden}
 </style>
 <script>
 {
@@ -1308,7 +1320,7 @@ function formation(){
 }
 function deploy(){fallen=[];shieldT=0;goldT=0;novSave=true;vowT=0;
   units=units.filter(u=>u.side===1&&!u.dead);burns=[];waveDead={};beams=[];frenzy=0;frenzyT=0;
-  {const S=comboEval(roleCount(formation().map(p=>p.tier)));COMBO=G.pro?{}:S.on;FACB=!G.pro&&S.fac;const sig=Object.keys(COMBO).join(',')+(FACB?'+':'');if(sig&&sig!==comboSig&&typeof toast==='function')setTimeout(()=>toast('Combos activos: '+COMBOS.filter(c=>COMBO[c.k]).map(c=>c.ic+' '+c.n).join(' · ')+(FACB?' · '+FBON[G.fac][1]+' '+FBON[G.fac][0]:''),2600),400);comboSig=sig}
+  {const S=comboEval(roleCount(formation().map(p=>p.tier)));COMBO=G.pro?{}:S.on;FACB=!G.pro&&S.fac;const sig=Object.keys(COMBO).join(',')+(FACB?'+':'');if(sig&&sig!==comboSig&&typeof toast==='function')setTimeout(()=>toast('Combos: '+COMBOS.filter(c=>COMBO[c.k]).map(c=>c.ic).join('  ')+(FACB?'  +'+FBON[G.fac][1]:''),2000),400);comboSig=sig}
   formation().forEach(p=>{const id=ids()[p.tier],l=G.lvl[id];const u=mkUnit(id,p.tier,formOf(l),0,p.x-WW*.3,p.y,statMult(l)*vetMult(id));applyBonus(u);u.vet=vetRank(id);u.slot=[p.x,p.y];units.push(u)});
   G.team.forEach((id,k)=>{if(!G.heroes[id])return;const x=WW*.36+30,y=WH/2+(k-1)*46;const u=mkHero(id,x-WW*.3,y);u.slot=[x,y];units.push(u)});
   if(G.team.includes('tinta')&&G.heroes.tinta){const tier=Math.min(8,Math.max(1,ids().findIndex((id,k)=>G.best>=TIERS[k].unlock&&k===Math.min(5,Math.floor(G.best/8))))),id=ids()[Math.max(0,tier)],l=G.lvl[id]||0;
@@ -1336,8 +1348,17 @@ function spawnWave(){if(G.mode==='wb'){spawnWB();return}if(G.mode==='arena'){spa
     for(let q=0;q<grp&&made<nw;q++,made++){const u=mkUnit(typ,WILD[typ],1,1,gx+(Math.random()-.5)*20,gy+(Math.random()-.5)*20,m,0);u.key=WILD[typ].key;units.push(u)}}
   bossSaid=false;waveTotal=units.filter(u=>u.side===1).length;waveKills=0;
 }
-function banner(t,s){const b=$('banner');b.textContent=t;if(s){const sm=document.createElement('small');sm.textContent=s;b.append(sm)}b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),1500)}
-function toast(t,ms=3500){const b=$('toast');b.textContent=t;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),ms)}
+// ---- cola única de avisos (rediseño v3) ----
+// Uno a la vez. Espera si hay una ventana, el anuncio de jefe o la tarjeta de recompensa. Los mensajes que responden
+// a algo que el jugador tocó dentro de una ventana salen al instante (son su respuesta).
+const NQ=[];let nqT=0;
+function nqBusy(){const on=id=>{const e=$(id);return e&&!e.hidden};return on('pop')||on('bossIn')||on('gacha')||on('story')||on('evo')||$('banner').classList.contains('on')||$('toast').classList.contains('on')}
+function nqPump(){clearTimeout(nqT);if(!NQ.length)return;if(nqBusy()){nqT=setTimeout(nqPump,350);return}const n=NQ.shift();n.k==='b'?bannerNow(n.t,n.s):toastNow(n.t,n.ms);nqT=setTimeout(nqPump,(n.k==='b'?1500:n.ms)+150)}
+function nqAdd(n){if(NQ.some(x=>x.t===n.t)||$((n.k==='b'?'banner':'toast')).textContent.startsWith(n.t))return;NQ.push(n);if(NQ.length>4){const i=NQ.findIndex(x=>x.k==='t');NQ.splice(i>=0?i:0,1)}nqPump()}
+function banner(t,s){nqAdd({k:'b',t,s})}
+function toast(t,ms=3500){const ui=['menu','shop','hub','pop'].some(id=>{const e=$(id);return e&&!e.hidden})||!!tab;if(ui&&!$('banner').classList.contains('on')){toastNow(t,ms);return}nqAdd({k:'t',t,ms})}
+function bannerNow(t,s){const b=$('banner');b.textContent=t;if(s){const sm=document.createElement('small');sm.textContent=s;b.append(sm)}b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),1500)}
+function toastNow(t,ms=3500){const b=$('toast');b.textContent=t;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),ms)}
 function startMarch(){phase='march';phaseT=0;setZone(G.mode==='wb'?4:G.mode==='tower'?2:zoneIdx(G.wave),curZone>=0,G.mode==='wb'||G.mode==='tower'||G.mode==='arena'?G.mode:null);deploy()}
 function startBattle(){phase='battle';phaseT=0;spawnWave();if(G.mode)return;if(G.pro){banner('La última batalla','Derrota al Dragón rojo');return}
   const bi=bossInfo(G.wave),it=intelTxt(G.wave);if(bi)banner(bi.sup?'⚠ Jefe supremo':'⚠ Oleada de jefe');else banner('Oleada '+G.wave)}
@@ -1730,7 +1751,7 @@ function draw(){
     if(u.capt&&!u.dead){ctx.fillStyle='#000';ctx.fillRect(u.x-5,u.top-8,10,6);ctx.fillStyle='#ffb04a';ctx.fillRect(u.x-4,u.top-7,8,4)}
   }
   ctx.font='700 '+Math.round(10/Z)+'px JerseyUI,Pixelify Sans,sans-serif';ctx.textAlign='center';ctx.lineWidth=3/Z;ctx.strokeStyle='#000';
-  for(const u of list)if(u.hero&&!u.dead)dT(txtS(u.hero,u.rar===4?prism():RCOL[u.rar||0],Math.round(10/Z),3/Z,'700'),u.x,u.top-6/Z);
+  // (rediseño v3: sin nombres de héroe flotando; se ven en la fila de héroes y al lanzar habilidad)
   drawFx(false);
   if(typeof drawRings==='function')drawRings();
   drawAmbient();drawLight();drawBig();
@@ -2143,7 +2164,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 /* ---------- cine ---------- */
 function cine(sec){const a=$('app');a.classList.add('cine');clearTimeout(a._cine);a._cine=setTimeout(()=>a.classList.remove('cine'),sec*1000)}
 function flash(){const f=$('flash');f.getAnimations().forEach(x=>x.cancel());f.animate([{opacity:.95},{opacity:0}],{duration:600,easing:'ease-out'})}
-function koBanner(t){const k=$('ko'),g=Math.round((2+G.wave)*botin()*25),gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;
+// Jefe derrotado (rediseño v3): el combate se oscurece y aparece UNA tarjeta de recompensa con "Continuar".
+function koBanner(t){const g=Math.round((2+G.wave)*botin()*25),gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2,nm=t.bossName||(t.wild?WILD[t.id].name:'El jefe');
+  setTimeout(()=>{const b=el('div','bossrw');const c=document.createElement('canvas');try{icon(c,t.key,96)}catch(e){}b.append(c,txt('div','bn',nm.charAt(0).toUpperCase()+nm.slice(1)));const r=el('div','ritems');r.append(el('div','ri',SV.coin+'<span>+'+fmt(g)+' de oro</span>'),el('div','ri',SV.gem+'<span>+'+gm+' gemas</span>'));b.append(r);
+    popOpen('¡Jefe derrotado!',b,[['Continuar','big',null]],'bosscard');const o=$('pop');clearTimeout(o._auto);o._auto=setTimeout(()=>{if(!o.hidden&&o.classList.contains('bosscard'))popClose()},6000)},1300)}
+function koBannerOld(t){const k=$('ko'),g=Math.round((2+G.wave)*botin()*25),gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;
   const nm=t.wild?WILD[t.id].name:'el jefe';k.querySelector('b').textContent='¡JEFE DERROTADO!';k.querySelector('span').textContent=nm.charAt(0).toUpperCase()+nm.slice(1);k.querySelector('small').innerHTML=SV.coin+'+'+fmt(g)+' &nbsp; '+SV.gem+'+'+gm;
   k.hidden=false;k.getAnimations().forEach(x=>x.cancel());k.animate([{transform:'translate(-50%,-50%) scale(2.4)',opacity:0},{transform:'translate(-50%,-50%) scale(.92)',opacity:1,offset:.25},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.35},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.85},{transform:'translate(-50%,-60%) scale(.9)',opacity:0}],{duration:2800,easing:'ease-out'}).onfinish=()=>{k.hidden=true}}
 

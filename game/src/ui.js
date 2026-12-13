@@ -379,7 +379,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 /* ---------- cine ---------- */
 function cine(sec){const a=$('app');a.classList.add('cine');clearTimeout(a._cine);a._cine=setTimeout(()=>a.classList.remove('cine'),sec*1000)}
 function flash(){const f=$('flash');f.getAnimations().forEach(x=>x.cancel());f.animate([{opacity:.95},{opacity:0}],{duration:600,easing:'ease-out'})}
-function koBanner(t){const k=$('ko'),g=Math.round((2+G.wave)*botin()*25),gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;
+// Jefe derrotado (rediseño v3): el combate se oscurece y aparece UNA tarjeta de recompensa con "Continuar".
+function koBanner(t){const g=Math.round((2+G.wave)*botin()*25),gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2,nm=t.bossName||(t.wild?WILD[t.id].name:'El jefe');
+  setTimeout(()=>{const b=el('div','bossrw');const c=document.createElement('canvas');try{icon(c,t.key,96)}catch(e){}b.append(c,txt('div','bn',nm.charAt(0).toUpperCase()+nm.slice(1)));const r=el('div','ritems');r.append(el('div','ri',SV.coin+'<span>+'+fmt(g)+' de oro</span>'),el('div','ri',SV.gem+'<span>+'+gm+' gemas</span>'));b.append(r);
+    popOpen('¡Jefe derrotado!',b,[['Continuar','big',null]],'bosscard');const o=$('pop');clearTimeout(o._auto);o._auto=setTimeout(()=>{if(!o.hidden&&o.classList.contains('bosscard'))popClose()},6000)},1300)}
+function koBannerOld(t){const k=$('ko'),g=Math.round((2+G.wave)*botin()*25),gm=(t.s>3||t.id==='dragon')?20:t.id==='pumpking'?10:2;
   const nm=t.wild?WILD[t.id].name:'el jefe';k.querySelector('b').textContent='¡JEFE DERROTADO!';k.querySelector('span').textContent=nm.charAt(0).toUpperCase()+nm.slice(1);k.querySelector('small').innerHTML=SV.coin+'+'+fmt(g)+' &nbsp; '+SV.gem+'+'+gm;
   k.hidden=false;k.getAnimations().forEach(x=>x.cancel());k.animate([{transform:'translate(-50%,-50%) scale(2.4)',opacity:0},{transform:'translate(-50%,-50%) scale(.92)',opacity:1,offset:.25},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.35},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.85},{transform:'translate(-50%,-60%) scale(.9)',opacity:0}],{duration:2800,easing:'ease-out'}).onfinish=()=>{k.hidden=true}}
 
