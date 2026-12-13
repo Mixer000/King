@@ -582,7 +582,7 @@ function makeBg(){bg=getBg(0)}
 // fondos pintados (arte propio, dist/bg/*.webp); mientras cargan se usa el procedural
 const ART={},ARTL={};let bgKey='';
 function artBg(k){if(ART[k])return ART[k];if(!ARTL[k]){ARTL[k]=1;const i=new Image();i.onload=()=>{i.fixed=k==='wb'||k==='arena';ART[k]=i;if(bgKey===k)bg=i};i.src='bg/'+k+'.webp'}return null}
-function setZone(z,announce,key){key=key||'z'+z;if(z===curZone&&key===bgKey)return;const nz=z!==curZone;curZone=z;bgKey=key;bg=artBg(key)||getBg(z);try{artBg('z'+((z+1)%ZONES.length))}catch(e){}announce=announce&&nz;if(announce){cine(2);banner('Zona '+(z+1)+': '+ZONES[z].n,'¡Nuevos enemigos, nuevo terreno!');if(typeof jingle==='function')jingle('legend')}}
+function setZone(z,announce,key){key=key||'z'+z;if(z===curZone&&key===bgKey)return;try{document.documentElement.style.setProperty('--sidebg','url(bg/'+key+'.webp)')}catch(e){}const nz=z!==curZone;curZone=z;bgKey=key;bg=artBg(key)||getBg(z);try{artBg('z'+((z+1)%ZONES.length))}catch(e){}announce=announce&&nz;if(announce){cine(2);banner('Zona '+(z+1)+': '+ZONES[z].n,'¡Nuevos enemigos, nuevo terreno!');if(typeof jingle==='function')jingle('legend')}}
 let VIG={z:-1};if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{TXC.clear();bubbles.forEach(b=>b.cv=null)});
 function drawLight(){const z=curZone<0?0:curZone,t=performance.now()/1000;
   if(z!==4){const x0=cam.x-WW/(2*cam.z),w=WW/cam.z;ctx.fillStyle=z===2?'rgba(10,0,30,.16)':'rgba(10,20,40,.10)';

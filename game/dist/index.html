@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="a5cffcdb39"</script>
+<script>window.BUILD="36b6e20666"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1130,6 +1130,19 @@ html.tart .title .sky::after{content:'';position:absolute;inset:0;background:lin
 /* Tienda: ocupa casi todo el alto en teléfonos */
 #shop .modal{max-height:calc(100% - 8px)}
 #shop .mb{overflow-y:auto}
+
+/* ---------- Fase 7: pantallas anchas (tablet/escritorio) ---------- */
+#app{max-width:480px!important}
+html{background:#07051a!important}
+body::before{content:"";position:fixed;inset:-20px;background:var(--sidebg,none) center/cover,radial-gradient(#2a2060,#07051a);filter:blur(10px) brightness(.45) saturate(.8);z-index:-1;pointer-events:none}
+body{background:transparent!important}
+/* pantallas bajas: el panel inferior gana alto para mostrar al menos 3-4 filas */
+@media (max-height:780px){.sheet{height:62%}}
+@media (max-height:680px){.sheet{height:66%}.tsel .pt{width:38px;height:38px}.tsel .pt canvas{width:34px;height:34px}.trow{padding:3px}.ubtn.big2{min-height:40px}}
+@media (max-height:680px){#app.open .stagebox{display:none!important}}
+.pbtns{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.pbtns .pb{min-width:0}
+@media (max-height:680px){#app[data-tab="portal"] .pbanner{min-height:22vh}}
 </style>
 <script>
 {
@@ -1715,7 +1728,7 @@ function makeBg(){bg=getBg(0)}
 // fondos pintados (arte propio, dist/bg/*.webp); mientras cargan se usa el procedural
 const ART={},ARTL={};let bgKey='';
 function artBg(k){if(ART[k])return ART[k];if(!ARTL[k]){ARTL[k]=1;const i=new Image();i.onload=()=>{i.fixed=k==='wb'||k==='arena';ART[k]=i;if(bgKey===k)bg=i};i.src='bg/'+k+'.webp'}return null}
-function setZone(z,announce,key){key=key||'z'+z;if(z===curZone&&key===bgKey)return;const nz=z!==curZone;curZone=z;bgKey=key;bg=artBg(key)||getBg(z);try{artBg('z'+((z+1)%ZONES.length))}catch(e){}announce=announce&&nz;if(announce){cine(2);banner('Zona '+(z+1)+': '+ZONES[z].n,'¡Nuevos enemigos, nuevo terreno!');if(typeof jingle==='function')jingle('legend')}}
+function setZone(z,announce,key){key=key||'z'+z;if(z===curZone&&key===bgKey)return;try{document.documentElement.style.setProperty('--sidebg','url(bg/'+key+'.webp)')}catch(e){}const nz=z!==curZone;curZone=z;bgKey=key;bg=artBg(key)||getBg(z);try{artBg('z'+((z+1)%ZONES.length))}catch(e){}announce=announce&&nz;if(announce){cine(2);banner('Zona '+(z+1)+': '+ZONES[z].n,'¡Nuevos enemigos, nuevo terreno!');if(typeof jingle==='function')jingle('legend')}}
 let VIG={z:-1};if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{TXC.clear();bubbles.forEach(b=>b.cv=null)});
 function drawLight(){const z=curZone<0?0:curZone,t=performance.now()/1000;
   if(z!==4){const x0=cam.x-WW/(2*cam.z),w=WW/cam.z;ctx.fillStyle=z===2?'rgba(10,0,30,.16)':'rgba(10,20,40,.10)';
