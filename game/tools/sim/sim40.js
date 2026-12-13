@@ -7,7 +7,7 @@
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
 const { args, startGame, mmss, FACN } = require('./common');
-const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, 'invocar-heroes': 'si', params: '', out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, 'invocar-heroes': 'si', params: '', renacer: 'si', out: path.join(__dirname, 'out') });
 // --heroe id[:estrellas]  empieza con ese héroe (como si lo hubiera comprado) y lo deja siempre en el equipo. Sirve para probar cada héroe en una partida completa.
 // --gemas-hora N          jugador que paga: recibe N gemas por hora de juego (además de las normales).
 // --stall-min: si pasa este tiempo de juego sin superar una oleada nueva, se detiene y lo informa como muro.
@@ -22,8 +22,8 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   const GACHA = A['invocar-heroes'] !== 'no';
   if (A.params) console.log('parámetros', JSON.stringify(await S('heroParams(a)', JSON.parse(A.params))));
   if (FH && !(await S('giveHero(a[0],a[1])', [FH, +FHS || 1]))) { console.error('No existe el héroe ' + FH); process.exit(1); }
-  const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0, hero: 0 };
-  let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0;
+  const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0, hero: 0, form: 0, gemsClaim: 0 }, reb = [], walls = {};
+  let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0, cycBest = 0, cycT = 0;
   const ROLES = ['melee', 'ranged', 'fast', 'magic', 'healer', 'tank'], ADV = {};
   for (const a of ROLES) for (const b of ROLES) ADV[a + b] = await S('adv(a[0],a[1])', [a, b]);
   const roleCache = {};
@@ -104,8 +104,12 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (SMART) await smartUpgrade(.7, V, (st.wave + 1) % 5 === 0 || st.farm); else await S('upgradeAll(0.7)');                        // 5) mejorar con el 70%
     for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
     if (A['gemas-hora'] > 0) await S('addGems(a)', Math.round(A['gemas-hora'] / 360));              //    jugador que paga
+    smart.gemsClaim += await S('claimAll()');                                                       //    reclamar misiones, ruta, calendario, pase
+    if (GACHA) await S('useFreeTen()');
     if (GACHA) { await S('freePulls()'); if ((await S('state()')).gems >= await S('heroPullCost(10)')) pulls.h += await S('summonHeroes(10)'); } // 7) héroes con gemas
     if (SMART) await smartEquip(); else await S('equipBest()');
+    if (SMART) { const F = await S('forms()'), cur = (await S('save()')).form; const b = F.reduce((a, f) => f.p > a.p ? f : a);   //    formación con más poder
+      if (b.k !== cur && b.p > F.find(f => f.k === cur).p * 1.005) { await S('setForm(a)', b.k); smart.form++; } }
     const s = await S('state()');                                                                   // 8) revancha
     if (s.farm) { farmT += 10; if (s.nextChance >= .6 || farmT > 240) { farmT = 0; await S('challenge()'); } } else farmT = 0;
     await S('closeOverlays()');
@@ -117,13 +121,21 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     log.push(...r.waves);
     if (r.t - lastAI >= 10) { lastAI = r.t; await ai(); }
     if (r.blocked) { if (!(await S('closeOverlays()'))) await p.waitForTimeout(300); } // deja correr los temporizadores del juego
+    if (r.best > cycBest) { cycBest = r.best; cycT = r.t; }
     if (r.best > best) { best = r.best; bestT = r.t; console.log('oleada', best, 'a los', mmss(r.t)); }
+    // Diagnóstico: la primera vez que se traba 4 min en una oleada, anota qué trae el enemigo y cómo está el ejército.
+    if (r.t - cycT > 240 && !walls[cycBest]) { const w = cycBest, x = await waveRoles(w), ar = await S('army()'), st2 = await S('state()'), sv = await S('save()');
+      const mine = {}; ar.forEach(t => { if (!t.off) mine[t.role] = (mine[t.role] || 0) + t.own; });
+      walls[w] = { enemy: x.roles, boss: x.boss, mine, form: sv.form, team: st2.team, pow: st2.powReal, rec: st2.rec, gold: st2.gold, lvl: st2.lvl }; }
+    // Renacer: después de la 40, si lleva 6 min trabado y gana al menos 3 esencias (cada una +4% permanente).
+    if (SMART && A.renacer !== 'no' && cycBest >= 40 && r.t - cycT > 360) { const e = await S('essGain()');
+      if (e >= 3) { const n = await S('rebirth()'); if (n) { reb.push({ t: r.t, w: cycBest, ess: n }); console.log('renace en la oleada', cycBest, '+' + n + ' esencias'); cycBest = 0; cycT = r.t; } } }
     if (A['stall-min'] > 0 && r.t - bestT > A['stall-min'] * 60) { stalled = best; console.log('detenido: muro en la oleada', best, '(' + A['stall-min'] + ' min sin avanzar)'); break; }
     if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
   }
   const end = await S('state()');
   end.hlv = (await S('owned()')).map(h => h.id + ' ' + h.stars + '★ nv' + h.lvl).join(', ');
-  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
+  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', reb, walls, heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
   const tag = FAC + (A.heroe ? '_' + FH : '');
   fs.writeFileSync(path.join(A.out, 'sim_' + tag + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
@@ -138,7 +150,7 @@ function report(d, TARGET, MAXSIM) {
   for (const r of L) if (r.wave > best) { const dt = r.t - prev; if (dt > 240) walls.push([r.wave - 1, dt]); best = r.wave; prev = r.t; first[r.wave] = r; }
   const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
   const lines = [];
-  lines.push(`# Partida simulada · ${d.fac}${d.heroe ? ' · con ' + d.heroe : ''}${d.gh ? ' · paga ' + d.gh + ' gemas/h' : ''} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero})` : ''}`);
+  lines.push(`# Partida simulada · ${d.fac}${d.heroe ? ' · con ' + d.heroe : ''}${d.gh ? ' · paga ' + d.gh + ' gemas/h' : ''} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero}, cambios de formación ${d.smart.form || 0}, gemas reclamadas ${d.smart.gemsClaim || 0}, renacimientos ${(d.reb || []).length})` : ''}`);
   if (d.stalled) lines.push(`⛔ Se detuvo antes: llevaba ${d.stallMin} min de juego sin superar la oleada ${d.stalled} (muro).`);
   lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
   lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');
@@ -147,6 +159,10 @@ function report(d, TARGET, MAXSIM) {
   lines.push('', '## Muros (oleadas donde se quedó trabado más de 4 min)');
   if (!walls.length) lines.push('Ninguno.');
   for (const [w, dt] of walls) lines.push(`- Oleada ${w}: ${mmss(dt)}${d.loss[w] ? ' · ' + d.loss[w] + ' derrotas' : ''}`);
+  if (d.reb && d.reb.length) lines.push('', '## Renacimientos', ...d.reb.map(x => `- ${mmss(x.t)}: renació en la oleada ${x.w} (+${x.ess} esencias)`));
+  if (d.walls && Object.keys(d.walls).length) { lines.push('', '## Diagnóstico de muros (qué traía el enemigo y cómo estaba el ejército al trabarse)');
+    for (const w in d.walls) { const x = d.walls[w], pc = o => Object.entries(o).map(([k, v]) => k + ' ' + v).join(', ');
+      lines.push(`- Oleada ${w}${x.boss ? (x.boss.sup ? ' (jefe supremo)' : ' (comandante ' + x.boss.role + ')') : ''}: enemigo {${pc(x.enemy)}} · mío {${pc(x.mine)}} · formación ${x.form} · poder ${fmt(x.pow)}/${fmt(x.rec)} · oro ${fmt(x.gold)} · niveles ${x.lvl} · héroes ${x.team}`); } }
   lines.push('', '## Estado final');
   lines.push(`Oleada ${e.wave} · poder ${fmt(e.pow)} (recom. ${fmt(e.rec)}) · tropas ${e.own}/${e.cap} · bajas pendientes ${e.lost} · niveles ${e.lvl} · veteranía ${e.vet} · combos ${e.combos || '—'} · héroes ${e.heroes} (${e.team}; ${e.hlv}) · Reino atk/vida/tesoro/cuartel ${e.up} · oro ${fmt(e.gold)} · gemas ${e.gems} · invocaciones tropas ${d.pulls.t}, héroes ${d.pulls.h}`);
   if (d.errors.length) lines.push('', '## Errores del juego', ...d.errors.map(x => '- ' + x));

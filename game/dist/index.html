@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="2722f8a0c2"</script>
+<script>window.BUILD="519b7e629e"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -3161,6 +3161,19 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     giveHero(id,stars){if(!heroOf(id))return false;G.heroes[id]=G.heroes[id]||{stars:0,lvl:0};G.heroes[id].stars=Math.max(G.heroes[id].stars,stars||1);if(!G.team.includes(id)){G.team.unshift(id);G.team=G.team.slice(0,3)}return true},
     addGems(n){G.gems+=n;return G.gems},
     save:()=>JSON.parse(JSON.stringify(G)),power:()=>Math.round(power()),
+    // Recompensas que un jugador real reclama: misiones (y cofre diario), ruta de 7 días, calendario y pase gratis. Devuelve gemas ganadas.
+    claimAll(){const g0=G.gems;try{ensureMissions()}catch(e){}
+      if(G.ms){G.ms.list.forEach((m,i)=>{if(!m.c&&m.p>=m.n)claim(i,true)});if(!G.ms.bonus&&G.ms.list.every(m=>m.c)){G.ms.bonus=true;gainGems(100);G.mfr=(G.mfr||0)+2}}
+      if(G.r7){const day=dayNum()-G.r7.start+1;R7.forEach((r,i)=>{if(!G.r7.c.includes(i)&&i+1<=day&&r[1]()){G.r7.c.push(i);grant(r[2].map(x=>Object.assign({},x)))}})}
+      if(G.cal&&G.cal.last!==dayNum()){const nx=(G.cal.d%7)+1;G.cal.d=nx;G.cal.last=dayNum();grant(CAL[nx-1].map(x=>Object.assign({},x)))}
+      if(G.bp){const lv=Math.min(BPL,Math.floor((G.bp.xp||0)/100));for(let l=1;l<=lv;l++)if(!G.bp.fc.includes(l)){G.bp.fc.push(l);grant(bpFree(l).map(x=>Object.assign({},x)))}}
+      return G.gems-g0},
+    useFreeTen(){if(!(G.freeTen>0))return 0;try{pull('h',10)}catch(e){}return 10},
+    // Formación: poder con cada una (la IA elige la mejor) y cambiarla.
+    forms:()=>Object.keys(FORMS).map(k=>{const o=G.form;G.form=k;const p=Math.round(power());G.form=o;return{k,p}}),
+    setForm(k){if(!FORMS[k])return false;G.form=k;return true},
+    // Renacer: esencias que daría y renacer (reinicia la campaña, conserva héroes y gemas; cada esencia +4% permanente).
+    essGain:()=>essGain(),rebirth(){const n=essGain();if(n<1)return 0;rebirth();closeOverlays();return n},
     heroPullCost:n=>pullCost('h',n),
     // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
     heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0;if(o.hadj)Object.assign(HADJ,o.hadj);if(o.spas)o.spas.forEach((v,i)=>SPAS[i]=v)}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0,hadj:Object.assign({},HADJ)}},
