@@ -802,7 +802,7 @@ function bossBlast(t){const x=t.x,y=t.y-20*t.s,s=t.s;
 function bossIntro(B){const o=$('bossIn');if(!o)return;
   o.querySelector('.bn').textContent=B.bossName||'Jefe';o.querySelector('.bt').textContent=B.bossTitle||'';
   const pc=o.querySelector('.bp');pc.textContent='';try{pc.append(cvIcon(B.key,96))}catch(e){}
-  o.hidden=false;o.classList.remove('go');void o.offsetWidth;o.classList.add('go');clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true;o.classList.remove('go')},2600);
+  o.hidden=false;o.classList.remove('go');void o.offsetWidth;o.classList.add('go');clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true;o.classList.remove('go');if(B.tip)toast(B.tip,4000)},2600);
   sfx('roar2',{vol:.7});if(navigator.vibrate)try{navigator.vibrate([60,40,120])}catch(e){}}
 
 /* ---------- vigilante: nunca quedarse en pausa sin ventanas abiertas ---------- */
