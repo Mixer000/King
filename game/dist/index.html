@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="29a2c495ec"</script>
+<script>window.BUILD="3fc06216f7"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -2306,12 +2306,16 @@ const MV='?v=2',TRK={titulo:{f:'m_titulo.mp3'+MV},batalla:{f:'m_batalla.mp3'+MV}
 let AC=null,master=null,musicOn=true,musicVol=.5,cur=null,bufs={},loading={},lastPhase=null,duckT=0;
 try{musicOn=localStorage.getItem('legMusic')!=='0';const v=localStorage.getItem('legVol');if(v!==null)musicVol=+v}catch(_){}
 function musicIcon(){const w=document.getElementById('mWaves'),x=document.getElementById('mX');if(w){w.style.display=musicOn?'':'none';x.style.display=musicOn?'none':''}}
-function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=musicVol;master.connect(AC.destination)}catch(_){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=musicVol;master.connect(AC.destination);setTimeout(preloadMusic,0)}catch(_){return null}}if(AC.state==='suspended')AC.resume();return AC}
 function getBuf(k){if(bufs[k])return Promise.resolve(bufs[k]);if(!loading[k])loading[k]=fetch(TRK[k].f).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>bufs[k]=b);return loading[k]}
-function playTrack(k){if(!musicOn||!ac())return;if(cur&&cur.k===k)return;const old=cur;const g=AC.createGain();g.gain.value=0;g.connect(master);cur={k,g,src:null};const me=cur;
-  if(old){const t=AC.currentTime;old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.9);setTimeout(()=>{try{old.src&&old.src.stop()}catch(_){}if(!cur||cur.k!==old.k){delete bufs[old.k];delete loading[old.k]}},1000)}
-  getBuf(k).then(buf=>{if(cur!==me)return;const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=.04;s.loopEnd=TRK[k].le||buf.duration-.03;s.connect(g);s.start(0,.04);me.src=s;const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.2)}).catch(()=>{})}
-function stopAll(){if(cur){try{cur.src&&cur.src.stop()}catch(_){}cur=null}}
+/* bucles largos: se transmiten con <audio> (empiezan al instante y no ocupan memoria decodificada); se precargan al crear el audio */
+const EL={};function elOf(k){if(!EL[k]){const a=new Audio(TRK[k].f);a.loop=true;a.preload='auto';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(a).connect(g);g.connect(master);EL[k]={a,g}}return EL[k]}
+function preloadMusic(){['titulo','marcha','batalla','jefe'].forEach(k=>{try{elOf(k).a.load()}catch(_){}});getBuf('victoria').catch(()=>{});getBuf('legend').catch(()=>{})}
+function playTrack(k){if(!musicOn||!ac())return;if(cur&&cur.k===k)return;const old=cur,e=elOf(k),t=AC.currentTime;cur={k,g:e.g,a:e.a};
+  if(old){old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.8);const oa=old.a;setTimeout(()=>{if(!cur||cur.a!==oa)oa.pause()},900)}
+  if(k==='jefe'||k==='titulo')try{e.a.currentTime=0}catch(_){}
+  e.g.gain.cancelScheduledValues(t);e.g.gain.setValueAtTime(0,t);e.g.gain.linearRampToValueAtTime(1,t+.5);e.a.play().catch(()=>{})}
+function stopAll(){if(cur){try{cur.a.pause()}catch(_){}cur=null}}
 function jingle(k){if(!musicOn||!ac())return;getBuf(k).then(buf=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=1.1;s.buffer=buf;s.connect(g);g.connect(master);s.start();
   if(cur){const t=AC.currentTime;cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.g.gain.value,t);cur.g.gain.linearRampToValueAtTime(.2,t+.3);cur.g.gain.setValueAtTime(.2,t+buf.duration-1.2);cur.g.gain.linearRampToValueAtTime(1,t+buf.duration+.6)}}).catch(()=>{})}
 function wantedTrack(){if(titleOn||!G)return'titulo';if(units.some(u=>u.boss&&!u.dead))return'jefe';return Math.floor((G.wave-1)/5)%2?'batalla':'marcha'}
@@ -2320,7 +2324,7 @@ function startMusic(){musicIcon();if(!musicOn)return;if(ac())musicTick()}
 function setMusic(on){musicOn=on;try{localStorage.setItem('legMusic',on?'1':'0')}catch(_){}if(on)startMusic();else{stopAll();musicIcon()}}
 setInterval(musicTick,300);
 document.addEventListener('pointerdown',()=>{if(musicOn&&!AC)startMusic()},{once:false,passive:true});
-document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(musicOn)AC.resume()});
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden){AC.suspend();if(cur)cur.a.pause()}else if(musicOn){AC.resume();if(cur)cur.a.play().catch(()=>{})}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='musicBtn')setMusic(!musicOn);
   else if(b.dataset.music!==undefined){setMusic(b.dataset.music==='1');openMenu('ajustes')}
