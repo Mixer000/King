@@ -477,7 +477,7 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
 
 /* ---------- SISTEMA MÍTICO ---------- */
 SV.mfr='<svg class="ico" viewBox="0 0 20 20"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a6a"/><stop offset=".35" stop-color="#fff06a"/><stop offset=".65" stop-color="#6ac8ff"/><stop offset="1" stop-color="#c88aff"/></linearGradient></defs><path d="M10 1l6 5-2 12H6L4 6z" fill="url(#pg)" stroke="#2a0a3a" stroke-width="1.3"/><path d="M10 1v17M4 6h12" stroke="#fff8" stroke-width=".8"/></svg>';
-const MFR_NEED=100,mfrAsc=st=>50*st;
+const MFR_NEED=150,mfrAsc=st=>50*st;
 let mythSel=0;const mythList=()=>HEROES[G.fac].filter(h=>h[3]===4);const mythOf=()=>{const L=mythList();return L[Math.min(mythSel,L.length-1)]};
 function mythPop(){const h=mythOf();if(!h)return;const id=h[0],st=G.heroes[id],ready=!!MYTH_READY[id],b=el('div','mythbox');
   const L=mythList();if(L.length>1){const sel=el('div','mythsel');L.forEach((x,i)=>{const bt=el('button','msel'+(i===mythSel?' on':''));bt.dataset.msel=i;if(MYTH_READY[x[0]]&&imgs['h_'+x[0]])bt.append(cvIcon('h_'+x[0],44,!G.heroes[x[0]]));else bt.textContent='?';if(G.heroes[x[0]])bt.append(txt('i','','★'+G.heroes[x[0]].stars));sel.append(bt)});b.append(sel)}
@@ -551,7 +551,7 @@ setInterval(()=>{try{chalUpd()}catch(e){}},700);
 
 /* ---------- Desglose de poder ---------- */
 function powParts(){const b=bonus();let tr=0;ids().forEach((id,i)=>{const T=TIERS[i];tr+=G.own[id]*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])});
-  const up=tr*(Math.sqrt((1+b.atk)*(1+b.hp))-1);let he=0;for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);he+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st)*3}}
+  const up=tr*(Math.sqrt((1+b.atk)*(1+b.hp))-1);let he=0;for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);he+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st)*hWave(G.best)*3}}
   return [['Tropas y niveles',tr*10,'#6ac8ff','army'],['Mejoras y bonos',up*10,'#ffd24a','eco'],['Héroes del equipo',he*10,'#c88aff','heroes']]}
 function powBox(){const P=powParts(),T=P.reduce((a,p)=>a+p[1],0)||1,box=el('div','powbox');
   box.append(el('div','pbt','<span>Poder de combate</span><b>'+fmt(power())+'</b>'));
@@ -873,6 +873,8 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     giveHero(id,stars){if(!heroOf(id))return false;G.heroes[id]=G.heroes[id]||{stars:0,lvl:0};G.heroes[id].stars=Math.max(G.heroes[id].stars,stars||1);if(!G.team.includes(id)){G.team.unshift(id);G.team=G.team.slice(0,3)}return true},
     addGems(n){G.gems+=n;return G.gems},
     heroPullCost:n=>pullCost('h',n),
+    // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
+    heroParams(o){if(o){if(o.rmult)o.rmult.forEach((v,i)=>RMULT[i]=v);if(o.hstar)o.hstar.forEach((v,i)=>HSTAR[i]=v);if(o.hlvl)HLVL=o.hlvl;if(o.hwk!=null)HWK=o.hwk;if(o.hw0)HW0=o.hw0}return{rmult:RMULT.slice(),hstar:HSTAR.slice(),hlvl:HLVL,hwk:HWK,hw0:HW0}},
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
       vQ=[];cineBusy=false;let n=0;while(n<30*240){tick(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();

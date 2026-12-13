@@ -5,14 +5,16 @@
 // Escribe out/heroes_<bando>.json y out/informe_heroes_<bando>.md
 const fs = require('fs'), path = require('path');
 const { args, startGame, FACN } = require('./common');
-const A = args({ fac: 0, waves: '15,25,35', reps: 3, stars: 1, lvl: 5, out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, waves: '15,25,35', reps: 3, stars: 1, lvl: 5, params: '', only: '', out: path.join(__dirname, 'out') });
+// --params '{"hwk":0.12}'  prueba otros parámetros de fuerza de héroes · --only aldric,pip  solo esos héroes
 const RAR = ['Común', 'Raro', 'Épico', 'Legendario', 'Mítico'];
 
 (async () => {
   fs.mkdirSync(A.out, { recursive: true });
   const { S, close, errs } = await startGame(A.fac);
   await S('calibMode()');
-  const H = await S('heroList()'), waves = String(A.waves).split(',').map(Number), res = {};
+  if (A.params) console.log('parámetros', await S('heroParams(a)', JSON.parse(A.params)));
+  const H = (await S('heroList()')).filter(h => !A.only || A.only.split(',').includes(h.id)), waves = String(A.waves).split(',').map(Number), res = {};
   const armyAt = async (w, l) => { await S('setArmy(a[0],a[1])', [w, l]); return (await S('army()')).map(t => t.own); };
   // Pelea con el ejército de nivel l reducido a la fracción f de sus tropas.
   const fight = async (w, l, f, team) => { const own = (await armyAt(w, l)).map(n => n ? Math.max(1, Math.round(n * f)) : 0), lvl = own.map(() => l); let wn = 0, m = 0, c = 0, pow = 0;
