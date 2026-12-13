@@ -392,7 +392,7 @@ function chaptersBox(){const b=el('div','');b.append(txt('h3','fd','Historia'));
 let BIG=[],dimT=0;
 const RSC=r=>[1,1.25,1.6,2.1,2.5][r||0];
 function bigFx(type,x,y,o){BIG.push(Object.assign({type,x,y,t:0,life:1,k:1,hit:false},o||{}))}
-function skyY(){return cam.y-WH/(2*cam.z)-40}
+function skyY(){return (cam.vy||cam.y)-WH/(2*cam.z)-40}
 function stepBig(dt){dimT=Math.max(0,dimT-dt);for(const b of BIG){b.t+=dt;
   if(b.type==='meteor'){const p=Math.min(1,b.t/b.dur);b.cx=b.x0+(b.x-b.x0)*p*p;b.cy=b.y0+(b.y-b.y0)*p*p;if(Math.random()<.9)for(let i=0;i<3;i++)pAdd(b.cx+(Math.random()-.5)*20*b.k,b.cy+(Math.random()-.5)*20*b.k,(Math.random()-.5)*40,-30-Math.random()*40,.5+Math.random()*.4,['#ff8a2a','#ffd24a','#ff4a1a','#a05aff'][i%4],3*b.k,0,0);
     if(p>=1&&!b.hit){b.hit=true;b.t=b.life;impactBig(b.x,b.y,b.k,'#ff8a2a');b.onHit&&b.onHit()}}
