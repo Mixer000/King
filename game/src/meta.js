@@ -452,11 +452,11 @@ function impactBig(x,y,k,col,nb){flash();camShake(10+k*3);sfx('fire2',{vol:1});s
 function armyBox(){const m=units.filter(o=>o.side===0&&!o.dead);if(!m.length)return null;const cx=m.reduce((a,o)=>a+o.x,0)/m.length,cy=m.reduce((a,o)=>a+o.y,0)/m.length;const sx=Math.sqrt(m.reduce((a,o)=>a+(o.x-cx)**2,0)/m.length),sy=Math.sqrt(m.reduce((a,o)=>a+(o.y-cy)**2,0)/m.length);return{cx,cy,rx:Math.min(200,sx*1.8+45),ry:Math.min(170,sy*1.8+35)}}
 const HFX={morgana:{row:0,at:'army',an:'mid',sc:2.3},kiri:{row:1,at:'hero',an:'left',sc:2.6},nell:{row:2,at:'foes',an:'bot',sc:2},huesos:{row:3,at:'foes3',an:'mid',sc:1.5},
  gorrak:{row:4,at:'hero',an:'mid',sc:2.2},lumi:{row:5,at:'army',an:'bot',sc:2.3},asterion:{row:6,at:'foes',an:'bot',sc:2.2,hit:3},
- tinta:{img:'fx_tinta',fw:220,fh:238,row:0,at:'hero',an:'left',sc:2.2},pip:{img:'fx_pip',fw:220,fh:377,row:0,at:'foes',an:'bot',sc:1.5,hit:1},novia:{img:'fx_novia',fw:220,fh:331,row:0,at:'army',an:'bot',sc:1.6}};
+ tinta:{img:'fx_tinta',fw:300,fh:220,cols:8,row:0,at:'hero',an:'left',sc:2.2},pip:{img:'fx_pip',fw:220,fh:377,row:0,at:'foes',an:'bot',sc:1.5,hit:1},novia:{img:'fx_novia',fw:220,fh:331,row:0,at:'army',an:'bot',sc:1.6}};
 function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
   if(T==='inkline'){// la tinta se dibuja a lo largo de la fila que golpea, del héroe al enemigo más lejano
     const ln=inkRow(u,foes),far=ln.length?Math.max(...ln.map(o=>Math.abs(o.x-u.x))):160,sp=Math.min(WW*.9,Math.max(140,far+40)),cx=u.x+(u.dir===1?-1:1)*(sp/2+10);sfx('rise',{vol:.9});
-    bigFx('sheet',cx,u.y,{img:'fx_tinta',fw:220,fh:238,cols:6,row:0,n:6,fps:7,life:6/7,k,an:'span',w:sp,flip:u.dir===1,hitF:2,onHit,col:'#ffe28a'});return}
+    bigFx('sheet',cx,u.y,{img:'fx_tinta',fw:300,fh:220,cols:8,row:0,n:8,fps:10,life:8/10,k,an:'span',asp:1,w:sp,flip:u.dir===1,hitF:5,onHit,col:'#ffe28a'});return}
   const H2=HFX[u.hid];if(H2){const fc2=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y},ab=armyBox();
     const base={img:H2.img||'fx_hero2',fw:H2.fw||214,fh:H2.fh||103,cols:6,row:H2.row,n:6,fps:7,life:6/7,k,sc:H2.sc,an:H2.an};sfx('rise',{vol:.9});
     const put=(x,y,o)=>bigFx('sheet',x,y,Object.assign({},base,o||{}));
@@ -494,7 +494,7 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
       const sx=(f%cols)*fw,sy=((b.row||0)+Math.floor(f/cols))*fh,an=b.an||'bot';
       if(b.ly!=null){const H=Math.min(90,b.w*fh/fw);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-H*b.ly,b.w,H)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-H*b.ly,b.w,H)}// tira estirada desde el héroe (lanza)
       else if(b.ay!=null)ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,b.y-h*b.ay,w,h);
-      else if(an==='span'){const W2=b.w,H2=Math.min(150,W2*fh/fw*.55);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
+      else if(an==='span'){const W2=b.w,H2=Math.min(b.asp?190:150,W2*fh/fw*(b.asp||.55));if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
       else if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
       else ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,an==='mid'?b.y-h/2:b.y-h*.86,w,h)}}
     else if(b.type==='clock'){const im=imgs.fx_clock;if(im){ctx.setTransform(1,0,0,1,0,0);const px=cv.width/(cv.clientWidth||1),D=Math.min(150,cv.clientWidth*.36)*px,cx=cv.width/2,cy=Math.max(240*px,cv.height*.3),p2=Math.min(1,b.t/.35),out=b.t>b.life-.35?Math.max(0,(b.life-b.t)/.35):1,e=p2<1?1-Math.pow(1-p2,3)*1:1,sz=D*(.4+.6*e)*(1+(1-out)*.25);

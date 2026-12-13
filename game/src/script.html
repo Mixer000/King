@@ -852,9 +852,15 @@ const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;
 const LAZYFX={fx_sword:'png',fx_meteor:'png',fx_hero2:'png',fx_tinta:'png',fx_aria:'png',fx_sssira:'png',fx_lupa:'png',fx_loot:'png',fx_pip:'png',fx_novia:'png',fx_clock:'png',fx_crown:'webp',fx_shield:'webp',fx_armor:'webp'};
 function loadLazyFx(){Object.keys(LAZYFX).forEach((k,n)=>setTimeout(function go(t){if(imgs[k])return;const i=new Image();i.onload=()=>{imgs[k]=i};i.onerror=()=>{if(t<3)setTimeout(()=>go(t+1),3000*(t+1))};i.src=k+'.'+LAZYFX[k]},300+n*150,0))}
 let loaded=0,booted=false;
+const UIIMG=['ui.webp','ui_rar.webp','ui_nav2.png','ui_crest.png','ui_p_panel.png','ui_b_gold.png','ui_b_gold_p.png','ui_b_green.png','ui_b_green_p.png','ui_b_gray.png','ui_c_lista.png','ui_c_elegida.png','ui_c_bloqueada.png','ui_c_premio.png','ui_c_oferta.png','ui_c_cinta.png','tx_cielo.webp','tx_cuero.webp','tx_piedra.webp'],BGK=['title','z0','z1','z2','z3','z4','tower','arena','wb'],MUSW=12;
+let pw=keys.length+Object.keys(LAZYFX).length+UIIMG.length+BGK.length+SFXN.length+2+4*MUSW,pd=0;
+function prog(w){pd+=w;const L=$('load');if(!L)return;const p=Math.min(100,Math.round(pd/pw*100));if(!L.firstChild||!L.querySelector('.lbar'))L.innerHTML='<div class="lbox"><b>Preparando la batalla…</b><div class="lbar"><i></i></div><small></small></div>';L.querySelector('.lbar i').style.width=p+'%';L.querySelector('small').textContent=p+'%'}
+const imgP=(src,cb)=>new Promise(res=>{const i=new Image();i.onload=()=>{try{cb&&cb(i)}catch(_){}prog(1);res()};i.onerror=()=>{prog(1);res()};i.src=src});
+const preAll=()=>[...Object.keys(LAZYFX).map(k=>imgP(k+'.'+LAZYFX[k],i=>{imgs[k]=i})),...UIIMG.map(u=>imgP(u)),...BGK.map(k=>imgP('bg/'+k+'.webp',i=>{i.fixed=k==='wb'||k==='arena';ART[k]=i;ARTL[k]=1})),
+  ...SFXN.map(n=>preAB('sfx/'+n+'.mp3').then(()=>prog(1),()=>prog(1))),...['victoria','legend'].map(k=>preAB(TRK[k].f).then(()=>prog(1),()=>prog(1))),...['titulo','marcha','batalla','jefe'].map(k=>preMus(k).then(()=>prog(MUSW)))];
 // cada imagen: hasta 3 intentos; si igual falla, se sigue sin ella. Tope total de 20 s.
-const loadOne=k=>new Promise(res=>{let t=0;const go=()=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;const L=$('load');if(L)L.textContent='Cargando tropas '+loaded+'/'+keys.length;res()};i.onerror=()=>{if(++t<3)setTimeout(go,800*t);else{loaded++;res()}};i.src=k+'.png'+(t?'?r='+t:'')};go()});
-Promise.race([Promise.all(keys.map(loadOne)),new Promise(r=>setTimeout(r,20000))]).then(()=>{if(booted)return;booted=true;setTimeout(loadLazyFx,1500);
+const loadOne=k=>new Promise(res=>{let t=0;const go=()=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;prog(1);res()};i.onerror=()=>{if(++t<3)setTimeout(go,800*t);else{loaded++;prog(1);res()}};i.src=k+'.png'+(t?'?r='+t:'')};go()});
+Promise.race([Promise.all([...keys.map(loadOne),...preAll()]),new Promise(r=>setTimeout(r,45000))]).then(()=>{if(booted)return;booted=true;setTimeout(loadLazyFx,1500);
   try{const z=localStorage.getItem('legZoom');if(z!==null&&+z>=0&&+z<ZOOMS.length)zi=+z}catch(_){}
   {const L=$('load');if(L)L.remove()}makeBg();new ResizeObserver(resize).observe($('view'));resize();showStart();credits();initUI();
   setInterval(save,5000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});

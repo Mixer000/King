@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="4c8482fc25"</script>
+<script>window.BUILD="c460c6d30e"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1252,6 +1252,12 @@ body{background:transparent!important}
 .cur .plus{width:14px!important;height:14px!important;font-size:12px!important;margin-left:1px!important}
 .tl3{gap:4px!important}
 .top3.top{padding-left:6px!important;padding-right:6px!important}
+/* pantalla de carga con barra */
+.load .lbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(80%,320px)}
+.load .lbox b{font:700 20px JerseyUI,Pixelify Sans,sans-serif;color:#f5cf6a;text-shadow:0 2px 0 #1a0f30}
+.load .lbar{width:100%;height:16px;border:2px solid #c8932e;background:#0e0b1d;box-shadow:0 0 0 2px #120d24}
+.load .lbar i{display:block;height:100%;width:0;background:linear-gradient(#9ff0ff,#3ab7f0 55%,#1f7fd0);transition:width .2s}
+.load .lbox small{font:700 14px JerseyUI,Pixelify Sans,sans-serif;color:#b8afd8}
 </style>
 <script>
 {
@@ -2359,9 +2365,11 @@ let AC=null,master=null,musicOn=true,musicVol=.5,cur=null,bufs={},loading={},las
 try{musicOn=localStorage.getItem('legMusic')!=='0';const v=localStorage.getItem('legVol');if(v!==null)musicVol=+v}catch(_){}
 function musicIcon(){const w=document.getElementById('mWaves'),x=document.getElementById('mX');if(w){w.style.display=musicOn?'':'none';x.style.display=musicOn?'none':''}}
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=musicVol;master.connect(AC.destination);setTimeout(preloadMusic,0)}catch(_){return null}}if(AC.state==='suspended')AC.resume();return AC}
-function getBuf(k){if(bufs[k])return Promise.resolve(bufs[k]);if(!loading[k])loading[k]=fetch(TRK[k].f).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>bufs[k]=b);return loading[k]}
+const PREF={},MUSB={};const preAB=u=>PREF[u]||(PREF[u]=fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}));
+const preMus=k=>fetch(TRK[k].f).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{MUSB[k]=URL.createObjectURL(b)}).catch(()=>{});
+function getBuf(k){if(bufs[k])return Promise.resolve(bufs[k]);if(!loading[k])loading[k]=preAB(TRK[k].f).then(b=>AC.decodeAudioData(b.slice(0))).then(b=>bufs[k]=b);return loading[k]}
 /* bucles largos: se transmiten con <audio> (empiezan al instante y no ocupan memoria decodificada); se precargan al crear el audio */
-const EL={};function elOf(k){if(!EL[k]){const a=new Audio(TRK[k].f);a.loop=true;a.preload='auto';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(a).connect(g);g.connect(master);EL[k]={a,g}}return EL[k]}
+const EL={};function elOf(k){if(!EL[k]){const a=new Audio(MUSB[k]||TRK[k].f);a.loop=true;a.preload='auto';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(a).connect(g);g.connect(master);EL[k]={a,g}}return EL[k]}
 function preloadMusic(){['titulo','marcha','batalla','jefe'].forEach(k=>{try{elOf(k).a.load()}catch(_){}});getBuf('victoria').catch(()=>{});getBuf('legend').catch(()=>{})}
 function playTrack(k){if(!musicOn||!ac())return;if(cur&&cur.k===k)return;const old=cur,e=elOf(k),t=AC.currentTime;cur={k,g:e.g,a:e.a};
   if(old){old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.8);const oa=old.a;setTimeout(()=>{if(!cur||cur.a!==oa)oa.pause()},900)}
@@ -2386,7 +2394,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 const SFXN=['hit1','hit2','hit3','swing','arrow','metal','cast','cast2','magic','holy','heal','fire','fire2','die','slime','roar','roar2','coin','coins','gem','reveal','click','tab','up','rise','evo','legend','spikes','buff'];
 let sfxOn=true,sfxGain=null,sfxBufs={},sfxLast={},voices=0;
 try{sfxOn=localStorage.getItem('legSfx')!=='0'}catch(_){}
-function sfxInit(){if(!ac())return false;if(!sfxGain){sfxGain=AC.createGain();sfxGain.gain.value=.7;sfxGain.connect(AC.destination);SFXN.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>sfxBufs[n]=b).catch(()=>{}))}return true}
+function sfxInit(){if(!ac())return false;if(!sfxGain){sfxGain=AC.createGain();sfxGain.gain.value=.7;sfxGain.connect(AC.destination);SFXN.forEach(n=>preAB('sfx/'+n+'.mp3').then(b=>AC.decodeAudioData(b.slice(0))).then(b=>sfxBufs[n]=b).catch(()=>{}))}return true}
 const UISFX=new Set(['magic','cast','reveal','gem','legend','click','tab','up','evo','rise']);
 function sfx(n,o={}){if(!sfxOn||!AC||!sfxGain||document.hidden)return;if(!$('gacha').hidden&&(!UISFX.has(n)||o.x!=null))return;if(o.chance!=null&&Math.random()>o.chance)return;if(o.x!=null&&(o.x<-20||o.x>WW+20))return;
   const b=sfxBufs[n];if(!b)return;const now=AC.currentTime;if(sfxLast[n]&&now-sfxLast[n]<.06)return;if(voices>=10)return;sfxLast[n]=now;
@@ -2872,11 +2880,11 @@ function impactBig(x,y,k,col,nb){flash();camShake(10+k*3);sfx('fire2',{vol:1});s
 function armyBox(){const m=units.filter(o=>o.side===0&&!o.dead);if(!m.length)return null;const cx=m.reduce((a,o)=>a+o.x,0)/m.length,cy=m.reduce((a,o)=>a+o.y,0)/m.length;const sx=Math.sqrt(m.reduce((a,o)=>a+(o.x-cx)**2,0)/m.length),sy=Math.sqrt(m.reduce((a,o)=>a+(o.y-cy)**2,0)/m.length);return{cx,cy,rx:Math.min(200,sx*1.8+45),ry:Math.min(170,sy*1.8+35)}}
 const HFX={morgana:{row:0,at:'army',an:'mid',sc:2.3},kiri:{row:1,at:'hero',an:'left',sc:2.6},nell:{row:2,at:'foes',an:'bot',sc:2},huesos:{row:3,at:'foes3',an:'mid',sc:1.5},
  gorrak:{row:4,at:'hero',an:'mid',sc:2.2},lumi:{row:5,at:'army',an:'bot',sc:2.3},asterion:{row:6,at:'foes',an:'bot',sc:2.2,hit:3},
- tinta:{img:'fx_tinta',fw:220,fh:238,row:0,at:'hero',an:'left',sc:2.2},pip:{img:'fx_pip',fw:220,fh:377,row:0,at:'foes',an:'bot',sc:1.5,hit:1},novia:{img:'fx_novia',fw:220,fh:331,row:0,at:'army',an:'bot',sc:1.6}};
+ tinta:{img:'fx_tinta',fw:300,fh:220,cols:8,row:0,at:'hero',an:'left',sc:2.2},pip:{img:'fx_pip',fw:220,fh:377,row:0,at:'foes',an:'bot',sc:1.5,hit:1},novia:{img:'fx_novia',fw:220,fh:331,row:0,at:'army',an:'bot',sc:1.6}};
 function heroSpectacle(u,T,foes,onHit){const k=RSC(u.rar);dimT=1.1;
   if(T==='inkline'){// la tinta se dibuja a lo largo de la fila que golpea, del héroe al enemigo más lejano
     const ln=inkRow(u,foes),far=ln.length?Math.max(...ln.map(o=>Math.abs(o.x-u.x))):160,sp=Math.min(WW*.9,Math.max(140,far+40)),cx=u.x+(u.dir===1?-1:1)*(sp/2+10);sfx('rise',{vol:.9});
-    bigFx('sheet',cx,u.y,{img:'fx_tinta',fw:220,fh:238,cols:6,row:0,n:6,fps:7,life:6/7,k,an:'span',w:sp,flip:u.dir===1,hitF:2,onHit,col:'#ffe28a'});return}
+    bigFx('sheet',cx,u.y,{img:'fx_tinta',fw:300,fh:220,cols:8,row:0,n:8,fps:10,life:8/10,k,an:'span',asp:1,w:sp,flip:u.dir===1,hitF:5,onHit,col:'#ffe28a'});return}
   const H2=HFX[u.hid];if(H2){const fc2=foes.length?{x:foes.reduce((a,o)=>a+o.x,0)/foes.length,y:foes.reduce((a,o)=>a+o.y,0)/foes.length}:{x:u.x+120,y:u.y},ab=armyBox();
     const base={img:H2.img||'fx_hero2',fw:H2.fw||214,fh:H2.fh||103,cols:6,row:H2.row,n:6,fps:7,life:6/7,k,sc:H2.sc,an:H2.an};sfx('rise',{vol:.9});
     const put=(x,y,o)=>bigFx('sheet',x,y,Object.assign({},base,o||{}));
@@ -2914,7 +2922,7 @@ function drawBig(){if(!BIG.length&&dimT<=0)return;const now=performance.now()/10
       const sx=(f%cols)*fw,sy=((b.row||0)+Math.floor(f/cols))*fh,an=b.an||'bot';
       if(b.ly!=null){const H=Math.min(90,b.w*fh/fw);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-H*b.ly,b.w,H)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-H*b.ly,b.w,H)}// tira estirada desde el héroe (lanza)
       else if(b.ay!=null)ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,b.y-h*b.ay,w,h);
-      else if(an==='span'){const W2=b.w,H2=Math.min(150,W2*fh/fw*.55);if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
+      else if(an==='span'){const W2=b.w,H2=Math.min(b.asp?190:150,W2*fh/fw*(b.asp||.55));if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,-W2/2,b.y-H2*.62,W2,H2)}else ctx.drawImage(im,sx,sy,fw,fh,b.x-W2/2,b.y-H2*.62,W2,H2)}
       else if(an==='left'){if(b.flip){ctx.translate(b.x,0);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,fw,fh,0,b.y-h/2,w,h)}else ctx.drawImage(im,sx,sy,fw,fh,b.x,b.y-h/2,w,h)}
       else ctx.drawImage(im,sx,sy,fw,fh,b.x-w/2,an==='mid'?b.y-h/2:b.y-h*.86,w,h)}}
     else if(b.type==='clock'){const im=imgs.fx_clock;if(im){ctx.setTransform(1,0,0,1,0,0);const px=cv.width/(cv.clientWidth||1),D=Math.min(150,cv.clientWidth*.36)*px,cx=cv.width/2,cy=Math.max(240*px,cv.height*.3),p2=Math.min(1,b.t/.35),out=b.t>b.life-.35?Math.max(0,(b.life-b.t)/.35):1,e=p2<1?1-Math.pow(1-p2,3)*1:1,sz=D*(.4+.6*e)*(1+(1-out)*.25);
@@ -3508,9 +3516,15 @@ const keys=[];Object.values(FAC).forEach(f=>f.ids.forEach(id=>{for(let k=1;k<=3;
 const LAZYFX={fx_sword:'png',fx_meteor:'png',fx_hero2:'png',fx_tinta:'png',fx_aria:'png',fx_sssira:'png',fx_lupa:'png',fx_loot:'png',fx_pip:'png',fx_novia:'png',fx_clock:'png',fx_crown:'webp',fx_shield:'webp',fx_armor:'webp'};
 function loadLazyFx(){Object.keys(LAZYFX).forEach((k,n)=>setTimeout(function go(t){if(imgs[k])return;const i=new Image();i.onload=()=>{imgs[k]=i};i.onerror=()=>{if(t<3)setTimeout(()=>go(t+1),3000*(t+1))};i.src=k+'.'+LAZYFX[k]},300+n*150,0))}
 let loaded=0,booted=false;
+const UIIMG=['ui.webp','ui_rar.webp','ui_nav2.png','ui_crest.png','ui_p_panel.png','ui_b_gold.png','ui_b_gold_p.png','ui_b_green.png','ui_b_green_p.png','ui_b_gray.png','ui_c_lista.png','ui_c_elegida.png','ui_c_bloqueada.png','ui_c_premio.png','ui_c_oferta.png','ui_c_cinta.png','tx_cielo.webp','tx_cuero.webp','tx_piedra.webp'],BGK=['title','z0','z1','z2','z3','z4','tower','arena','wb'],MUSW=12;
+let pw=keys.length+Object.keys(LAZYFX).length+UIIMG.length+BGK.length+SFXN.length+2+4*MUSW,pd=0;
+function prog(w){pd+=w;const L=$('load');if(!L)return;const p=Math.min(100,Math.round(pd/pw*100));if(!L.firstChild||!L.querySelector('.lbar'))L.innerHTML='<div class="lbox"><b>Preparando la batalla…</b><div class="lbar"><i></i></div><small></small></div>';L.querySelector('.lbar i').style.width=p+'%';L.querySelector('small').textContent=p+'%'}
+const imgP=(src,cb)=>new Promise(res=>{const i=new Image();i.onload=()=>{try{cb&&cb(i)}catch(_){}prog(1);res()};i.onerror=()=>{prog(1);res()};i.src=src});
+const preAll=()=>[...Object.keys(LAZYFX).map(k=>imgP(k+'.'+LAZYFX[k],i=>{imgs[k]=i})),...UIIMG.map(u=>imgP(u)),...BGK.map(k=>imgP('bg/'+k+'.webp',i=>{i.fixed=k==='wb'||k==='arena';ART[k]=i;ARTL[k]=1})),
+  ...SFXN.map(n=>preAB('sfx/'+n+'.mp3').then(()=>prog(1),()=>prog(1))),...['victoria','legend'].map(k=>preAB(TRK[k].f).then(()=>prog(1),()=>prog(1))),...['titulo','marcha','batalla','jefe'].map(k=>preMus(k).then(()=>prog(MUSW)))];
 // cada imagen: hasta 3 intentos; si igual falla, se sigue sin ella. Tope total de 20 s.
-const loadOne=k=>new Promise(res=>{let t=0;const go=()=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;const L=$('load');if(L)L.textContent='Cargando tropas '+loaded+'/'+keys.length;res()};i.onerror=()=>{if(++t<3)setTimeout(go,800*t);else{loaded++;res()}};i.src=k+'.png'+(t?'?r='+t:'')};go()});
-Promise.race([Promise.all(keys.map(loadOne)),new Promise(r=>setTimeout(r,20000))]).then(()=>{if(booted)return;booted=true;setTimeout(loadLazyFx,1500);
+const loadOne=k=>new Promise(res=>{let t=0;const go=()=>{const i=new Image();i.onload=()=>{imgs[k]=i;loaded++;prog(1);res()};i.onerror=()=>{if(++t<3)setTimeout(go,800*t);else{loaded++;prog(1);res()}};i.src=k+'.png'+(t?'?r='+t:'')};go()});
+Promise.race([Promise.all([...keys.map(loadOne),...preAll()]),new Promise(r=>setTimeout(r,45000))]).then(()=>{if(booted)return;booted=true;setTimeout(loadLazyFx,1500);
   try{const z=localStorage.getItem('legZoom');if(z!==null&&+z>=0&&+z<ZOOMS.length)zi=+z}catch(_){}
   {const L=$('load');if(L)L.remove()}makeBg();new ResizeObserver(resize).observe($('view'));resize();showStart();credits();initUI();
   setInterval(save,5000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});

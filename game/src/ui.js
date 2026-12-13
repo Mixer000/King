@@ -371,9 +371,11 @@ let AC=null,master=null,musicOn=true,musicVol=.5,cur=null,bufs={},loading={},las
 try{musicOn=localStorage.getItem('legMusic')!=='0';const v=localStorage.getItem('legVol');if(v!==null)musicVol=+v}catch(_){}
 function musicIcon(){const w=document.getElementById('mWaves'),x=document.getElementById('mX');if(w){w.style.display=musicOn?'':'none';x.style.display=musicOn?'none':''}}
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=musicVol;master.connect(AC.destination);setTimeout(preloadMusic,0)}catch(_){return null}}if(AC.state==='suspended')AC.resume();return AC}
-function getBuf(k){if(bufs[k])return Promise.resolve(bufs[k]);if(!loading[k])loading[k]=fetch(TRK[k].f).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>bufs[k]=b);return loading[k]}
+const PREF={},MUSB={};const preAB=u=>PREF[u]||(PREF[u]=fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}));
+const preMus=k=>fetch(TRK[k].f).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{MUSB[k]=URL.createObjectURL(b)}).catch(()=>{});
+function getBuf(k){if(bufs[k])return Promise.resolve(bufs[k]);if(!loading[k])loading[k]=preAB(TRK[k].f).then(b=>AC.decodeAudioData(b.slice(0))).then(b=>bufs[k]=b);return loading[k]}
 /* bucles largos: se transmiten con <audio> (empiezan al instante y no ocupan memoria decodificada); se precargan al crear el audio */
-const EL={};function elOf(k){if(!EL[k]){const a=new Audio(TRK[k].f);a.loop=true;a.preload='auto';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(a).connect(g);g.connect(master);EL[k]={a,g}}return EL[k]}
+const EL={};function elOf(k){if(!EL[k]){const a=new Audio(MUSB[k]||TRK[k].f);a.loop=true;a.preload='auto';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(a).connect(g);g.connect(master);EL[k]={a,g}}return EL[k]}
 function preloadMusic(){['titulo','marcha','batalla','jefe'].forEach(k=>{try{elOf(k).a.load()}catch(_){}});getBuf('victoria').catch(()=>{});getBuf('legend').catch(()=>{})}
 function playTrack(k){if(!musicOn||!ac())return;if(cur&&cur.k===k)return;const old=cur,e=elOf(k),t=AC.currentTime;cur={k,g:e.g,a:e.a};
   if(old){old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+.8);const oa=old.a;setTimeout(()=>{if(!cur||cur.a!==oa)oa.pause()},900)}
@@ -398,7 +400,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 const SFXN=['hit1','hit2','hit3','swing','arrow','metal','cast','cast2','magic','holy','heal','fire','fire2','die','slime','roar','roar2','coin','coins','gem','reveal','click','tab','up','rise','evo','legend','spikes','buff'];
 let sfxOn=true,sfxGain=null,sfxBufs={},sfxLast={},voices=0;
 try{sfxOn=localStorage.getItem('legSfx')!=='0'}catch(_){}
-function sfxInit(){if(!ac())return false;if(!sfxGain){sfxGain=AC.createGain();sfxGain.gain.value=.7;sfxGain.connect(AC.destination);SFXN.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>sfxBufs[n]=b).catch(()=>{}))}return true}
+function sfxInit(){if(!ac())return false;if(!sfxGain){sfxGain=AC.createGain();sfxGain.gain.value=.7;sfxGain.connect(AC.destination);SFXN.forEach(n=>preAB('sfx/'+n+'.mp3').then(b=>AC.decodeAudioData(b.slice(0))).then(b=>sfxBufs[n]=b).catch(()=>{}))}return true}
 const UISFX=new Set(['magic','cast','reveal','gem','legend','click','tab','up','evo','rise']);
 function sfx(n,o={}){if(!sfxOn||!AC||!sfxGain||document.hidden)return;if(!$('gacha').hidden&&(!UISFX.has(n)||o.x!=null))return;if(o.chance!=null&&Math.random()>o.chance)return;if(o.x!=null&&(o.x<-20||o.x>WW+20))return;
   const b=sfxBufs[n];if(!b)return;const now=AC.currentTime;if(sfxLast[n]&&now-sfxLast[n]<.06)return;if(voices>=10)return;sfxLast[n]=now;

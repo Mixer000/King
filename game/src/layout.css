@@ -262,3 +262,9 @@ body{background:transparent!important}
 .cur .plus{width:14px!important;height:14px!important;font-size:12px!important;margin-left:1px!important}
 .tl3{gap:4px!important}
 .top3.top{padding-left:6px!important;padding-right:6px!important}
+/* pantalla de carga con barra */
+.load .lbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(80%,320px)}
+.load .lbox b{font:700 20px JerseyUI,Pixelify Sans,sans-serif;color:#f5cf6a;text-shadow:0 2px 0 #1a0f30}
+.load .lbar{width:100%;height:16px;border:2px solid #c8932e;background:#0e0b1d;box-shadow:0 0 0 2px #120d24}
+.load .lbar i{display:block;height:100%;width:0;background:linear-gradient(#9ff0ff,#3ab7f0 55%,#1f7fd0);transition:width .2s}
+.load .lbox small{font:700 14px JerseyUI,Pixelify Sans,sans-serif;color:#b8afd8}
