@@ -19,9 +19,9 @@ on:
         description: 'Detener si pasan estos minutos sin avanzar (0 = nunca)'
         default: '30'
       modo:
-        description: 'normal = partida + banco de héroes · heroes = solo banco · cada-heroe = una partida completa por héroe (21 máquinas)'
+        description: 'normal = partida + banco de héroes · heroes = solo banco · cada-heroe = una partida completa por héroe (21 máquinas) · compras = gratis vs legendario vs mítico 1★/5★, 3 partidas de cada uno (24 máquinas)'
         type: choice
-        options: [normal, heroes, cada-heroe]
+        options: [normal, heroes, cada-heroe, compras]
         default: normal
       gemas_hora:
         description: 'Jugador que paga: gemas extra por hora de juego (0 = no paga)'
@@ -73,7 +73,7 @@ jobs:
 
   # Banco de héroes: cuánto vale cada héroe en combate (todos, también los míticos).
   heroes:
-    if: ${{ (inputs.modo || 'normal') != 'cada-heroe' }}
+    if: ${{ (inputs.modo || 'normal') == 'normal' || inputs.modo == 'heroes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     strategy:
@@ -172,8 +172,57 @@ jobs:
           path: game/tools/sim/out/
           if-no-files-found: ignore
 
+  # Cuánto acelera comprar un héroe: gratis vs +legendario vs +mítico 1★ vs +mítico 5★ (3 partidas de cada caso por bando).
+  compras:
+    if: ${{ inputs.modo == 'compras' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        fac: [0, 1]
+        caso: [gratis, legendario, mitico1, mitico5]
+        rep: [1, 2, 3]
+    name: ${{ matrix.caso }} ${{ matrix.fac == 0 && 'Humanos' || 'Monstruos' }} ${{ matrix.rep }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: game/tools/sim/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recordar Chromium entre ejecuciones
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('game/tools/sim/package-lock.json') }}
+      - name: Instalar
+        working-directory: game/tools/sim
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Armar el juego
+        run: python3 game/build.py
+      - name: Simular
+        working-directory: game/tools/sim
+        run: |
+          H=""
+          case "${{ matrix.caso }}" in
+            legendario) H="--heroe ${{ matrix.fac == 0 && 'aldric' || 'asterion' }}:1";;
+            mitico1) H="--heroe ${{ matrix.fac == 0 && 'pip' || 'vorthak' }}:1";;
+            mitico5) H="--heroe ${{ matrix.fac == 0 && 'pip' || 'vorthak' }}:5";;
+          esac
+          node sim40.js --fac ${{ matrix.fac }} $H --target 40 --max-min 150 --stall-min 30 --real-max-min 35
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c-${{ matrix.fac }}-${{ matrix.caso }}-${{ matrix.rep }}
+          path: game/tools/sim/out/
+          if-no-files-found: ignore
+
   informe:
-    needs: [simular, heroes, cada_heroe]
+    needs: [simular, heroes, cada_heroe, compras]
     if: always()
     runs-on: ubuntu-latest
     steps:

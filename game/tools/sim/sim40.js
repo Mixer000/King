@@ -7,7 +7,7 @@
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
 const { args, startGame, mmss, FACN } = require('./common');
-const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, 'invocar-heroes': 'si', params: '', out: path.join(__dirname, 'out') });
 // --heroe id[:estrellas]  empieza con ese héroe (como si lo hubiera comprado) y lo deja siempre en el equipo. Sirve para probar cada héroe en una partida completa.
 // --gemas-hora N          jugador que paga: recibe N gemas por hora de juego (además de las normales).
 // --stall-min: si pasa este tiempo de juego sin superar una oleada nueva, se detiene y lo informa como muro.
@@ -18,6 +18,9 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   fs.mkdirSync(A.out, { recursive: true });
   const { p, S, errs, close } = await startGame(FAC);
   const [FH, FHS] = String(A.heroe || '').split(':');
+  // --invocar-heroes no: no invoca héroes (prueba controlada: solo el héroe dado o ninguno) · --params: parámetros de fuerza de héroes
+  const GACHA = A['invocar-heroes'] !== 'no';
+  if (A.params) console.log('parámetros', JSON.stringify(await S('heroParams(a)', JSON.parse(A.params))));
   if (FH && !(await S('giveHero(a[0],a[1])', [FH, +FHS || 1]))) { console.error('No existe el héroe ' + FH); process.exit(1); }
   const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0, hero: 0 };
   let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0;
@@ -101,7 +104,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (SMART) await smartUpgrade(.7, V, (st.wave + 1) % 5 === 0 || st.farm); else await S('upgradeAll(0.7)');                        // 5) mejorar con el 70%
     for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
     if (A['gemas-hora'] > 0) await S('addGems(a)', Math.round(A['gemas-hora'] / 360));              //    jugador que paga
-    await S('freePulls()'); if ((await S('state()')).gems >= await S('heroPullCost(10)')) pulls.h += await S('summonHeroes(10)'); // 7) héroes con gemas
+    if (GACHA) { await S('freePulls()'); if ((await S('state()')).gems >= await S('heroPullCost(10)')) pulls.h += await S('summonHeroes(10)'); } // 7) héroes con gemas
     if (SMART) await smartEquip(); else await S('equipBest()');
     const s = await S('state()');                                                                   // 8) revancha
     if (s.farm) { farmT += 10; if (s.nextChance >= .6 || farmT > 240) { farmT = 0; await S('challenge()'); } } else farmT = 0;
@@ -119,6 +122,7 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
   }
   const end = await S('state()');
+  end.hlv = (await S('owned()')).map(h => h.id + ' ' + h.stars + '★ nv' + h.lvl).join(', ');
   const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
   const tag = FAC + (A.heroe ? '_' + FH : '');
   fs.writeFileSync(path.join(A.out, 'sim_' + tag + '.json'), JSON.stringify(d));
@@ -144,7 +148,7 @@ function report(d, TARGET, MAXSIM) {
   if (!walls.length) lines.push('Ninguno.');
   for (const [w, dt] of walls) lines.push(`- Oleada ${w}: ${mmss(dt)}${d.loss[w] ? ' · ' + d.loss[w] + ' derrotas' : ''}`);
   lines.push('', '## Estado final');
-  lines.push(`Oleada ${e.wave} · poder ${fmt(e.pow)} (recom. ${fmt(e.rec)}) · tropas ${e.own}/${e.cap} · bajas pendientes ${e.lost} · niveles ${e.lvl} · veteranía ${e.vet} · combos ${e.combos || '—'} · héroes ${e.heroes} (${e.team}) · Reino atk/vida/tesoro/cuartel ${e.up} · oro ${fmt(e.gold)} · gemas ${e.gems} · invocaciones tropas ${d.pulls.t}, héroes ${d.pulls.h}`);
+  lines.push(`Oleada ${e.wave} · poder ${fmt(e.pow)} (recom. ${fmt(e.rec)}) · tropas ${e.own}/${e.cap} · bajas pendientes ${e.lost} · niveles ${e.lvl} · veteranía ${e.vet} · combos ${e.combos || '—'} · héroes ${e.heroes} (${e.team}; ${e.hlv}) · Reino atk/vida/tesoro/cuartel ${e.up} · oro ${fmt(e.gold)} · gemas ${e.gems} · invocaciones tropas ${d.pulls.t}, héroes ${d.pulls.h}`);
   if (d.errors.length) lines.push('', '## Errores del juego', ...d.errors.map(x => '- ' + x));
   return lines.join('\n') + '\n';
 }
