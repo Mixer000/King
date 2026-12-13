@@ -158,7 +158,31 @@ function onWin(w){if(G.pro||G.mode)return;const ch=checkChapter(w);if(ch)phase='
 
 /* ---------- desafíos: torre y jefe mundial ---------- */
 let wbT=0,wbDmg=0,arT=0;
-function startMode(m){$('pop').hidden=true;POPQ.length=0;openTab(null);G.mode=m;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;wbDmg=0;wbT=40;arT=75;curZone=-1;startMarch();banner(m==='tower'?'Torre infinita · Piso '+G.tw.f:m==='arena'?'Arena':'Jefe mundial',m==='arena'?'vs '+ARENA.opp.name:'¡A por todas!')}
+/* ---------- Torre: reglas especiales por piso ---------- */
+// Desde el piso 3 cada piso trae una regla (rotan). Son retos tipo puzle: se resuelven cambiando formación, equipo o tropas.
+// k: ajuste de fuerza enemiga para que sea un reto que se gana en 2–3 intentos.
+const TWR={escudo:['Escudos de hierro','Tus tiradores y magos hacen la mitad de daño','Lleva cuerpo a cuerpo y rápidos al frente',1],
+ solo:['Solo un tipo','Solo pelean tus {R}','Mejora a tus {R} o sube su formación',.45],
+ enjambre:['Enjambre','El doble de enemigos, la mitad de fuertes','Los magos dañan en área',1],
+ sinheroe:['Sin héroes','Tus héroes descansan este piso','Formación y combos marcan la diferencia',.85],
+ gigantes:['Gigantes','La mitad de enemigos, el doble de fuertes','Los magos ganan a los tanques; concentra el daño',1],
+ furia:['Furia','Enemigos +50% ataque y −30% vida','Tanques al frente y sanadores atrás',1],
+ regen:['Regeneración','Los enemigos se curan 3% por segundo','Daño alto y rápido: Matajefes y habilidades',.9]};
+const TWRO=['escudo','solo','enjambre','sinheroe','gigantes','furia','regen'],RNOM={melee:'tropas cuerpo a cuerpo',ranged:'tiradores',fast:'rápidos',magic:'magos'};
+let twForce=null;const twRule=f=>{f=f==null?(G&&G.tw?G.tw.f:0):f;if(twForce)return twForce==='none'?null:twForce;return f<3?null:TWRO[(f-3)%TWRO.length]};
+const twOn=r=>G&&G.mode==='tower'&&twRule()===r;
+function twSoloRole(f){const R=['melee','ranged','fast','magic'],c={};ids().forEach((id,i)=>{if(G.own[id])c[TIERS[i].role]=(c[TIERS[i].role]||0)+G.own[id]});
+  const want=R[Math.floor((f-3)/TWRO.length)%R.length];return c[want]?want:R.filter(r=>c[r]).sort((a,b)=>c[b]-c[a])[0]||'melee'}
+function twText(f){const r=twRule(f);if(!r)return null;const T=TWR[r],R=r==='solo'?RNOM[twSoloRole(f)]:'';return{n:T[0],d:T[1].replace('{R}',R),h:T[2].replace('{R}',R)}}
+// Aplica la regla al ejército propio (al desplegar) y a los enemigos (al aparecer).
+function twDeploy(){if(!G||G.mode!=='tower')return;const r=twRule();if(r==='sinheroe')units=units.filter(u=>!(u.side===0&&u.hero));
+  if(r==='solo'){const ro=twSoloRole(G.tw.f);units=units.filter(u=>u.side!==0||u.hero||u.role===ro)}}
+function twSpawn(){if(!G||G.mode!=='tower')return;const r=twRule();if(!r)return;const k=TWR[r][3],F=units.filter(u=>u.side===1&&!u.dead);if(pendingBoss)F.push(pendingBoss);
+  const mul=(u,a,h)=>{u.atk*=a;u.hp*=h;u.max*=h};F.forEach(u=>mul(u,k,k));
+  if(r==='enjambre'){const add=[];units.filter(u=>u.side===1&&!u.dead&&!u.boss).forEach(u=>{mul(u,.5,.5);const c=Object.assign({},u,{x:u.x+11,y:u.y+9,tgt:null});add.push(c)});units.push(...add)}
+  if(r==='gigantes'){let i=0;units=units.filter(u=>u.side!==1||u.boss||(i++%2===0));units.filter(u=>u.side===1&&!u.boss).forEach(u=>{mul(u,2,2);u.s*=1.25;u.spd*=.8})}
+  if(r==='furia')F.forEach(u=>mul(u,1.5,.7))}
+function startMode(m){$('pop').hidden=true;POPQ.length=0;openTab(null);G.mode=m;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;wbDmg=0;wbT=40;arT=75;curZone=-1;startMarch();const tx=m==='tower'?twText(G.tw.f):null;banner(m==='tower'?'Torre · Piso '+G.tw.f+(tx?' · '+tx.n:''):m==='arena'?'Arena':'Jefe mundial',m==='arena'?'vs '+ARENA.opp.name:tx?tx.d:'¡A por todas!')}
 function endMode(){G.mode=null;units=[];projs=[];texts=[];pendingBoss=null;bossOn=false;curZone=-1;$('pop').hidden=true;startMarch();refreshUI()}
 function spawnWB(){const m=.7*Math.pow(1.11,Math.max(10,G.best)-1);const B=mkUnit('dragon',WILD.dragon,1,1,0,WH/2,m*1.2,3.7);B.key='w_dragon';B.s=3;B.ds=1.5;B.wb=true;B.max=B.hp=1e13;B.atk*=.35;pendingBoss=B;waveTotal=1;waveKills=0;bossSaid=false}
 function modeCheck(live,dt){
@@ -167,11 +191,11 @@ function modeCheck(live,dt){
   if(G.mode==='wb'){wbT-=dt;if(wbT<=0||!live(0)){phase='pause';const gm=Math.min(400,Math.round(15+Math.pow(wbDmg,.3)/2)),gd=Math.round(Math.min(wbDmg*.02,5e7));G.wb.best=Math.max(G.wb.best,Math.round(wbDmg));
     rewardPop('Jefe mundial',[{t:'text',v:'Daño total: '+fmt(wbDmg)},{t:'gems',v:gm},{t:'gold',v:gd},{t:'mfr',v:Math.min(10,2+Math.floor(gm/40))}],{sub:'Récord: '+fmt(G.wb.best),btns:[['Volver a la campaña','big',endMode]]})}return}
   if(G.mode==='tower'){if(!live(1)&&!pendingBoss){phase='pause';const f=G.tw.f;G.tw.best=Math.max(G.tw.best,f);G.tw.f++;track('wins');
-      rewardPop('¡Piso '+f+' superado!',[{t:'gems',v:10+f*3},{t:'gold',v:Math.round(150*f*(1+f*.3))}].concat(f%5===0?[{t:'mfr',v:5}]:[]),{btns:[['Salir','gbtn',endMode],['Piso '+(f+1),'big',()=>startMode('tower')]]})}
-    else if(!live(0)){phase='pause';popOpen('La torre te venció',txt('p','rsub','Caíste en el piso '+G.tw.f+'. Mejora tu ejército y vuelve a intentarlo.'),[['Volver a la campaña','big',endMode]],'force')}}}
+      rewardPop('¡Piso '+f+' superado!',[{t:'gems',v:Math.round((10+f*3)*(twRule(f)?1.5:1))},{t:'gold',v:Math.round(150*f*(1+f*.3))}].concat(f%5===0?[{t:'mfr',v:5}]:[]),{btns:[['Salir','gbtn',endMode],['Piso '+(f+1),'big',()=>startMode('tower')]]})}
+    else if(!live(0)){phase='pause';popOpen('La torre te venció',txt('p','rsub','Caíste en el piso '+G.tw.f+'. '+(twText(G.tw.f)?'Regla: '+twText(G.tw.f).d+'. Pista: '+twText(G.tw.f).h+'.':'Mejora tu ejército y vuelve a intentarlo.')),[['Volver a la campaña','big',endMode]],'force')}}}
 function chalBody(){const d=dayNum();if(G.wb.day!==d){G.wb.day=d;G.wb.tries=3}
   const b=el('div','chal');
-  const t=el('div','mc');t.append(el('div','mi',SV.tower));const tm=el('div','');tm.append(txt('div','n','Torre infinita'),txt('div','s','Piso actual '+G.tw.f+' · Récord '+G.tw.best),el('div','rw',SV.gem+' gemas y oro por cada piso'));const tb=txt('button','ubtn cl','Entrar');tb.dataset.mode='tower';t.append(tm,tb);
+  const t=el('div','mc');t.append(el('div','mi',SV.tower));const tm=el('div','');tm.append(txt('div','n','Torre infinita'),txt('div','s','Piso actual '+G.tw.f+' · Récord '+G.tw.best+(twText(G.tw.f)?' · Regla: '+twText(G.tw.f).n+' ('+twText(G.tw.f).d+')':'')),el('div','rw',SV.gem+' gemas y oro por cada piso'));const tb=txt('button','ubtn cl','Entrar');tb.dataset.mode='tower';t.append(tm,tb);
   const w=el('div','mc chest');w.append(el('div','mi',SV.crown));const wm=el('div','');wm.append(txt('div','n','Jefe mundial: Dragón ancestral'),txt('div','s','40 s para hacer todo el daño posible · récord '+fmt(G.wb.best)),el('div','rw','Intentos hoy: '+G.wb.tries+'/3'));const wbb=txt('button','ubtn evo cl','Atacar');wbb.dataset.mode='wb';wbb.disabled=G.wb.tries<=0;w.append(wm,wbb);
   b.append(t,w);if(!unl('tower')){tb.disabled=true;tb.textContent='🔒 Oleada '+UNLW('tower')}if(!unl('wb')){wbb.disabled=true;wbb.textContent='🔒 Oleada '+UNLW('wb')}
   return b}
@@ -909,6 +933,10 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     offline(sec,ad){if(window.__simClock)window.__simClock.add(sec*1000);const g=offGold(sec)*(ad?2:1);G.gold+=g;try{ensureMissions()}catch(e){}return Math.round(g)},
     unlocks:()=>(typeof UNL!=='undefined'?UNL:[]).map(u=>({k:u[0],w:u[1],n:u[2]})),
     arb:()=>Object.keys(ARB).map(k=>({k,r:ARB[k][0],lv:al(k),max:ARB[k][3],cost:arbCost(k),lock:arbLock(k)})),arbFree:()=>arbFree(),arbBuy:k=>arbBuy(k),setArb(o){G.arb=Object.assign({},o);return true},showTree(ess){if(ess!=null)G.ess=ess;reinoSub='ren';openTab('eco');return true},
+    // Torre: pelea el piso f con el ejército actual (rule: forzar una regla o 'none'). 1 = victoria.
+    towerFight(f,rule){const keep={w:G.wave,f:G.tw.f,lost:JSON.stringify(G.lost),vx:JSON.stringify(G.vx)};twForce=rule||null;G.tw.f=f;G.mode='tower';units=[];projs=[];pendingBoss=null;bossOn=false;$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];vQ=[];cineBusy=false;startMarch();
+      let n=0,r=0;while(n<30*240){tick(1/30);n++;if(!units.some(u=>u.side===1&&!u.dead)&&!pendingBoss&&phase==='battle'){r=1;break}if(!units.some(u=>u.side===0&&!u.dead)&&phase==='battle')break;if(phase==='pause')break}
+      const won=r||(phase==='pause'&&G.tw.f>f)?1:0;twForce=null;G.mode=null;G.tw.f=keep.f;G.wave=keep.w;G.lost=JSON.parse(keep.lost);G.vx=JSON.parse(keep.vx);$('pop').hidden=true;POPQ.length=0;units=[];projs=[];pendingBoss=null;startMarch();return won},
     essGain:()=>essGain(),rebirth(){const n=essGain();if(n<1)return 0;rebirth();closeOverlays();return n},
     heroPullCost:n=>pullCost('h',n),
     // Calibración de héroes: cambia los parámetros de fuerza sin volver a armar el juego (solo en simulación).
