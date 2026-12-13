@@ -55,7 +55,7 @@ function report(H, res, waves) {
     return { h, sv: R.map(r => Math.round(r.save * 100) + '%'), sc: avg(R.map(r => r.save)), pr: avg(R.map(r => r.powK)), c: avg(R.map(r => r.casts)) }; });
   rows.sort((a, b) => a.h.rar - b.h.rar || b.sc - a.sc);
   for (const r of rows) L.push(`| ${r.h.name} | ${RAR[r.h.rar]} | ${r.h.sk} | ${r.sv.join(' | ')} | ${Math.round(r.sc * 100)}% | +${Math.round(r.pr * 100)}% | ${r.c.toFixed(1)} |`);
-  L.push('', '## Sin héroes', ...waves.map(w => `- Oleada ${w}: gana desde el nivel ${res[w].L0}`));
+  L.push('', '## Sin héroes', ...waves.map(w => `- Oleada ${w}: ejército nivel ${res[w].L}, gana con el ${Math.round(res[w].f0 * 100)}% de las tropas`));
   L.push('', '## Dentro de cada calidad (lo ideal: puntajes parecidos y que suban con la calidad)');
   for (let q = 0; q < 5; q++) { const g = rows.filter(r => r.h.rar === q); if (!g.length) continue; const m = avg(g.map(r => r.sc));
     L.push(`- ${RAR[q]} (media ${Math.round(m * 100)}%): ` + g.map(r => `${r.h.name} ${(r.sc - m >= 0 ? '+' : '') + Math.round((r.sc - m) * 100)}`).join(' · ')); }

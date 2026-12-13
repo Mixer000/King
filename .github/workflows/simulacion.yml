@@ -75,7 +75,7 @@ jobs:
   heroes:
     if: ${{ (inputs.modo || 'normal') != 'cada-heroe' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
