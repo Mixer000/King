@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="36b6e20666"</script>
+<script>window.BUILD="81fc14bfd0"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -3076,7 +3076,13 @@ let healT=0;function infirmary(dt){if(!G||G.pro||G.mode||!lostN())return;healT+=
    únicamente SIMAPI. Si cambias el combate, la economía o nombres internos, actualiza este bloque
    (no los scripts) y sube "version" solo si cambia la forma de usarlo. */
 if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
-  let simT=0;
+  let simT=0,vT=0,vQ=[],vId=0;
+  // Reloj virtual: los setTimeout del juego (efectos de habilidades, golpes retrasados) corren en TIEMPO DE JUEGO,
+  // no en tiempo real. Sin esto las habilidades de héroes se aplicaban tarde o nunca en las simulaciones.
+  const vFlush=all=>{for(let g=0;g<50;g++){const due=vQ.filter(o=>all||o.t<=vT+1e-9);if(!due.length)return;vQ=vQ.filter(o=>!due.includes(o));due.sort((a,b)=>a.t-b.t).forEach(o=>{try{o.fn(...o.a)}catch(e){}})}};
+  const vOn=()=>{window.setTimeout=(fn,ms,...a)=>{if(typeof fn!=='function')return 0;vQ.push({id:++vId,t:vT+(+ms||0)/1000,fn,a});return vId};window.clearTimeout=id=>{vQ=vQ.filter(o=>o.id!==id)}};
+  const tick=dt=>{step(dt);vT+=dt;vFlush(false)};
+  let casts=0;const _ah=applyHero;applyHero=function(){casts++;return _ah.apply(this,arguments)};
   const OVER=['pop','gacha','story','evo','adv'];
   const blocked=()=>phase==='pause'||OVER.some(id=>$(id)&&!$(id).hidden);
   const snap=()=>({wave:G.wave,best:G.best,t:Math.round(simT),phase,farm:!!G.farm,pow:Math.round(power()),powReal:Math.round(power(true)),rec:Math.round(wavePow(G.wave)),
@@ -3093,11 +3099,11 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     ready:()=>!$('load'),
     // Partida nueva sin pasar por la pantalla de inicio (sin servidor, sin tutorial, modo automático).
     newGame(fac){try{localStorage.setItem('legApi','http://127.0.0.1:1')}catch(e){}const f=(fac===1||fac==='monstruos')?'monstruos':'humanos';
-      const s=fresh(f);s.tut=99;s.auto=true;begin(s);closeOverlays();window.requestAnimationFrame=()=>0;simT=0;return f},
+      const s=fresh(f);s.tut=99;s.auto=true;begin(s);closeOverlays();window.requestAnimationFrame=()=>0;vOn();simT=0;return f},
     // Avanza el combate "sec" segundos de juego (se detiene antes si se abre una ventana o hay pausa).
     // "waves" trae una foto del estado cada vez que cambió la oleada.
-    run(sec){const N=Math.round(sec*30),lost=[],waves=[];let n=0;while(n<N&&!blocked()){const w0=G.wave;step(1/30);simT+=1/30;n++;if(G.wave<w0)lost.push(w0);if(G.wave!==w0)waves.push(snap())}
-      return{t:simT,ran:n/30,wave:G.wave,best:G.best,blocked:blocked(),lost,waves}},
+    run(sec){const N=Math.round(sec*30),lost=[],waves=[];let n=0;while(n<N&&!blocked()){const w0=G.wave;tick(1/30);simT+=1/30;n++;if(G.wave<w0)lost.push(w0);if(G.wave!==w0)waves.push(snap())}
+      if(blocked())vFlush(true);return{t:simT,ran:n/30,wave:G.wave,best:G.best,blocked:blocked(),lost,waves}},
     blocked,closeOverlays,state:snap,
     // Acciones de jugador
     refill:()=>refill(false),
@@ -3126,21 +3132,31 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Vista previa de habilidades (para capturas): prepara una pelea con el héroe, lo hace lanzar y dibuja cuadros.
     demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};const ex=HEROES[G.fac].map(h=>h[0]).filter(x=>x!==id).slice(0,2);ex.forEach(x=>G.heroes[x]={stars:2,lvl:3});G.team=[id,...ex];try{buildHUD()}catch(e){}G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
     castNow(id){const u=units.find(o=>o.hid===id&&!o.dead);if(!u)return 'sin héroe';u.en=100;castHero(u);return phase},
-    frame(n){for(let k=0;k<(n||1);k++){step(1/30);simT+=1/30;camUpdate(1/30)}draw();try{refreshUI()}catch(e){}return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
+    frame(n){for(let k=0;k<(n||1);k++){tick(1/30);simT+=1/30;camUpdate(1/30)}draw();try{refreshUI()}catch(e){}return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
-    calibMode(){window.setTimeout=()=>0},
+    calibMode(){vOn()},
     setArmy(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();
       const ws=ok.reduce((a,i)=>a+W[i],0);ids().forEach((id,i)=>{G.own[id]=ok.includes(i)?Math.max(1,Math.round(cp*W[i]/ws)):0;G.lvl[id]=Math.round(L);G.fichas[id]=0});
       G.up.atk=G.up.hp=Math.round(L*1.5);G.team=[];G.heroes={};G.lost={};G.vx={};G.off={};G.best=w;return{pow:Math.round(power(true)),rec:Math.round(wavePow(w))}},
     // Pelea aislada con un ejército a medida: own/lvl por tipo (9 valores). Devuelve 1/0, segundos y sobrevivientes por bando.
-    fightArmy(w,own,lvl){this.setArmy(w,10);ids().forEach((id,i)=>{G.own[id]=own[i];G.lvl[id]=lvl[i]});G.up.atk=G.up.hp=Math.round(lvl.reduce((a,b)=>a+b,0)/lvl.length*1.5);
+    fightArmy(w,own,lvl,team){this.setArmy(w,10);ids().forEach((id,i)=>{G.own[id]=own[i];G.lvl[id]=lvl[i]});if(team){G.heroes={};team.forEach(([id,st,l])=>G.heroes[id]={stars:st||1,lvl:l||0});G.team=team.map(t=>t[0])}G.up.atk=G.up.hp=Math.round(lvl.reduce((a,b)=>a+b,0)/lvl.length*1.5);
       G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
-      let n=0,r=0;while(n<30*240){step(1/30);n++;if(phase==='won'){r=1;break}if(phase==='lost')break;if(phase==='pause')phase='battle'}
+      const pow0=Math.round(power());vQ=[];cineBusy=false;casts=0;let n=0,r=0;while(n<30*240){tick(1/30);n++;if(phase==='won'){r=1;break}if(phase==='lost')break;if(phase==='pause')phase='battle'}
       const al=s=>units.filter(u=>u.side===s&&!u.dead),en=al(1),ro={};en.forEach(u=>{ro[u.role]=(ro[u.role]||0)+1});
-      return{win:r,t:Math.round(n/30),pow:Math.round(power(true)),mine:al(0).length,foes:en.length,foeRoles:ro,combos:Object.keys(COMBO).join(',')}},
+      const hpf=s=>{const a=units.filter(u=>u.side===s&&!u.hero);return a.reduce((x,u)=>x+(u.dead?0:Math.max(0,u.hp)),0)/Math.max(1,a.reduce((x,u)=>x+u.max,0))};
+      return{win:r,t:Math.round(n/30),pow:pow0,mine:al(0).length,foes:en.length,foeRoles:ro,combos:Object.keys(COMBO).join(','),myHp:+hpf(0).toFixed(3),foeHp:+hpf(1).toFixed(3),casts}},
+    // Héroes: lista del bando, poder con un equipo dado (sin cambiar nada) y equipar.
+    heroList:()=>HEROES[G.fac].map(h=>({id:h[0],name:h[1],rar:h[3],sk:(HSK[h[0]]||[])[1]||'',bonus:h[7],cap:heroLvlCap(h[3])})),
+    owned:()=>Object.keys(G.heroes).map(id=>({id,rar:heroOf(id)[3],stars:G.heroes[id].stars,lvl:G.heroes[id].lvl||0})),
+    teamPower(t){const old=G.team;G.team=t.filter(id=>G.heroes[id]);const p=power();G.team=old;return Math.round(p)},
+    setTeam(t){G.team=t.filter(id=>G.heroes[id]).slice(0,3);return G.team.join(',')},
+    // Compras simuladas (jugador que paga): dar un héroe o gemas.
+    giveHero(id,stars){if(!heroOf(id))return false;G.heroes[id]=G.heroes[id]||{stars:0,lvl:0};G.heroes[id].stars=Math.max(G.heroes[id].stars,stars||1);if(!G.team.includes(id)){G.team.unshift(id);G.team=G.team.slice(0,3)}return true},
+    addGems(n){G.gems+=n;return G.gems},
+    heroPullCost:n=>pullCost('h',n),
     fight(w,L){this.setArmy(w,L);G.farm=true;G.wave=w;G.mode=null;units=[];projs=[];G.lost={};$('pop').hidden=true;POPQ.length=0;cds=[0,0,0];startMarch();
-      let n=0;while(n<30*240){step(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
+      vQ=[];cineBusy=false;let n=0;while(n<30*240){tick(1/30);n++;if(phase==='won')return 1;if(phase==='lost')return 0;if(phase==='pause')phase='battle'}return 0}};
 })();
 
 /* ================= gacha ================= */

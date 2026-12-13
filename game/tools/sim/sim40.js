@@ -7,7 +7,9 @@
 // Escribe:  out/sim_<bando>.json (datos)  y  out/informe_sim_<bando>.md (informe corto para pegar).
 const fs = require('fs'), path = require('path');
 const { args, startGame, mmss, FACN } = require('./common');
-const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', out: path.join(__dirname, 'out') });
+const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-min': 25, ia: 'lista', heroe: '', 'gemas-hora': 0, out: path.join(__dirname, 'out') });
+// --heroe id[:estrellas]  empieza con ese héroe (como si lo hubiera comprado) y lo deja siempre en el equipo. Sirve para probar cada héroe en una partida completa.
+// --gemas-hora N          jugador que paga: recibe N gemas por hora de juego (además de las normales).
 // --stall-min: si pasa este tiempo de juego sin superar una oleada nueva, se detiene y lo informa como muro.
 // --ia: "lista" (por defecto) o "simple" (la IA antigua: solo "Mejorar todo", para comparar).
 
@@ -15,6 +17,8 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
   const FAC = A.fac, TARGET = A.target, MAXSIM = A['max-min'] * 60, SMART = A.ia !== 'simple';
   fs.mkdirSync(A.out, { recursive: true });
   const { p, S, errs, close } = await startGame(FAC);
+  const [FH, FHS] = String(A.heroe || '').split(':');
+  if (FH && !(await S('giveHero(a[0],a[1])', [FH, +FHS || 1]))) { console.error('No existe el héroe ' + FH); process.exit(1); }
   const log = [], loss = {}, pulls = { t: 0, h: 0 }, smart = { fus: 0, ups: 0, hero: 0 };
   let lastAI = -10, best = 0, bestT = 0, stalled = 0, lastW = 0, farmT = 0;
   const ROLES = ['melee', 'ranged', 'fast', 'magic', 'healer', 'tank'], ADV = {};
@@ -70,6 +74,16 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
       smart.fus++; slots += 2; await S('closeOverlays()');
     }
   }
+  // Equipo de héroes: prueba todas las combinaciones de 3 entre los que tiene y elige la de más poder
+  // (incluye estrellas, entrenamiento y vínculos entre héroes). El héroe forzado (--heroe) siempre va.
+  async function smartEquip() {
+    const own = (await S('owned()')).map(h => h.id); if (!own.length) return;
+    let best = null, bp = -1; const n = own.length;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j <= n; j++) for (let k = j + 1; k <= n + 1; k++) {
+      const t = [own[i], own[j], own[k]].filter(Boolean); if (FH && !t.includes(FH)) continue;
+      const pw = await S('teamPower(a)', t); if (pw > bp) { bp = pw; best = t; } }
+    if (best) await S('setTeam(a)', best);
+  }
   // Jugador automático: decide cada 10 s de juego, como un jugador razonable.
   async function ai() {
     const st = await S('state()');
@@ -86,8 +100,9 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     { const s = await S('state()'); if (s.own >= s.cap && (await S('ecoCost("cuartel")')) <= s.gold * .6) await S('buyEco("cuartel")'); } // 4) cuartel
     if (SMART) await smartUpgrade(.7, V, (st.wave + 1) % 5 === 0 || st.farm); else await S('upgradeAll(0.7)');                        // 5) mejorar con el 70%
     for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
-    await S('freePulls()'); if ((await S('state()')).gems >= 900) pulls.h += await S('summonHeroes(10)'); // 7) héroes con gemas
-    await S('equipBest()');
+    if (A['gemas-hora'] > 0) await S('addGems(a)', Math.round(A['gemas-hora'] / 360));              //    jugador que paga
+    await S('freePulls()'); if ((await S('state()')).gems >= await S('heroPullCost(10)')) pulls.h += await S('summonHeroes(10)'); // 7) héroes con gemas
+    if (SMART) await smartEquip(); else await S('equipBest()');
     const s = await S('state()');                                                                   // 8) revancha
     if (s.farm) { farmT += 10; if (s.nextChance >= .6 || farmT > 240) { farmT = 0; await S('challenge()'); } } else farmT = 0;
     await S('closeOverlays()');
@@ -104,10 +119,11 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     if (r.best >= TARGET + 1 || r.t > MAXSIM || Date.now() - t0 > A['real-max-min'] * 60000) break;
   }
   const end = await S('state()');
-  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
-  fs.writeFileSync(path.join(A.out, 'sim_' + FAC + '.json'), JSON.stringify(d));
+  const d = { fac: FACN[FAC], build: end.build, ia: SMART ? 'lista' : 'simple', heroe: A.heroe, gh: A['gemas-hora'], smart, log, loss, pulls, end, stalled, stallMin: A['stall-min'], errors: errs.slice(0, 10) };
+  const tag = FAC + (A.heroe ? '_' + FH : '');
+  fs.writeFileSync(path.join(A.out, 'sim_' + tag + '.json'), JSON.stringify(d));
   const md = report(d, TARGET, MAXSIM);
-  fs.writeFileSync(path.join(A.out, 'informe_sim_' + FAC + '.md'), md);
+  fs.writeFileSync(path.join(A.out, 'informe_sim_' + tag + '.md'), md);
   console.log('\n' + md);
   await close();
 })();
@@ -118,7 +134,7 @@ function report(d, TARGET, MAXSIM) {
   for (const r of L) if (r.wave > best) { const dt = r.t - prev; if (dt > 240) walls.push([r.wave - 1, dt]); best = r.wave; prev = r.t; first[r.wave] = r; }
   const reached = Math.max(0, ...Object.keys(first).map(Number)) - 1, ok = reached >= TARGET;
   const lines = [];
-  lines.push(`# Partida simulada · ${d.fac} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero})` : ''}`);
+  lines.push(`# Partida simulada · ${d.fac}${d.heroe ? ' · con ' + d.heroe : ''}${d.gh ? ' · paga ' + d.gh + ' gemas/h' : ''} · build ${d.build} · IA ${d.ia || 'simple'}${d.ia === 'lista' ? ` (fusiones ${d.smart.fus}, mejoras ${d.smart.ups}, entrenamientos de héroe ${d.smart.hero})` : ''}`);
   if (d.stalled) lines.push(`⛔ Se detuvo antes: llevaba ${d.stallMin} min de juego sin superar la oleada ${d.stalled} (muro).`);
   lines.push(`Resultado: ${ok ? 'llegó a la oleada ' + TARGET : 'NO llegó a la ' + TARGET + ' (máx. superada: ' + reached + ')'} · tiempo de juego ${mmss(e.t)}${!ok && e.t >= MAXSIM ? ' (tope)' : ''}`);
   lines.push('', '## Hitos (oleada → tiempo para alcanzarla, poder / recomendado)');

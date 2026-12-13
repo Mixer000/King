@@ -8,7 +8,8 @@ const API_VERSION = 1;
 // Lo que los scripts necesitan de la puerta. Si falta algo, se avisa con claridad.
 const NEEDS = ['ready', 'newGame', 'run', 'blocked', 'closeOverlays', 'state', 'refill', 'troopCost', 'summonTroops',
   'summonHeroes', 'freePulls', 'upgradeAll', 'ecoCost', 'buyEco', 'equipBest', 'challenge', 'calibMode', 'setArmy', 'fight',
-  'army', 'waveRoles', 'adv', 'comboNeeds', 'pullOdds', 'upgrade', 'fuse', 'heroes', 'trainHero', 'troopGain'];
+  'army', 'waveRoles', 'adv', 'comboNeeds', 'pullOdds', 'upgrade', 'fuse', 'heroes', 'trainHero', 'troopGain',
+  'fightArmy', 'heroList', 'owned', 'teamPower', 'setTeam', 'giveHero', 'addGems', 'heroPullCost'];
 
 // Lee argumentos estilo --clave valor
 function args(defs) {
