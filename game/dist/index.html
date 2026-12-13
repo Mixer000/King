@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="aa77473835"</script>
+<script>window.BUILD="a5cffcdb39"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1118,6 +1118,18 @@ html.tart .title .sky::after{content:'';position:absolute;inset:0;background:lin
 .trow .tsel{flex:1 1 auto!important;width:auto!important}
 #app.open .banner{display:none!important}
 .nav{grid-template-columns:repeat(var(--nn,5),1fr)!important}
+
+/* ---------- Fase 6: Invocar a pantalla completa ---------- */
+#app[data-tab="portal"] .sheet{position:absolute!important;left:0;right:0;top:0;bottom:var(--nh,64px);height:auto!important;max-height:none!important;z-index:6;padding-top:env(safe-area-inset-top,0px);background:radial-gradient(ellipse at 50% 30%,#4a2a8a 0,#1a1040 55%,#07051a 100%)!important}
+#app[data-tab="portal"] .sbody{flex:1 1 auto;overflow-y:auto}
+#app[data-tab="portal"] .pbanner{min-height:clamp(150px,38vh,340px)}
+.pbtns{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.pb.adb{background:linear-gradient(#5ad0ff,#2a78c8)!important;border-color:#bfeaff!important;color:#06223a}
+.pb.adb small{display:block;font-size:10px}
+.shk{width:100%;margin-top:10px}
+/* Tienda: ocupa casi todo el alto en teléfonos */
+#shop .modal{max-height:calc(100% - 8px)}
+#shop .mb{overflow-y:auto}
 </style>
 <script>
 {
@@ -1895,7 +1907,7 @@ function buildNav(){
     const on=tab===k||(k==='adv'&&['dungeon','arena'].includes(tab));const b=el('button','nb'+(on?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='adv'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
 const FLOAT_TABS=['missions'];
-function openTab(t){tab=t;$('sheet').hidden=!t;const fl=FLOAT_TABS.includes(t);$('app').classList.toggle('fl',fl);$('app').classList.toggle('open',!!t&&!fl);if(t)renderSheet();buildNav();requestAnimationFrame(resize)}
+function openTab(t){tab=t;$('sheet').hidden=!t;$('app').dataset.tab=t||'';$('app').style.setProperty('--nh',$('nav').offsetHeight+'px');const fl=FLOAT_TABS.includes(t);$('app').classList.toggle('fl',fl);$('app').classList.toggle('open',!!t&&!fl);if(t)renderSheet();buildNav();requestAnimationFrame(resize)}
 function guidePick(){if(!G.ms)return null;const L=G.ms.list;let i=L.findIndex(m=>!m.c&&m.p>=m.n);if(i<0)i=L.findIndex(m=>!m.c);if(i>=0)return{i,m:L[i]};if(!G.ms.bonus)return{chest:true};return null}
 function refreshUI(){
   if(!G)return;ensureMissions();
@@ -2466,11 +2478,15 @@ function openShop(t){shopTab=t||shopTab;const o=$('shop');o.hidden=false;documen
   if(shopTab==='ofertas'){
     const w=el('div','offer');const done=G.shop.welcome;w.append(txt('div','otag','OFERTA ÚNICA'),txt('h3','fd','Pack de bienvenida'));const wl=el('div','ritems');[{t:'gems',v:1000},{t:'ten',v:1},{t:'skin',v:'oro'}].forEach(it=>{const [l,ic]=itemLabel(it),r=el('div','ri');r.style.animation='none';if(ic)r.append(el('span','',ic));r.append(txt('span','',l));wl.append(r)});w.append(wl);
     const wb=txt('button','big',done?'Comprado':'0,99 US$');wb.dataset.buy='welcome';wb.disabled=!!done;w.append(txt('div','oval','Valor x10'),wb);B.append(w);
-    const g=el('div','grid2');[[100,'0,99'],[550,'4,99'],[1200,'9,99'],[2600,'19,99']].forEach(([n,p],i)=>{const c=el('div','uc');c.append(el('div','hx',SV.cgem),txt('div','v',fmt(n)+' gemas'),txt('div','d',i?'+'+[0,10,20,30][i]+'% extra':'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='g'+n;b.dataset.price=p;c.append(b);g.append(c)});B.append(g);
-    B.append(txt('h3','fd mfrh','Fragmentos míticos'));
+
     const wk=weekNum(),wDone=G.shop.mweek===wk,ww=el('div','offer mweek');ww.append(txt('div','otag','1 POR SEMANA'),txt('h3','fd','Pack mítico semanal'));const wl2=el('div','ritems');[{t:'mfr',v:30},{t:'gems',v:300}].forEach(it=>{const [l,ic]=itemLabel(it),r=el('div','ri');r.style.animation='none';r.append(el('span','',ic),txt('span','',l));wl2.append(r)});
     const wb2=txt('button','big',wDone?'Vuelve la próxima semana':'4,99 US$');wb2.dataset.buy='mweek';wb2.dataset.price='4,99';wb2.disabled=wDone;ww.append(wl2,wb2);B.append(ww);
+    B.append(txt('h3','fd mfrh','Gemas'));
+    const g=el('div','grid2');[[100,'0,99'],[550,'4,99'],[1200,'9,99'],[2600,'19,99']].forEach(([n,p],i)=>{const c=el('div','uc');c.append(el('div','hx',SV.cgem),txt('div','v',fmt(n)+' gemas'),txt('div','d',i?'+'+[0,10,20,30][i]+'% extra':'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='g'+n;b.dataset.price=p;c.append(b);g.append(c)});B.append(g);
+    B.append(txt('h3','fd mfrh','Fragmentos míticos'));
+
     const g2=el('div','grid2');[[10,'1,99',''],[50,'7,99','+10% extra'],[110,'14,99','+20% extra'],[250,'29,99','+25% extra']].forEach(([n,p,x])=>{const c=el('div','uc');c.append(el('div','hx mfrx',SV.mfr),txt('div','v',n+' fragmentos'),txt('div','d',x||'Paquete pequeño'));const b=txt('button','ubtn',p+' US$');b.dataset.buy='m'+n;b.dataset.price=p;c.append(b);g2.append(c)});B.append(g2);
+    {const ak=txt('button','gbtn shk','Ver aspectos ›');ak.dataset.sh='aspectos';B.append(ak)}
     B.append(txt('p','rsub','Los fragmentos también se ganan jugando: historia, jefe mundial, torre, pase y misiones.'));
   }else if(shopTab==='pase'){
     const lvl=Math.floor(G.bp.xp/100),p=G.bp.xp%100;const hd=el('div','bphd');hd.append(txt('b','fd','Pase de batalla · Nivel '+lvl+'/'+BPL));const br=el('div','bar'),bi=el('i');bi.style.width=(lvl>=BPL?100:p)+'%';br.append(bi);hd.append(br,txt('div','s','Ganas experiencia venciendo enemigos, oleadas, jefes e invocando. Se renueva cada mes.'));
@@ -2539,7 +2555,7 @@ function metaClick(b){
     else if(k[0]==='m'){const n=+k.slice(1);buyTest(n+' fragmentos míticos',b.dataset.price,()=>{rewardPop('Compra completada',[{t:'mfr',v:n}],{nochest:true})})}
     else{const n=+k.slice(1);buyTest(fmt(n)+' gemas',b.dataset.price,()=>{rewardPop('Compra completada',[{t:'gems',v:n}],{nochest:true})})}return true}
   if(b.dataset.bp){const k=b.dataset.bp[0],l=+b.dataset.bp.slice(1),L=k==='f'?G.bp.fc:G.bp.pc;if(L.includes(l))return true;L.push(l);const it=(k==='f'?bpFree:bpPrem)(l).map(x=>Object.assign({},x));rewardPop('Pase · Nivel '+l,it,{nochest:true});openShop('pase');return true}
-  if(b.dataset.ad){const k=b.dataset.ad;if((G.ads.n[k]||0)>=5)return true;watchAd(()=>{G.ads.n[k]=(G.ads.n[k]||0)+1;if(k==='gold2'){G.adGold=Math.max(Date.now(),G.adGold)+30*60000;rewardPop('¡Oro x2!',[{t:'text',v:'Todo el oro que ganes vale doble por 30 minutos'}],{nogrant:true,nochest:true})}else if(k==='gems')rewardPop('Recompensa',[{t:'gems',v:30}],{nochest:true});else{$('shop').hidden=true;gainGems(pullCost('h',1));pull('h',1)}openShop('anuncios');save()});return true}
+  if(b.dataset.ad){const k=b.dataset.ad,fromPortal=!!b.closest('#sheet');if((G.ads.n[k]||0)>=5)return true;watchAd(()=>{G.ads.n[k]=(G.ads.n[k]||0)+1;if(k==='gold2'){G.adGold=Math.max(Date.now(),G.adGold)+30*60000;rewardPop('¡Oro x2!',[{t:'text',v:'Todo el oro que ganes vale doble por 30 minutos'}],{nogrant:true,nochest:true})}else if(k==='gems')rewardPop('Recompensa',[{t:'gems',v:30}],{nochest:true});else{$('shop').hidden=true;gainGems(pullCost('h',1));pull('h',1)}if(!fromPortal)openShop('anuncios');else renderSheet();save()});return true}
   if(b.dataset.skin!==undefined){const k=b.dataset.skin;if(k&&!G.skins.includes(k)){if(!SKP[k]||G.gems<SKP[k]){toast('Te faltan gemas',1500);return true}if(online()){skinBuy(k);return true}G.gems-=SKP[k];G.skins.push(k);sfx('gem',{vol:.8})}G.skin=k;save();openShop('aspectos');return true}
   return false}
 
@@ -2615,11 +2631,12 @@ function renderPortal(H,Bd){if(pk!=='f'&&pk!=='h'&&pk!=='t')pk='h';if(G.tut===2&
   if(showOdds){const O=oddsFor(pk==='t'?'t':'h'),od=el('div','odds');const names=r=>pk==='t'?FAC[G.fac].ids.filter((x,i)=>TRAR[i]===r).map(x=>FAC[G.fac].names[FAC[G.fac].ids.indexOf(x)][0]).join(', '):HEROES[G.fac].filter(h=>h[3]===r).map(h=>h[1]+(pk==='f'&&h[0]===fh[0]?' ★':'')).join(', ');
     O.forEach((o,r)=>{od.append(txt('b','r'+r,RAR[r]+' '+o+'%'),txt('span','',names(r)))});Bd.append(od);
     if(pk!=='t'){const base=O[3]/100,cons=1/(((1-Math.pow(1-base,PITY))/base));Bd.append(txt('p','s','Probabilidad real de legendario contando la garantía: '+(cons*100).toFixed(2)+'% (uno cada '+Math.round(1/cons)+' en promedio). La garantía se mantiene entre Destacado y Héroes.'))}}
-  const btns=el('div','pbtns');const fr=el('button','pb free');fr.dataset.pull=pk;fr.dataset.n=0;const b1=el('button','pb one');b1.dataset.pull=pk;b1.dataset.n=1;const b10=el('button','pb ten');b10.dataset.pull=pk;b10.dataset.n=10;btns.append(fr,b1,b10);Bd.append(btns);
+  const btns=el('div','pbtns');const fr=el('button','pb free');fr.dataset.pull=pk;fr.dataset.n=0;const b1=el('button','pb one');b1.dataset.pull=pk;b1.dataset.n=1;const b10=el('button','pb ten');b10.dataset.pull=pk;b10.dataset.n=10;const ad=el('button','pb adb');ad.dataset.ad='pull';btns.append(fr,ad,b1,b10);Bd.append(btns);
   sheetUpd.push(()=>{const k=pk==='t'?'t':'h',p=G.sl[k]||0,L=slv(k);
     if(k==='h'){const left=PITY-G.pity;pl.innerHTML='Legendario garantizado en <b>'+left+'</b> invocaciones';pi.style.width=(G.pity/PITY*100)+'%';pl2.textContent='Nivel de invocación '+L+(L<10?' · '+(p%40)+'/40 para subir (mejora las probabilidades)':' · máximo')+(pk==='f'?(G.fg?' · Próximo épico: ¡destacado garantizado!':' · 50/50 activo'):'')}
     else{pl.innerHTML='Nivel de reclutas <b>'+L+'</b>';pi.style.width=(L>=10?100:(p%40)/40*100)+'%';pl2.textContent='Tropas '+totalOwn()+'/'+cap()+' · las nuevas llegan con el nivel actual de su tipo'}
     const today=new Date().toDateString(),cur=k==='h'?SV.gem:SV.coin,have=k==='h'?G.gems:G.gold;
+    {if(G.ads.day!==dayNum()){G.ads.day=dayNum();G.ads.n={}}const an=G.ads.n.pull||0;ad.hidden=k!=='h';ad.innerHTML='▶ Anuncio<small>'+(5-an)+'/5 hoy</small>';ad.disabled=an>=5}
     fr.hidden=pk==='f';fr.innerHTML='Gratis<small>'+(G.free[k]===today?'Mañana':'1 hoy')+'</small>';fr.disabled=G.free[k]===today;
     [[b1,1],[b10,10]].forEach(([b,n])=>{if(freeTenOK(pk,n)){b.disabled=false;b.innerHTML='x10<small>¡GRATIS!</small>';return}const c=pullCostK(pk,n);b.innerHTML='x'+n+(n===10?' <em>-10%</em>':'')+'<small class="cost">'+cur+fmt(c)+'</small>';b.disabled=have<c})})}
 function againBtn(){const b=$('gAgain');if(!lastPull){b.hidden=true;return}const [k,n]=lastPull,kk=k==='t'?'t':'h',c=pullCostK(k,n),have=kk==='h'?G.gems:G.gold;b.hidden=false;b.disabled=have<c&&!freeTenOK(k,n);b.innerHTML='Otra vez x'+n+' <span class="cost">'+(kk==='h'?SV.gem:SV.coin)+fmt(c)+'</span>'}

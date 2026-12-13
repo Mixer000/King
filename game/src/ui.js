@@ -67,7 +67,7 @@ function buildNav(){
     const on=tab===k||(k==='adv'&&['dungeon','arena'].includes(tab));const b=el('button','nb'+(on?' on':''));b.dataset.nav=k;const ni=el('div','ni');ni.append(ic());b.append(ni,txt('span','',l));const d=el('i','dot');d.id=k==='adv'?'sd-chal':'dot-'+k;d.hidden=true;b.append(d);n.append(b)});
 }
 const FLOAT_TABS=['missions'];
-function openTab(t){tab=t;$('sheet').hidden=!t;const fl=FLOAT_TABS.includes(t);$('app').classList.toggle('fl',fl);$('app').classList.toggle('open',!!t&&!fl);if(t)renderSheet();buildNav();requestAnimationFrame(resize)}
+function openTab(t){tab=t;$('sheet').hidden=!t;$('app').dataset.tab=t||'';$('app').style.setProperty('--nh',$('nav').offsetHeight+'px');const fl=FLOAT_TABS.includes(t);$('app').classList.toggle('fl',fl);$('app').classList.toggle('open',!!t&&!fl);if(t)renderSheet();buildNav();requestAnimationFrame(resize)}
 function guidePick(){if(!G.ms)return null;const L=G.ms.list;let i=L.findIndex(m=>!m.c&&m.p>=m.n);if(i<0)i=L.findIndex(m=>!m.c);if(i>=0)return{i,m:L[i]};if(!G.ms.bonus)return{chest:true};return null}
 function refreshUI(){
   if(!G)return;ensureMissions();

@@ -123,3 +123,15 @@
 .trow .tsel{flex:1 1 auto!important;width:auto!important}
 #app.open .banner{display:none!important}
 .nav{grid-template-columns:repeat(var(--nn,5),1fr)!important}
+
+/* ---------- Fase 6: Invocar a pantalla completa ---------- */
+#app[data-tab="portal"] .sheet{position:absolute!important;left:0;right:0;top:0;bottom:var(--nh,64px);height:auto!important;max-height:none!important;z-index:6;padding-top:env(safe-area-inset-top,0px);background:radial-gradient(ellipse at 50% 30%,#4a2a8a 0,#1a1040 55%,#07051a 100%)!important}
+#app[data-tab="portal"] .sbody{flex:1 1 auto;overflow-y:auto}
+#app[data-tab="portal"] .pbanner{min-height:clamp(150px,38vh,340px)}
+.pbtns{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.pb.adb{background:linear-gradient(#5ad0ff,#2a78c8)!important;border-color:#bfeaff!important;color:#06223a}
+.pb.adb small{display:block;font-size:10px}
+.shk{width:100%;margin-top:10px}
+/* Tienda: ocupa casi todo el alto en teléfonos */
+#shop .modal{max-height:calc(100% - 8px)}
+#shop .mb{overflow-y:auto}
