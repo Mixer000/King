@@ -644,20 +644,20 @@ html{background:#000}
   <div id="view">
     <canvas id="cv"></canvas>
     <div id="vig" style="position:absolute;inset:0;pointer-events:none"></div>
-    <div class="top">
-      <button class="prof" id="profBtn" aria-label="Perfil"><div class="av"><canvas id="avCv" width="44" height="44"></canvas></div><div style="text-align:left"><div class="nm stroke" id="pName">Comandante</div><div class="pw stroke"><svg viewBox="0 0 24 24"><path d="M3 21l5-5M6 13l5 5M14 4l6-1-1 6-8 8-5-5z" fill="#d9d2c4" stroke="#3a2a1f" stroke-width="1.5"/></svg><span id="pPow">0</span></div></div></button>
+    <div class="top top3">
+      <div class="tl3">
+        <button class="prof" id="profBtn" aria-label="Perfil"><div class="av"><canvas id="avCv" width="44" height="44"></canvas></div><div class="pinfo"><div class="nm stroke" id="pName">Comandante</div><div class="pw" id="pwBar" title="Poder del ejército frente al recomendado"><i id="pwFill"></i><span class="stroke"><b>⚔</b> <span id="pPow">0</span></span></div></div></button>
+        <div class="curs"><button class="cur" id="curGold" aria-label="Oro: conseguir más"><svg class="ico" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#f2b21f" stroke="#7a4a00" stroke-width="1.5"/><circle cx="10" cy="10" r="5" fill="none" stroke="#ffe8a0" stroke-width="1.5"/><rect x="8" y="8" width="4" height="4" fill="#7a4a00"/></svg><span id="gold">0</span><small id="gps"></small><i class="plus">+</i></button><button class="cur" id="curGems" aria-label="Gemas: conseguir más"><svg class="ico" viewBox="0 0 20 20"><path d="M10 1l7 7-7 11-7-11z" fill="#b07aff" stroke="#3a1a6a" stroke-width="1.3"/><path d="M10 1l3 7h-6z" fill="#efe0ff"/></svg><span id="gems">0</span><i class="plus">+</i></button></div>
+      </div>
       <div class="sp"></div>
-      <div class="curs"><div class="cur"><svg class="ico" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#f2b21f" stroke="#7a4a00" stroke-width="1.5"/><circle cx="10" cy="10" r="5" fill="none" stroke="#ffe8a0" stroke-width="1.5"/><rect x="8" y="8" width="4" height="4" fill="#7a4a00"/></svg><span id="gold">0</span><small id="gps"></small></div><div class="cur"><svg class="ico" viewBox="0 0 20 20"><path d="M10 1l7 7-7 11-7-11z" fill="#b07aff" stroke="#3a1a6a" stroke-width="1.3"/><path d="M10 1l3 7h-6z" fill="#efe0ff"/></svg><span id="gems">0</span></div></div>
-      <button class="sqbtn" id="musicBtn" aria-label="Música"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#f2c24a" stroke="#3a2a1f" stroke-width="1.2"/><path id="mWaves" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" stroke="#f2c24a" stroke-width="2" fill="none" stroke-linecap="round"/><path id="mX" d="M15 9l6 6M21 9l-6 6" stroke="#ff6a5a" stroke-width="2.2" stroke-linecap="round" style="display:none"/></svg></button>
-      <button class="sqbtn" id="menuBtn" aria-label="Menú"><svg viewBox="0 0 24 24" fill="#f2c24a"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg></button>
+      <button class="offb" id="offerBtn" aria-label="Ofertas"><span class="gift"><svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="11" rx="1.5" fill="#e0483a" stroke="#4a0a0a" stroke-width="1.4"/><rect x="2" y="7" width="20" height="5" rx="1.5" fill="#ff6a50" stroke="#4a0a0a" stroke-width="1.4"/><rect x="10.5" y="7" width="3" height="14" fill="#ffd34a" stroke="#6a4a00" stroke-width=".8"/><path d="M12 7C9 2 5 3 7 6.5 8 7.5 12 7 12 7zM12 7c3-5 7-4 5-.5C16 7.5 12 7 12 7z" fill="#ffd34a" stroke="#6a4a00" stroke-width="1.2"/></svg></span><b>Ofertas</b><small id="offT"></small><i class="dot" id="sd-shop" hidden></i></button>
+      <button class="sqbtn cfgb" id="menuBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5l1.6 1.2-2 3.4-1.9-.7a8 8 0 0 1-2 1.2L15.8 21h-4l-.3-2.1a8 8 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a8 8 0 0 1 0-2.4L5.6 10.2l2-3.4 1.9.7a8 8 0 0 1 2-1.2L11.8 3h4l.3 2.1a8 8 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a8 8 0 0 1 0 2.4z" fill="#f2c24a" stroke="#3a2a1f" stroke-width="1.1" transform="translate(-1.8 0)"/></svg></button>
     </div>
-    <div class="stagebox"><h3 class="stroke" id="stTitle">Oleada 1</h3><button class="recp" id="recP" aria-label="Poder recomendado"></button><div class="sbar"><div class="tr" id="stTr"><i id="stBar"></i><span class="kc" id="stKc">0/0</span><div class="goal" id="goal" hidden><span></span><b><i></i><i></i><i></i><i></i><i></i></b></div></div><button class="bossi" id="bossI" aria-label="Jefe"><svg viewBox="0 0 24 24"><path d="M4 8l3 3 5-7 5 7 3-3-2 10H6z" fill="#ffb04a" stroke="#5a1a00" stroke-width="1.5"/><circle cx="9" cy="14" r="1.6" fill="#5a1a00"/><circle cx="15" cy="14" r="1.6" fill="#5a1a00"/></svg></button></div><div class="intel" id="intel" hidden></div><div class="combos" id="combos"></div></div>
+    <div class="stagebox"><h3 class="stroke" id="stTitle">Oleada 1</h3><div class="sbar"><div class="tr" id="stTr"><i id="stBar"></i><span class="kc" id="stKc">0/0</span><div class="goal" id="goal" hidden><span></span><b><i></i><i></i><i></i><i></i><i></i></b></div></div><button class="bossi" id="bossI" aria-label="Jefe"><svg viewBox="0 0 24 24"><path d="M4 8l3 3 5-7 5 7 3-3-2 10H6z" fill="#ffb04a" stroke="#5a1a00" stroke-width="1.5"/><circle cx="9" cy="14" r="1.6" fill="#5a1a00"/><circle cx="15" cy="14" r="1.6" fill="#5a1a00"/></svg></button></div><div class="intel" id="intel" hidden></div><div class="combos" id="combos"></div></div>
     <button class="guide" id="guide" hidden><div class="gt"><b id="gT">Misión</b><span id="gD"></span></div><div class="gr" id="gR"></div></button>
     <button class="chalb" id="chalB" hidden></button>
     <div class="skillbar" id="skillbar"></div>
     <div class="ctrlB" id="ctrlB"></div>
-    <div class="sideB" id="sideB"><button id="sbShop" aria-label="Tienda"><span class="si"></span><small>Tienda</small><i class="dot" id="sd-shop" hidden></i></button><button id="sbPass" aria-label="Pase"><span class="si"></span><small>Pase</small></button><button id="sbCal" aria-label="Calendario"><span class="si"></span><small>Diario</small><i class="dot" id="sd-cal" hidden></i></button><button id="sbR7" aria-label="Ruta de 7 días"><span class="si"></span><small>Ruta</small><i class="dot" id="sd-r7" hidden></i></button><button id="sbEco" aria-label="Reino"><span class="si"></span><small>Reino</small><i class="dot" id="dot-eco" hidden></i></button></div>
-    <div class="sideB sideR" id="sideR"><button id="sbMis" aria-label="Misiones"><span class="si"></span><small>Misiones</small><i class="dot" id="dot-missions" hidden></i></button><button id="sbRank" aria-label="Clasificaciones"><span class="si"></span><small>Ranking</small></button></div>
     <div class="combo" id="combo" hidden><b>x0</b><span>BAJAS</span></div>
     <div class="evoov" id="evo" hidden><div class="rays"></div><canvas width="160" height="160"></canvas><span></span><b></b></div>
     <div class="lb lbt"></div><div class="lb lbb"></div>
@@ -672,6 +672,18 @@ html{background:#000}
   <nav class="nav" id="nav"></nav>
 
   <div class="hand" id="hand" hidden><div class="hf"></div><div class="ht" id="handT"></div></div>
+  <div class="over hub" id="hub" hidden><div class="modal"><div class="mh">Menú</div><div class="mb"><div class="hubg">
+    <button class="hi" id="sbPass"><span class="si"></span><small>Pase</small></button>
+    <button class="hi" id="sbCal"><span class="si"></span><small>Diario</small><i class="dot" id="sd-cal" hidden></i></button>
+    <button class="hi" id="sbR7"><span class="si"></span><small>Ruta 7 días</small><i class="dot" id="sd-r7" hidden></i></button>
+    <button class="hi" id="sbMis"><span class="si"></span><small>Misiones</small><i class="dot" id="dot-missions" hidden></i></button>
+    <button class="hi" id="sbRank"><span class="si"></span><small>Ranking</small></button>
+    <button class="hi" id="sbEco"><span class="si"></span><small>Reino</small><i class="dot" id="dot-eco" hidden></i></button>
+    <button class="hi" id="sbShop"><span class="si"></span><small>Tienda</small></button>
+    <button class="hi" id="hbCol"><span class="si"></span><small>Colección</small></button>
+    <button class="hi" id="hbProf"><span class="si"></span><small>Perfil</small></button>
+    <button class="hi" id="hbCfg"><span class="si"></span><small>Ajustes</small></button>
+  </div></div><div class="mf"><button class="xbtn" id="hubClose" aria-label="Cerrar">✕</button></div></div></div>
   <div class="over pop" id="pop" hidden><div class="modal"><div class="mh" id="popT"></div><div class="mb" id="popB"></div><div class="mf" id="popF"></div></div></div>
   <div class="over" id="shop" hidden><div class="modal"><div class="mh">Tienda</div><div style="padding:8px 10px 0;display:flex;justify-content:center"><div class="pills" id="shTabs"><button class="pill on" data-sh="ofertas">Ofertas</button><button class="pill" data-sh="pase">Pase</button><button class="pill" data-sh="anuncios">Anuncios</button><button class="pill" data-sh="aspectos">Aspectos</button></div></div><div class="mb" id="shBody"></div><div class="mf"><button class="xbtn" id="shClose" aria-label="Cerrar">✕</button></div></div></div>
   <div class="adv" id="adv" hidden><div><small>ANUNCIO DE PRUEBA</small><b id="advT">3</b><span>Aquí se mostrará un anuncio real (AdMob) en la app</span></div></div>

@@ -9,6 +9,7 @@ const SV={
  tent:'<svg viewBox="0 0 24 24"><path d="M12 3L2 20h20z" fill="#d8c3a0" stroke="#4a2a0a" stroke-width="1.5"/><path d="M12 3v17M9 20l3-7 3 7" stroke="#4a2a0a" stroke-width="1.5" fill="#7a4a20"/><path d="M12 3l4-1v3" fill="#d8423a" stroke="#4a2a0a"/></svg>',
  castle:'<svg viewBox="0 0 24 24"><path d="M3 21V9h3v2h2V9h3v2h2V9h3v2h2V9h3v12z" fill="#c9b9a6" stroke="#3a2a1f" stroke-width="1.5"/><rect x="10" y="15" width="4" height="6" fill="#5a3a20"/></svg>',
  scroll:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#f3e3c3" stroke="#5a3a20" stroke-width="1.5"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#8a6a40" stroke-width="1.5"/></svg>',
+ gear:'<svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5l1.6 1.2-2 3.4-1.9-.7a8 8 0 0 1-2 1.2L15.8 21h-4l-.3-2.1a8 8 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a8 8 0 0 1 0-2.4L5.6 10.2l2-3.4 1.9.7a8 8 0 0 1 2-1.2L11.8 3h4l.3 2.1a8 8 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a8 8 0 0 1 0 2.4z" fill="#c9b9a6" stroke="#3a2a1f" stroke-width="1.1" transform="translate(-1.8 0)"/></svg>',
  helm:'<svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 0 1 16 0v5H4z" fill="#b0b8c4" stroke="#2a2a3a" stroke-width="1.5"/><path d="M12 6v13M7 14h10" stroke="#2a2a3a" stroke-width="1.5"/></svg>',
  flag:'<svg viewBox="0 0 24 24"><path d="M5 21V3" stroke="#e8e4dc" stroke-width="2"/><path d="M6 4h12l-3 4 3 4H6z" fill="#d8423a" stroke="#4a0a0a" stroke-width="1.3"/></svg>',
  crown:'<svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" fill="#ffc93f" stroke="#5a3a00" stroke-width="1.5"/></svg>',
@@ -29,10 +30,13 @@ const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=nu
 const txt=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=s;return e};
 let tab=null,mult=1,selH=null,pk='h',showOdds=false,reinoSub='train',sheetUpd=[];
 /* ---------- HUD ---------- */
+// Ofertas: tiempo hasta el próximo pack semanal (o "¡Nuevo!" si falta el de bienvenida)
+function offerTick(){const t=$('offT');if(!t)return;let s='';if(!G.shop.welcome)s='¡Nueva!';else if(G.shop.mweek!==weekNum()){const now=new Date(),end=new Date(now);end.setHours(24,0,0,0);const d=(7-((dayNum()+3)%7)-1),ms=end-now+d*864e5,h=Math.floor(ms/36e5);s=h>=24?Math.floor(h/24)+'d '+(h%24)+'h':h+'h '+Math.floor(ms%36e5/6e4)+'m'}if(t._s!==s){t.textContent=s;t._s=s}$('offerBtn').classList.toggle('hot',!!s)}
 function buildHUD(){
   const f=FAC[G.fac],sb=$('skillbar');sb.textContent='';
   const cb=$('ctrlB');cb.textContent='';const a=el('button','rbtn auto','A');a.id='autoBtn';a.setAttribute('aria-pressed',G.auto);a.setAttribute('aria-label','Habilidades automáticas');cb.append(a);
   const sp=el('button','rbtn auto spd','x'+G.spd);sp.id='spdBtn';sp.setAttribute('aria-pressed',G.spd>1);sp.setAttribute('aria-label','Velocidad del juego');cb.append(sp);
+  const hb=el('button','rbtn auto hubb','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#f2c24a" stroke-width="3" stroke-linecap="round"/></svg>');hb.id='hubBtn';hb.setAttribute('aria-label','Menú');const hd=el('i','dot');hd.id='hubDot';hd.hidden=true;hb.append(hd);cb.append(hb);
   for(let k=0;k<3;k++){const id=G.team[k],ok=id&&G.heroes[id],b=el('button','hslot'+(ok?'':' empty'));if(ok){b.dataset.hcast=id;b.setAttribute('aria-label','Habilidad de '+heroOf(id)[1]+': '+HSK[id][0]);b.append(cvIcon('h_'+id,40),el('i','en'))}else{b.dataset.nav='heroes';b.setAttribute('aria-label','Héroes')}sb.append(b)}
   sb.append(el('div','sp gapc'));
   const ic=[G.fac==='monstruos'?'spikes':'impact','healring','firering'];
@@ -66,6 +70,7 @@ function refreshUI(){
   document.querySelectorAll('#skillbar [data-hcast]').forEach(b=>{const u=units.find(x=>x.hid===b.dataset.hcast&&!x.dead);const e=u?u.en:0;b.style.setProperty('--e',e+'%');b.classList.toggle('ready',!!u&&e>=100&&phase==='battle')});
   document.querySelectorAll('#skillbar [data-s]').forEach(b=>{const i=+b.dataset.s,cd=b.querySelector('.cd');cd.style.setProperty('--p',(cds[i]/SKCD[i]*100)+'%');cd.textContent=cds[i]>0?Math.ceil(cds[i]):'';b.classList.toggle('ready',phase==='battle'&&cds[i]<=0)});
   // puntos rojos
+  {const hd=$('hubDot');if(hd)hd.hidden=![...document.querySelectorAll('#hub .dot')].some(x=>!x.hidden);offerTick()}
   const today=new Date().toDateString(),d=(k,v)=>{const e=$('dot-'+k);if(e)e.hidden=!v};
   d('portal',!tab&&(G.free.h!==today||G.free.t!==today||G.gems>=100));d('missions',G.ms.list.some(m=>!m.c&&m.p>=m.n)||(!G.ms.bonus&&G.ms.list.every(m=>m.c)));
   d('army',ids().some((id,i)=>{const l=G.lvl[id],e=EVO.indexOf(l+1);return G.own[id]>0&&e>=0&&G.fichas[id]>=EVOF[e]&&G.gold>=upCostAt(i,l)}));
@@ -186,10 +191,16 @@ document.addEventListener('click',e=>{
   if(b.id==='devOff'){try{localStorage.removeItem('legDev')}catch(_){}openMenu('ajustes');return}
   if(b.id==='newGame'){if(!b.dataset.c){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez para borrar';return}if(online()){api('DELETE','/s/'+ACC.srv+'/character').then(r=>{if(r.s===403)toast('El servidor no te reconoce como desarrollador. Pásale tu ID #'+ACC.id+' a Claude para activarlo.',4200)});setVer(0)}try{localStorage.removeItem(SKEY())}catch(_){}G=null;$('menu').hidden=true;openTab(null);stopGame();showStart();return}
   if(!G)return;
+  if(b.closest('#hub')&&b.classList.contains('hi'))$('hub').hidden=true;
   if(metaClick(b)){refreshUI();return}
   if(b.dataset.nav){const n=b.dataset.nav;if(n==='center'){openTab(tab?null:'portal')}else openTab(tab===n?null:n)}
   else if(b.id==='profBtn')openMenu('perfil');
-  else if(b.id==='menuBtn')openMenu('perfil');
+  else if(b.id==='menuBtn')openMenu('ajustes');
+  else if(b.id==='offerBtn'||b.id==='curGems')openShop('ofertas');
+  else if(b.id==='curGold')openShop('anuncios');
+  else if(b.id==='hubBtn')$('hub').hidden=false;
+  else if(b.id==='hubClose')$('hub').hidden=true;
+  else if(b.id==='hbCol'||b.id==='hbProf'||b.id==='hbCfg'){$('hub').hidden=true;openMenu(b.id==='hbCol'?'coleccion':b.id==='hbProf'?'perfil':'ajustes')}
   else if(b.id==='guide'){const g=guidePick();if(!g)return;if(g.chest){if(G.ms.list.every(m=>m.c)){G.ms.bonus=true;gainGems(100);G.mfr=(G.mfr||0)+2;toast('¡Cofre diario! +100 gemas',2000);save()}else openTab('missions')}else if(g.m.p>=g.m.n){claim(g.i)}else openTab('missions')}
   else if(b.dataset.s!==undefined)skill(+b.dataset.s);
   else if(b.dataset.hcast){const u=units.find(x=>x.hid===b.dataset.hcast&&!x.dead);if(u&&u.en>=100&&phase==='battle')castHero(u);else if(!u||phase!=='battle'){openTab('heroes')}else toast(HSK[b.dataset.hcast][0]+': cargando '+Math.floor(u.en)+'%',1200)}

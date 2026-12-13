@@ -241,7 +241,7 @@ function metaUI(){if(!G)return;comboTick();
   if(G.mode==='wb'){$('stTitle').textContent='Jefe mundial · '+Math.max(0,Math.ceil(wbT))+' s';$('stKc').textContent='Daño: '+fmt(wbDmg)}
   else if(G.mode==='tower')$('stTitle').textContent='Torre infinita · Piso '+G.tw.f;
   else if(G.pro)$('stTitle').textContent='Prólogo · La última batalla';
-  $('sideB').hidden=!!G.pro;if(G.pro)$('guide').hidden=true;
+  $('offerBtn').hidden=!!G.pro;if(G.pro)$('guide').hidden=true;
   const d=(k,v)=>{const e=$('sd-'+k);if(e)e.hidden=!v};const lvl=Math.floor(G.bp.xp/100);
   d('cal',G.cal.last!==dayNum()&&G.tut>=2);d('r7',R7.some((r,i)=>!G.r7.c.includes(i)&&i+1<=dayNum()-G.r7.start+1&&r[1]()));d('shop',!G.shop.welcome||Array.from({length:lvl},(_,i)=>i+1).some(l=>!G.bp.fc.includes(l)));d('chal',G.best>=8&&(G.wb.day!==dayNum()||G.wb.tries>0));
   tutTick()}
@@ -253,7 +253,7 @@ function metaSheet(H,Bd){
   if(tab==='heroes'){Bd.append(txt('h3','fd','Vínculos de héroes'));Bd.lastChild.style.margin='10px 0 6px';(SYN[G.fac]||[]).forEach(s=>{const on=G.team.includes(s[0])&&G.team.includes(s[1]);const r=el('div','syn'+(on?' on':''));r.append(cvIcon('h_'+s[0],32,!G.heroes[s[0]]),cvIcon('h_'+s[1],32,!G.heroes[s[1]]));const m=el('div','');m.append(txt('b','',s[2]),txt('div','s',s[3]+(on?' · ACTIVA':' · equipa a ambos')));r.append(m);Bd.append(r)})}
   if(tab==='eco'){const p=H.querySelector('.pills');if(p&&!p.querySelector('[data-rs="ren"]')){const b=txt('button','pill'+(reinoSub==='ren'?' on':''),'Renacer');b.dataset.rs='ren';p.append(b)}}}
 function metaClick(b){
-  if(G.pro&&(b.dataset.nav||b.id==='menuBtn'||b.id==='profBtn'||b.closest('#sideB'))){toast('Primero termina la batalla del prólogo.',1500);return true}
+  if(G.pro&&(b.dataset.nav||b.id==='menuBtn'||b.id==='profBtn'||b.closest('#hub')||b.id==='offerBtn'||b.id==='hubBtn')){toast('Primero termina la batalla del prólogo.',1500);return true}
   if(b.dataset.pop!==undefined){const fn=popCb[b.dataset.pop];popClose();if(fn)fn();refreshUI();return true}
   if(b.dataset.field){const id=b.dataset.field;if(G.off[id])delete G.off[id];else{const on=ids().filter(x=>!G.off[x]&&G.own[x]>0).length;if(on<=1){toast('Debe quedar al menos una tropa en el campo',1800);return true}G.off[id]=1}if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}else toast(G.off[id]?'Pasará a la reserva en la próxima oleada':'Entrará al campo en la próxima oleada',1800);renderSheet();save();return true}
   if(b.dataset.chap!==undefined){$('menu').hidden=true;const i=+b.dataset.chap;if(i<0)story(['El dragón cae.','Pero en el silencio de la victoria, una figura sin rostro aparece sobre la colina.','Alza una corona negra. Tus soldados se desvanecen como humo, uno tras otro.','Despiertas entre cenizas con solo seis guerreros a tu lado.'],'Cerrar',null,null,{scene:{z:0,v:1,fx:'ash'},title:['PRÓLOGO','La corona negra']});else playChapter(i,null);return true}
@@ -287,7 +287,7 @@ function metaClick(b){
   if(b.dataset.skin!==undefined){const k=b.dataset.skin;if(k&&!G.skins.includes(k)){if(!SKP[k]||G.gems<SKP[k]){toast('Te faltan gemas',1500);return true}if(online()){skinBuy(k);return true}G.gems-=SKP[k];G.skins.push(k);sfx('gem',{vol:.8})}G.skin=k;save();openShop('aspectos');return true}
   return false}
 
-(function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbEco','castle'],['sbMis','scroll'],['sbRank','crown']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
+(function(){const s=[['sbShop','shop'],['sbPass','pass'],['sbCal','cal'],['sbR7','flag'],['sbEco','castle'],['sbMis','scroll'],['sbRank','crown'],['hbCol','chest'],['hbProf','helm'],['hbCfg','gear']];s.forEach(([id,k])=>{const e=document.querySelector('#'+id+' .si');if(e)e.innerHTML=SV[k]});
   const h=document.querySelector('#hand .hf');if(h)h.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(SV.hand.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")'})();
 
 /* ---------- bajas y refuerzos ---------- */
@@ -517,6 +517,7 @@ function bossIcon(key,sz){const S=typeof SPRM!=='undefined'&&SPRM[key];if(!S||!i
 const recPow=()=>wavePow(typeof effWave==='function'?effWave():G.wave);
 let lastPow=0,powT=0;
 function powTick(){if(!G||G.pro)return;const p=power(true),r=recPow(),e=$('recP');
+  {const pb=$('pwBar');if(pb){const k=p>=r?'ok':p>=r*.75?'mid':'low';if(pb._k!==k){pb.className='pw '+k;pb._k=k}$('pwFill').style.width=Math.min(100,p/Math.max(1,r)*100)+'%';pb.title='Tu poder '+fmt(p)+' · recomendado '+fmt(r)}}
   if(e){const k=p>=r?'ok':p>=r*.75?'mid':'low',h='<i>⚔</i> Recomendado <b>'+fmt(r)+'</b>';if(e._k!==k){e.className='recp '+k;e._k=k}if(e._h!==h){e.innerHTML=h;e._h=h}}
   if(lastPow&&p>lastPow*1.005){const d=p-lastPow,pp=$('pPow');if(pp){const f=el('span','powup','+'+fmt(d)+' ▲');pp.parentNode.append(f);setTimeout(()=>f.remove(),1400);pp.parentNode.classList.remove('pwpulse');void pp.offsetWidth;pp.parentNode.classList.add('pwpulse')}}
   lastPow=p}
@@ -839,7 +840,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Vista previa de habilidades (para capturas): prepara una pelea con el héroe, lo hace lanzar y dibuja cuadros.
     demoHero(id,w,L){this.setArmy(w||20,L||8);G.heroes[id]={stars:3,lvl:5};G.team=[id];G.farm=true;G.wave=w||20;G.mode=null;units=[];projs=[];$('pop').hidden=true;POPQ.length=0;startMarch();return true},
     castNow(id){const u=units.find(o=>o.hid===id&&!o.dead);if(!u)return 'sin héroe';u.en=100;castHero(u);return phase},
-    frame(n){for(let k=0;k<(n||1);k++){step(1/30);simT+=1/30}draw();return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
+    frame(n){for(let k=0;k<(n||1);k++){step(1/30);simT+=1/30;camUpdate(1/30)}draw();try{refreshUI()}catch(e){}return{phase,foes:units.filter(u=>u.side===1&&!u.dead).length,big:BIG.map(b=>[b.type,b.img,b.an,Math.round(b.x),Math.round(b.y),Math.round(b.w||0),b.sc,+b.k.toFixed(2)].join(' ')),cam:[WW,WH]}},
     upgrade:i=>upgradeTroop(i),fuse:i=>{if(!canFuse(i))return false;fuse(i);return true},
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
     calibMode(){window.setTimeout=()=>0},
