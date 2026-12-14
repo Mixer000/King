@@ -100,13 +100,13 @@ const HROLE={
  support:{n:'Soporte',ic:'✚',d:'Cura al ejército y apoya desde atrás',hp:230,atk:16,heal:30,rng:110,spd:20,cd:1.6,proj:'orb',role:'healer'}};
 const RMULT=[1.3,1.8,2.1,2.45,2.8];// Común, Raro, Épico, Legendario, Mítico
 const HR={tobias:'tank',nell:'ranger',kiri:'ranger',bram:'mage',mara:'assassin',aria:'warrior',lumi:'support',aldric:'tank',tinta:'mage',pip:'tank',novia:'tank',oriel:'mage',
- grub:'tank',chillido:'assassin',sssira:'warrior',lupa:'assassin',huesos:'mage',gorrak:'tank',morgana:'support',asterion:'warrior',vorthak:'warrior'};
+ grub:'tank',chillido:'assassin',sssira:'warrior',lupa:'assassin',huesos:'mage',gorrak:'tank',morgana:'support',asterion:'warrior',vorthak:'warrior',zzarya:'mage',baelgor:'warrior'};
 const hRole=id=>HROLE[HR[id]||'warrior'];
 // Fuerza de héroe = calidad × estrellas × entrenamiento × oleada. Calibrado con game/tools/sim/heroes.js:
 // HWK hace que el héroe crezca al ritmo de los enemigos (vale una parte parecida del ejército en la oleada 10 y en la 60).
 const HSTAR=[1.15,1.15,1.15,1.15,1.18],SPAS=[.25,.25,.25,.2,.15];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18,HWK2=.09;/* HWK2: crecimiento después de la 40, menor que el de los enemigos (×1,11 = 0,104) para que los héroes no arrasen solos */
 // Ajuste fino por héroe (medido con heroes.js: cada calidad debe valer parecido entre sus héroes).
-const HADJ={aldric:.9,asterion:.85,oriel:.85,pip:.85,tinta:.9,novia:.92,vorthak:1,lumi:1.3,aria:1.3,morgana:.9};
+const HADJ={zzarya:1.15,baelgor:1.1,aldric:.9,asterion:.85,oriel:.85,pip:.85,tinta:.9,novia:.92,vorthak:1,lumi:1.3,aria:1.3,morgana:.9};
 // Árbol de esencias: id:[rama, nombre, efecto por nivel, niveles, costo base]. Costo del nivel n+1 = base·(n+1). Rama g=Guerra, e=Economía, h=Héroes.
 // Los nodos ★ (clave) piden haber gastado ARBKEY esencias en su rama.
 const ARB={filo:['g','Filo','+5% ataque al ejército',10,1],coraza:['g','Coraza','+5% vida al ejército',10,1],
@@ -142,7 +142,9 @@ const HEROES={
   ['gorrak','Gorrak','Rompecráneos',2,7,'slash',[['atk',.2]],'+20% ataque a todo el ejército'],
   ['morgana','Morgana','Reina de la Noche',2,6,'slash',[['heal',.4],['hp',.15]],'+40% curación y +15% vida al ejército'],
   ['asterion','Asterión','Rey Minotauro',3,8,'thrust',[['atk',.25],['hp',.25]],'+25% ataque y +25% vida al ejército'],
-  ['vorthak','Vorthak','el Rey Sin Rostro',4,8,'thrust',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · cada enemigo que cae explota y daña a los cercanos (30% de su vida)']]
+  ['vorthak','Vorthak','el Rey Sin Rostro',4,8,'thrust',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · cada enemigo que cae explota y daña a los cercanos'],
+  ['zzarya','Zzarya','la Reina Colmena',4,8,'thrust',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · cada 8 s nacen 2 larvas que pelean por ti'],
+  ['baelgor',"Bael'Gor",'Señor de la Sangre',4,8,'slash',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · tu ejército se cura el 10% del daño que hace']]
 };
 Object.values(HEROES).forEach(l=>l.forEach(h=>ATK['h_'+h[0]]=h[5]));
 function ensureMissions(){const d=new Date().toDateString();if(G.ms&&G.ms.day===d)return;
@@ -246,8 +248,8 @@ function standardHero(){if(!al('estandarte'))return null;let best=null,bv=-1;for
 function power(eff){if(!G)return 0;const b=bonus();let p=0;ids().forEach((id,i)=>{const T=TIERS[i];p+=(G.own[id]-(eff?lostOf(id):0))*Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])*vetMult(id)});
   p*=Math.sqrt((1+b.atk)*(1+b.hp))*comboPow();for(const id of G.team){const h=heroOf(id),st=G.heroes[id];if(h&&st){const T=hRole(id);p+=Math.sqrt(T.hp*T.atk)*hMult(h[3],st,id)*hWave(G.best)*3}}return p*10}
 function applyBonus(u){const b=bonus(),r=b.r[u.role]||{atk:0,hp:0},ka=1+b.atk+r.atk,kh=1+b.hp+r.hp;u.atk*=ka;u.max*=kh;u.hp*=kh;u.heal*=1+b.heal}
-function mkHero(id,x,y){const h=heroOf(id),st=G.heroes[id],RL=hRole(id),m=hMult(h[3],st,id)*hWave(G.best);
-  const u=mkUnit('h_'+id,RL,1,0,x,y,m,0);u.wild=false;u.dr=RL.dr||0;u.taunt=RL.taunt||0;u.critB=RL.crit||0;u.hrole=HR[id];u.key='h_'+id;u.s=[1.1,1.15,1.2,1.25,1.3][h[3]];u.rar=h[3];u.hero=h[1];u.hid=id;u.en=G.pro?80:35;applyBonus(u);return u}
+function mkHero(id,x,y){const h=heroOf(id),st=G.heroes[id],RL=hRole(id),m=hMult(h[3],st,id)*hWave(G.best);const k0=imgs['h_'+id]?'h_'+id:'h_vorthak';
+  const u=mkUnit('h_'+id,RL,1,0,x,y,m,0);u.wild=false;u.dr=RL.dr||0;u.taunt=RL.taunt||0;u.critB=RL.crit||0;u.hrole=HR[id];u.key=k0;u.s=[1.1,1.15,1.2,1.25,1.3][h[3]];u.rar=h[3];u.hero=h[1];u.hid=id;u.en=G.pro?80:35;applyBonus(u);return u}
 
 /* ================= combate ================= */
 let pendingBoss=null,waveTotal=1,waveKills=0,bossOn=false,waveBoss=0,waveDead={};
@@ -351,7 +353,7 @@ function damage(t,d,crit,src,raw){if(t.under>0)return;if(arFat>1)d*=arFat;if(raw
   const ak=src&&src.role&&t.role?advK(src.role,t.role):1;d*=ak;
   if(src&&src.side===0&&COMBO.martillo){if(src.role==='fast'&&t.side===1){if(!(t.gbT>0)&&Math.random()<.6)fx('shock',t.x,t.y-10,{s:1.2});t.gbT=4}else if(src.role==='melee'&&t.gbT>0)d*=1.25}
   if(t.side===0){if(t.fdef)d*=1-t.fdef;if(FACB&&G.fac==='humanos')d*=.85}
-  t.hp-=d;t.flash=.12;t.sq=Math.min(1,(t.sq>0?t.sq:0)+(t.boss?.35:.75));if(!t.boss&&!t.hero)t.x+=(t.side===0?-1:1)*(crit?3:1.2);if(t.hp<=0&&t.trait==='undead'&&!t.rez&&Math.random()<.35){t.rez=1;t.hp=t.max*.5;texts.push({x:t.x,y:t.y-40*t.s,txt:'¡Se levanta!',col:'#c89aff',t:0});fx('burst',t.x,t.y-16,{s:.6});return}if(t.wb){wbDmg+=d;t.hp=t.max}
+  t.hp-=d;if(baelOn&&src&&src.side===0&&!src.dead&&src.hp<src.max&&t.side===1)src.hp=Math.min(src.max,src.hp+d*.1*(arFat>1?.5:1));t.flash=.12;t.sq=Math.min(1,(t.sq>0?t.sq:0)+(t.boss?.35:.75));if(!t.boss&&!t.hero)t.x+=(t.side===0?-1:1)*(crit?3:1.2);if(t.hp<=0&&t.trait==='undead'&&!t.rez&&Math.random()<.35){t.rez=1;t.hp=t.max*.5;texts.push({x:t.x,y:t.y-40*t.s,txt:'¡Se levanta!',col:'#c89aff',t:0});fx('burst',t.x,t.y-16,{s:.6});return}if(t.wb){wbDmg+=d;t.hp=t.max}
   if(crit){texts.push({x:t.x,y:t.y-36*t.s,txt:Math.round(d)+'!',col:'#ffd24a',t:0,big:1});
     if(src&&(src.hero||src.boss||d>t.max*.3)&&hsCD<=0){hitStop=.075;hsCD=.45;camShake(2.6);fx('spark',t.x,t.y-16*t.s,{s:1,force:true});sfx('metal',{vol:.6,x:t.x})}}
   else if(Math.random()<.45||d>25||t.boss)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:ak>1?'#ffa53a':t.side===0?'#ff9a9a':'#fff',t:0});
@@ -423,8 +425,9 @@ function bossMech(dt){if(phase!=='battle')return;for(const B of units){if(!B.bm|
   else if(B.bm==='lich'){if(B.mt>(a?7:10)){B.mt=0;B.spT=performance.now();add('ghost',5+3*a,1,90);B.hp=Math.min(B.max,B.hp+B.max*(.05+.03*a));fx('healring',B.x,B.y-20,{force:true});say(B,'¡Levántense!',1.6)}}
   else if(B.bm==='frost'){if(B.mt>(a?6:8)){B.mt=0;B.spT=performance.now();for(const u of units)if(u.side===0&&!u.dead&&!u.hero&&Math.random()<.33+.1*a)u.ice=2.5;fx('iceshield',B.x,B.y,{force:true});camShake(5);say(B,'¡Congélense!',1.4)}}
   else if(B.bm==='dragon'){if(B.air>0){B.air-=dt;B.fly=28;if(B.air<=0)say(B,'¡Aterrizo!',1)}else{B.fly=10;if(B.mt>(a?9:12)){B.mt=0;B.air=4+a;say(B,'¡A los cielos!',1.2)}}}}}
-let vorOn=null,vbN=0,arFat=1;
-function step(dt){bossMech(dt);vbN=0;vorOn=units.find(u=>u.hid==='vorthak'&&u.side===0&&!u.dead)||null;if(G&&G.mode==='arena'){const el=75-arT;arFat=el>=25?1+.25*(1+Math.floor((el-25)/5)):1}else arFat=1;
+let vorOn=null,vbN=0,arFat=1,baelOn=false;
+function step(dt){bossMech(dt);vbN=0;vorOn=units.find(u=>u.hid==='vorthak'&&u.side===0&&!u.dead)||null;baelOn=units.some(u=>u.hid==='baelgor'&&u.side===0&&!u.dead);
+  {const Z=phase==='battle'&&units.find(u=>u.hid==='zzarya'&&u.side===0&&!u.dead);if(Z){Z.lvT=(Z.lvT||0)+dt;if(Z.lvT>=8){Z.lvT=0;if(units.filter(u=>u.larva&&!u.dead).length<8)for(let q=0;q<2;q++){const L=mkUnit('bee',WILD.bee,1,0,Z.x-10,Z.y+(q?14:-14),1,0);L.key=WILD.bee.key;L.side=0;L.dir=3;L.larva=1;L.max=L.hp=Z.max*.15;L.atk=Z.atk*.3;L.slot=[Z.x+20,Z.y];units.push(L);fx('burst',L.x,L.y-10,{s:.5})}}}}if(G&&G.mode==='arena'){const el=75-arT;arFat=el>=25?1+.25*(1+Math.floor((el-25)/5)):1}else arFat=1;
   for(const B of units)if(B.boss&&!B.dead&&B.side===1&&!B.wb&&phase==='battle'){B.ast=(B.ast||0)+dt;if(B.ast>=6){B.ast=0;const T=(B.tgt&&!B.tgt.dead&&B.tgt.side===0)?B.tgt:null;if(T){damage(T,T.max*.2,true,B,true);fx('impact',T.x,T.y-14,{s:1.3,force:true})}}}if(twOn('regen')&&phase==='battle')for(const u of units)if(u.side===1&&!u.dead&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*.03*dt);
   phaseT+=dt;vowT=Math.max(0,vowT-dt);stepBig(dt);if(tsT>0){tsT-=dt;if(tsT<=0)timeResume()}buffT=Math.max(0,buffT-dt);shieldT=Math.max(0,shieldT-dt);goldT=Math.max(0,goldT-dt);
   const oriOn=units.some(o=>o.hid==='oriel'&&!o.dead);
@@ -444,7 +447,7 @@ function step(dt){bossMech(dt);vbN=0;vorOn=units.find(u=>u.hid==='vorthak'&&u.si
     else if(!live(1)&&!pendingBoss){bossOn=false;phase='won';phaseT=0;settleDead(true);const bw=G.farm?0:waveBoss,g=Math.round(15*G.wave*(bw?2:1)*incK()),gm=bw===2?25:bw?10:3;earn(g);gainGems(gm);try{flyTo('gold',8,'coin');flyTo('gems',Math.min(8,gm),'gem')}catch(e){}sfx('coins',{vol:.7});track('wins');const vt='+'+fmt(g)+' de oro · +'+gm+' gemas';if($('ko').hidden)banner('¡Victoria!',vt);else setTimeout(()=>banner('¡Victoria!',vt),2300);try{vetGain(waveBoss>0).forEach(([id,r],k)=>setTimeout(()=>{toast('★'.repeat(r)+' '+troopName(id)+': ¡ascienden a '+VN[r]+'!',2600);sfx('coins',{vol:.5})},1200+k*2700))}catch(e){}if(G.farm){track('farm');save()}else{G.wave++;G.best=Math.max(G.best,G.wave);talk(0,'win');onWin(G.wave-1);save()}}
     else if(!live(0)){settleDead(false);const wasB=waveBoss&&!G.farm,bn=wasB?bossInfo(G.wave):null;bossOn=false;pendingBoss=null;phase='lost';phaseT=0;G.wave=Math.max(1,G.wave-1);if(wasB){G.farm=true;banner('Retirada',bn.tip?'Pista: '+bn.tip:bn.name+' resiste · entrena y pide la revancha')}else if(G.farm)banner('Retirada','Entrena un poco más');else banner('Retirada','Retrocedes una oleada');talk(1,'win');onLose();save()}
     if(G.auto)autoSkills();
-  }else if(phase!=='pause'&&phaseT>(phase==='won'?.65:1.4)){units=units.filter(u=>u.side===0&&!u.dead);startMarch()}
+  }else if(phase!=='pause'&&phaseT>(phase==='won'?.65:1.4)){units=units.filter(u=>u.side===0&&!u.dead&&!u.larva);startMarch()}
   // charla
   talkT-=dt;
   if(talkT<=0){talkT=2+Math.random()*2.5;
@@ -534,7 +537,7 @@ const HSK={tobias:['Muro de escudos','shield','Tus tropas reciben la mitad de da
  aria:['Torbellino carmesí','whirl','Daño enorme a todos los enemigos cercanos'],gorrak:['Rompecráneos','whirl','Daño enorme a todos los enemigos cercanos'],
  lumi:['Milagro','revive','Cura a todos y revive hasta 10 caídos'],morgana:['Noche eterna','revive','Cura a todos y revive hasta 10 caídos'],
  tinta:['Página en Blanco','inkline','Una línea de tinta tacha la fila enemiga: daño enorme y los ralentiza 4 s'],pip:['¡Garra, aplasta!','smash','Garra salta y aplasta el centro enemigo: daño masivo en área'],novia:['Votos Eternos','vows','Cadenas de luz unen a tu ejército: nadie muere durante 5 s y recibe 40% menos daño'],
- oriel:['Hora Cero','timestop','Detiene el tiempo 3 s: los enemigos quedan congelados y al volver reciben todo el daño acumulado x1,5'],vorthak:['Corona de Sombras','judge','Las sombras aplastan a todos los enemigos'],
+ oriel:['Hora Cero','timestop','Detiene el tiempo 3 s: los enemigos quedan congelados y al volver reciben todo el daño acumulado x1,5'],vorthak:['Corona de Sombras','judge','Las sombras aplastan a todos los enemigos'],zzarya:['Enjambre devorador','swarm','Una nube de insectos daña a todos los enemigos y los envenena 5 s'],baelgor:['Festín carmesí','feast','Drena vida a todos los enemigos y cura a tu ejército con lo drenado'],
  aldric:['Juicio del Rey','judge','Una espada gigante cae del cielo: daño masivo a todos'],asterion:['Estampida real','judge','Una lanza colosal cae del cielo: daño masivo a todos']};
 function castHero(u){if(cineBusy||phase!=='battle'||u.dead||u.en<100)return;u.en=0;u.castT0=performance.now();cineBusy=true;slowT=1;camFocus(u.x,u.y-20,1.45,1.05);sfx('rise',{vol:.9});sfx('cast',{vol:.8});
   if(typeof cutIn==='function')cutIn(u.hid);setTimeout(()=>{applyHero(u);cineBusy=false},720)}
@@ -552,6 +555,8 @@ function applyHero(u,late){const sk=HSK[u.hid];if(!sk)return;const T=sk[1],foes=
   else if(T==='whirl'){const ar=foes.filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<90);for(let k=0;k<4;k++)setTimeout(()=>fx('slash',u.x+(k%2?18:-18),u.y-16+(k<2?-8:8),{s:1.3,flip:k%2===1,force:true}),k*80);ar.forEach(o=>damage(o,A*5,true,u));fx('shock',u.x,u.y-8,{s:5,force:true});sfx('metal',{vol:1});sfx('hit3',{vol:1});camShake(7)}
   else if(T==='revive'){mine.forEach(o=>{o.hp=o.max});mine.slice(0,50).forEach(o=>fx('healring',o.x,o.y-14,{s:.9}));fx(u.hid==='morgana'?'torrent':'iceshield',u.x,u.y-(u.hid==='morgana'?-4:20),{s:1.2,force:true});
     fallen.splice(0,10).forEach((f,k)=>{if(waveDead[f.id])waveDead[f.id]--;const fo=+f.key.slice(-1)||1,n=mkUnit(f.id,f.tier,fo,0,u.x-30-Math.random()*40,u.y+(Math.random()-.5)*80,1,0);n.key=f.key;n.max=f.max;n.hp=f.max*.6;n.atk=f.atk;n.heal=f.heal;units.push(n);fx('burst',n.x,n.y-16,{s:.6})});sfx('holy',{vol:1})}
+  else if(T==='swarm'){foes.forEach((o,k)=>{damage(o,A*3.5,true,u);if(!o.dead){o.psn=5;o.psd=A*.25}if(k<14)setTimeout(()=>fx('spark',o.x,o.y-16,{s:1,force:true}),k*40)});fx('shock',u.x,u.y,{s:6,force:true});sfx('magic',{vol:1});camShake(6)}
+  else if(T==='feast'){let tot=0;foes.forEach((o,k)=>{const h0=o.hp;damage(o,A*4,true,u);tot+=Math.max(0,h0-Math.max(0,o.hp));if(k<14)setTimeout(()=>fx('burst',o.x,o.y-16,{s:.8,force:true}),k*40)});const per=mine.length?tot/mine.length:0;mine.forEach(o=>{o.hp=Math.min(o.max,o.hp+per)});mine.slice(0,40).forEach(o=>fx('healring',o.x,o.y-14,{s:.6}));flash();sfx('holy',{vol:1});camShake(7)}
   else if(T==='judge'){flash();foes.forEach(o=>damage(o,A*6,true,u));for(let k=0;k<6;k++){const o=foes[Math.floor(Math.random()*foes.length)];if(o)setTimeout(()=>fx('boom',o.x,o.y-20,{s:1.2,force:true}),k*90)}fx('shock',u.x,u.y,{s:9,force:true});sfx('fire2',{vol:1});sfx('roar2',{vol:.8});camShake(10)}}
 /* ================= habilidades ================= */
 function skill(i){
