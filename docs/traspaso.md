@@ -16,16 +16,14 @@
   - Informes para Gemini: `docs/sistema-heroes.md` y `docs/cambios-mitico.md`.
 - El repositorio ahora es **público** (Actions gratis).
 
+## Publicado (14-dic)
+- `claude/mitico-v2` fusionada en `main`, servidor desplegado, build e809ca4a75.
+- Simulación compras (minutos a la 40, promedio H/M): gratis 32/36 · legendario 24/38 · mítico 1★ 15/11 · mítico 5★ 9/9. Hasta la 35 todos van parejos (7–11 min); la diferencia es el supremo de la 40 (gratis/legendario se traban 15–30 min). Legendario queda bajo la meta (×1,1 en vez de ×1,4–1,6) y mítico sobre la meta (×2,6 y ×3,8). Pip 5★ no se pegó en la 20 (5/5).
+- Simulación días (14 días): Humanos 225, Monstruos 150–160 → Monstruos va bastante más lento. Muros de 2 h en el juego medio.
+
 ## Pendiente inmediato
-1. Leer las simulaciones de GitHub sobre `claude/mitico-v2`. Usar los 2 runs más recientes de esa rama (modo `compras` y `dias`); en compras, sacar el promedio del tiempo hasta la 40 por caso y bando.
-   - Meta (frente a gratis): legendario ×1,4–1,6; mítico 1★ ×1,8–2; mítico 5★ ×2,4.
-   - **Revisar especialmente "mitico5 Humanos" (Pip 5★):** en una prueba local quedó pegado 30 min en el jefe de la oleada 20 (Escorpión Rey) sin perder; no se pudo reproducir. Si se repite, corregir antes de publicar.
-2. Si sale bien: **el usuario pidió publicar la rama.**
-   - Fusionar en `main` y rearmar con `python3 game/build.py`.
-   - Desplegar el servidor (`cd server && source .cfenv && export CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID WRANGLER_SEND_METRICS=false && npx wrangler deploy -c wrangler.toml`; `gamedata.js` ya está regenerado en la rama).
-   - Hacer push y verificar `/version.json`.
-   - Avisar al usuario.
-3. Cuando el usuario mande el arte de Zzarya y Bael'Gor:
+1. Decidir con el usuario si ajustar legendario (más fuerte contra jefes) y mítico (algo menos), y revisar por qué Monstruos va más lento.
+2. Cuando el usuario mande el arte de Zzarya y Bael'Gor:
    - Hoja de 5 filas × 6 (quieto, caminar, atacar, lanzar, golpe recibido), de perfil mirando a la derecha. Procesarla con `game/tools/sidehero.py`.
    - Retratos `h_<id>_por`.
    - Efectos 5×3 con `make_fx.py`.
