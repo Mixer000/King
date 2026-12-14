@@ -104,9 +104,9 @@ const HR={tobias:'tank',nell:'ranger',kiri:'ranger',bram:'mage',mara:'assassin',
 const hRole=id=>HROLE[HR[id]||'warrior'];
 // Fuerza de héroe = calidad × estrellas × entrenamiento × oleada. Calibrado con game/tools/sim/heroes.js:
 // HWK hace que el héroe crezca al ritmo de los enemigos (vale una parte parecida del ejército en la oleada 10 y en la 60).
-const HSTAR=[1.15,1.15,1.15,1.15,1.18],SPAS=[.25,.25,.25,.25,.07];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18,HWK2=.09;/* HWK2: crecimiento después de la 40, menor que el de los enemigos (×1,11 = 0,104) para que los héroes no arrasen solos */
+const HSTAR=[1.15,1.15,1.15,1.15,1.18],SPAS=[.25,.25,.25,.2,.15];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18,HWK2=.09;/* HWK2: crecimiento después de la 40, menor que el de los enemigos (×1,11 = 0,104) para que los héroes no arrasen solos */
 // Ajuste fino por héroe (medido con heroes.js: cada calidad debe valer parecido entre sus héroes).
-const HADJ={aldric:.85,asterion:.85,oriel:.85,pip:.85,tinta:.9,novia:.92,vorthak:1,lumi:1.3,aria:1.3,morgana:.9};
+const HADJ={aldric:.9,asterion:.85,oriel:.85,pip:.85,tinta:.9,novia:.92,vorthak:1,lumi:1.3,aria:1.3,morgana:.9};
 // Árbol de esencias: id:[rama, nombre, efecto por nivel, niveles, costo base]. Costo del nivel n+1 = base·(n+1). Rama g=Guerra, e=Economía, h=Héroes.
 // Los nodos ★ (clave) piden haber gastado ARBKEY esencias en su rama.
 const ARB={filo:['g','Filo','+5% ataque al ejército',10,1],coraza:['g','Coraza','+5% vida al ejército',10,1],
@@ -340,7 +340,7 @@ function tintSheet(k,col){const id=k+col;if(TINT[id])return TINT[id];const im=im
 const inV=o=>o.x<WW+10+(o.boss?70*o.s:0);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function dirTo(u,dx,dy){if(dx>1)u.dir=3;else if(dx<-1)u.dir=1;else if(u.dir!==1&&u.dir!==3)u.dir=u.side===0?3:1}
-function damage(t,d,crit,src){if(t.under>0)return;if(t.bm==='frost'&&src&&src.side===0&&(src.role==='ranged'||src.role==='magic'))d*=.5;if(t.air>0&&src&&src.side===0&&(src.role==='melee'||src.role==='fast'||src.role==='tank'))d*=.15;if(t.side===1&&src&&src.side===0&&(src.role==='ranged'||src.role==='magic')&&twOn('escudo'))d*=.5;if(t.boss&&src&&src.side===0&&G&&G.arb)d*=1+.15*al('jefes');
+function damage(t,d,crit,src,raw){if(t.under>0)return;if(arFat>1)d*=arFat;if(raw){if(t.dead||t.frz)return;t.hp-=d;t.flash=.12;texts.push({x:t.x,y:t.y-36*t.s,txt:Math.round(d)+'!',col:'#ff6a4a',t:0,big:1});if(t.hp<=0){t.hp=1e-4;d=1}else return}if(t.bm==='frost'&&src&&src.side===0&&(src.role==='ranged'||src.role==='magic'))d*=.5;if(t.air>0&&src&&src.side===0&&(src.role==='melee'||src.role==='fast'||src.role==='tank'))d*=.15;if(t.side===1&&src&&src.side===0&&(src.role==='ranged'||src.role==='magic')&&twOn('escudo'))d*=.5;if(t.boss&&src&&src.side===0&&G&&G.arb)d*=1+.15*al('jefes');
   if(G&&G.mode==='arena'&&typeof arenaGuard==='function')d=arenaGuard(t,d);
   if(t.dead)return;if(t.trait&&traitDef(t))return;if(src&&src.trait)d=traitAtk(src,t,d);if(t.trait==='wall')d*=.82;
   if(t.side===0&&shieldT>0)d*=.5;
@@ -357,7 +357,7 @@ function damage(t,d,crit,src){if(t.under>0)return;if(t.bm==='frost'&&src&&src.si
   else if(Math.random()<.45||d>25||t.boss)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:ak>1?'#ffa53a':t.side===0?'#ff9a9a':'#fff',t:0});
   if(t.side===0&&!t.hero&&!t.wild&&t.hp<=0&&!t.dead&&!t.ink&&!G.pro&&!G.mode&&G.wave>3&&G.own[t.id]){waveDead[t.id]=(waveDead[t.id]||0)+1}
   if(t.side===0&&!t.hero&&!t.wild&&!t.ink&&t.hp<=0)fallen.push({id:t.id,tier:t.tier,key:t.key,max:t.max,atk:t.atk,heal:t.heal});
-  if(t.hp<=0){t.dead=true;t.anim='hurt';t.f=0;t.ft=0;onKill(t);if(t.side===1&&vorOn&&vbN<10){vbN++;const x=t.x,y=t.y,d=t.max*.3;setTimeout(()=>{areaDmg(0,x,y,34,d);fx('boom',x,y-8,{s:.6})},60)}
+  if(t.hp<=0){t.dead=true;t.anim='hurt';t.f=0;t.ft=0;onKill(t);if(t.side===1&&vorOn&&vbN<10){vbN++;const x=t.x,y=t.y,d=vorOn.atk*(1+.25*(((G.heroes.vorthak||{}).stars||1)-1));setTimeout(()=>{areaDmg(0,x,y,34,d);fx('boom',x,y-8,{s:.6})},60)}
     sfx(t.wild&&(t.id==='slime'||t.id==='slimelava')?'slime':'die',{chance:t.boss?0:.12,vol:.4,x:t.x});
     if(t.boss){t.bossX=performance.now();setTimeout(()=>bossBlast(t),620);sfx('roar2',{vol:1});sfx('coins',{vol:.8});fx('boom',t.x,t.y-30*t.s,{s:1.8,force:true});fx('shock',t.x,t.y-10,{s:4.5,force:true});
       slowT=1.5;camFocus(t.x,t.y-24*t.s,1.7,2);camShake(11);flash();const bx=t.x,by=t.y,bs=t.s;
@@ -423,8 +423,9 @@ function bossMech(dt){if(phase!=='battle')return;for(const B of units){if(!B.bm|
   else if(B.bm==='lich'){if(B.mt>(a?7:10)){B.mt=0;B.spT=performance.now();add('ghost',5+3*a,1,90);B.hp=Math.min(B.max,B.hp+B.max*(.05+.03*a));fx('healring',B.x,B.y-20,{force:true});say(B,'¡Levántense!',1.6)}}
   else if(B.bm==='frost'){if(B.mt>(a?6:8)){B.mt=0;B.spT=performance.now();for(const u of units)if(u.side===0&&!u.dead&&!u.hero&&Math.random()<.33+.1*a)u.ice=2.5;fx('iceshield',B.x,B.y,{force:true});camShake(5);say(B,'¡Congélense!',1.4)}}
   else if(B.bm==='dragon'){if(B.air>0){B.air-=dt;B.fly=28;if(B.air<=0)say(B,'¡Aterrizo!',1)}else{B.fly=10;if(B.mt>(a?9:12)){B.mt=0;B.air=4+a;say(B,'¡A los cielos!',1.2)}}}}}
-let vorOn=false,vbN=0;
-function step(dt){bossMech(dt);vbN=0;vorOn=units.some(u=>u.hid==='vorthak'&&!u.dead);if(twOn('regen')&&phase==='battle')for(const u of units)if(u.side===1&&!u.dead&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*.03*dt);
+let vorOn=null,vbN=0,arFat=1;
+function step(dt){bossMech(dt);vbN=0;vorOn=units.find(u=>u.hid==='vorthak'&&u.side===0&&!u.dead)||null;if(G&&G.mode==='arena'){const el=75-arT;arFat=el>=25?1+.25*(1+Math.floor((el-25)/5)):1}else arFat=1;
+  for(const B of units)if(B.boss&&!B.dead&&B.side===1&&!B.wb&&phase==='battle'){B.ast=(B.ast||0)+dt;if(B.ast>=6){B.ast=0;const T=(B.tgt&&!B.tgt.dead&&B.tgt.side===0)?B.tgt:null;if(T){damage(T,T.max*.2,true,B,true);fx('impact',T.x,T.y-14,{s:1.3,force:true})}}}if(twOn('regen')&&phase==='battle')for(const u of units)if(u.side===1&&!u.dead&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*.03*dt);
   phaseT+=dt;vowT=Math.max(0,vowT-dt);stepBig(dt);if(tsT>0){tsT-=dt;if(tsT<=0)timeResume()}buffT=Math.max(0,buffT-dt);shieldT=Math.max(0,shieldT-dt);goldT=Math.max(0,goldT-dt);
   const oriOn=units.some(o=>o.hid==='oriel'&&!o.dead);
   if(phase==='battle')for(const u of units)if(u.hero&&!u.dead){u.en=Math.min(100,u.en+dt*7*(oriOn?1.2:1)*(1+.05*al('energ')));if(u.en>=100&&G.auto&&!cineBusy)castHero(u)}
@@ -492,7 +493,7 @@ function step(dt){bossMech(dt);vbN=0;vorOn=units.some(u=>u.hid==='vorthak'&&!u.d
   // proyectiles
   for(const p of projs){const tx=p.t.x,ty=p.t.y-18*p.t.s,dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),m=p.sp*dt;
     if(d<=m){p.done=true;
-      if(p.kind==='heal'){sfx('heal',{chance:.08,vol:.35,x:p.t.x});if(!p.t.dead){if(Math.random()<.5)fx('healring',p.t.x,p.t.y-14,{s:.6});p.t.hp=Math.min(p.t.max,p.t.hp+p.v);if(COMBO.falange&&p.side===0&&p.t.role==='tank'){p.t.fdef=Math.min(.2,(p.t.fdef||0)+.02);if(p.src&&!p.src.dead&&beams.length<12)beams.push({a:p.src,b:p.t,t:0})}if(Math.random()<.5)texts.push({x:p.t.x,y:p.t.y-34,txt:'+'+Math.round(p.v),col:'#9dffa8',t:0})}}
+      if(p.kind==='heal'){sfx('heal',{chance:.08,vol:.35,x:p.t.x});if(!p.t.dead){if(Math.random()<.5)fx('healring',p.t.x,p.t.y-14,{s:.6});p.t.hp=Math.min(p.t.max,p.t.hp+p.v*(arFat>1?.5:1));if(COMBO.falange&&p.side===0&&p.t.role==='tank'){p.t.fdef=Math.min(.2,(p.t.fdef||0)+.02);if(p.src&&!p.src.dead&&beams.length<12)beams.push({a:p.src,b:p.t,t:0})}if(Math.random()<.5)texts.push({x:p.t.x,y:p.t.y-34,txt:'+'+Math.round(p.v),col:'#9dffa8',t:0})}}
       else if(p.splash){if(p.kind==='fire')camShake(3);sfx(p.kind==='fire'?'fire2':'magic',{chance:p.kind==='fire'||p.big?1:.25,vol:.45,x:p.t.x});areaDmg(p.side,p.t.x,p.t.y,p.splash,p.v,p.src);burst(p.t.x,p.t.y-10,p.col,p.kind==='fire'?26:10);if(p.fx)fx(p.fx,p.t.x,p.fx==='boom'?p.t.y-20:p.t.y+2,{s:p.fx==='boom'?(p.big?1.1:.7):(p.big?.75:.42),force:p.big})}
       else{damage(p.t,p.v,p.crit,p.src);if(p.burn&&burns.length<24)burns.push({x:p.t.x,y:p.t.y,t:0,tk:0,d:p.v*.35});if(p.fx)fx(p.fx,p.t.x,p.t.y-(p.fx==='spark'||p.fx==='burst'?16:-2),{s:p.fx==='lightning'||p.fx==='torrent'?(p.big?.75:.4):.45})}}
     else{p.x+=dx/d*m;p.y+=dy/d*m;p.a=Math.atan2(dy,dx)}}
