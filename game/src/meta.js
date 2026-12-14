@@ -903,6 +903,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     // Calibración: ejército tipo de nivel L para la oleada w, y una pelea aislada (1 = victoria).
     calibMode(){vOn()},
     setBest(w){G.best=w;buildHUD();return w},
+  bossState(){return units.filter(u=>u.side===1&&!u.dead).slice(0,8).map(u=>({id:u.id,boss:u.boss,bm:u.bm,hp:Math.round(u.hp),max:Math.round(u.max),x:Math.round(u.x),y:Math.round(u.y),under:u.under,air:u.air,tgt:u.tgt&&u.tgt.id})).concat([{phase,mine:units.filter(u=>u.side===0&&!u.dead).length,pending:!!pendingBoss,bossOn,WW:Math.round(WW)}])},
   setArmy(w,L){const ok=TIERS.map((t,i)=>i).filter(i=>TIERS[i].unlock<=w),W=[3,3,2,2,1.5,1.5,1,1,1];G.up.cuartel=Math.min(10,Math.floor(w/2.5));const cp=cap();
       const ws=ok.reduce((a,i)=>a+W[i],0);ids().forEach((id,i)=>{G.own[id]=ok.includes(i)?Math.max(1,Math.round(cp*W[i]/ws)):0;G.lvl[id]=Math.round(L);G.fichas[id]=0});
       G.up.atk=G.up.hp=Math.round(L*1.5);G.team=[];G.heroes={};G.lost={};G.vx={};G.off={};G.best=w;return{pow:Math.round(power(true)),rec:Math.round(wavePow(w))}},
