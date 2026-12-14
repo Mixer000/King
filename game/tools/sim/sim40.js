@@ -103,9 +103,10 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
       const o = {}; for (const a of ROLES) { let v = 0; for (const e in R) v += R[e] / tt * ADV[a + e]; o[a] = v || 1; } return o; })() : V;
     if (st.lost && st.phase !== 'battle') await S('refill()');                                   // 1) reponer bajas
     if (SMART) await smartFuse(Vw, st.farm);                                                                // 1b) fusionar lo débil
-    for (let k = 0; k < 6; k++) { const s = await S('state()'); if (s.own >= s.cap) break;            // 2) llenar el cuartel
-      const n = s.cap - s.own >= 10 && s.gold >= await S('troopCost(10)') ? 10 : 1;
-      if (s.gold < (await S('troopCost(a)', n)) * (n === 1 ? 1.5 : 1)) break; pulls.t += await S('summonTroops(a)', n); }
+    { const s = await S('state()'); if (s.own < s.cap) {                                              // 2) completar el cuartel comprando directo
+      let bud = s.gold * .5; const shop = (await S('troopShop()')).filter(t => t.unlocked);          //    (el cuartel también recluta solo)
+      const best = shop.map(t => ({ ...t, sc: (Vw ? (Vw[t.role] || 1) : 1) * t.pow / t.cost })).sort((a, b) => b.sc - a.sc)[0];
+      if (best) { const n = Math.min(s.cap - s.own, Math.floor(bud / best.cost)); if (n > 0) smart.buy = (smart.buy || 0) + await S('buyTroop(a[0],a[1])', [best.i, n]); } } }
     { const s = await S('state()');                                                               // 3) seguir invocando por fichas
       const blocked = !SMART || (await S('army()')).some(t => t.unlocked && t.own > 0 && t.evoNeed && t.fichas < t.evoNeed);
       if (s.own >= s.cap && blocked) { let bud = s.gold * .15; const c = await S('troopCost(10)');   //    (la IA lista solo si alguna evolución espera fichas)

@@ -433,7 +433,7 @@ function step(dt){bossMech(dt);vbN=0;vorOn=units.find(u=>u.hid==='vorthak'&&u.si
   const oriOn=units.some(o=>o.hid==='oriel'&&!o.dead);
   if(phase==='battle')for(const u of units)if(u.hero&&!u.dead){u.en=Math.min(100,u.en+dt*7*(oriOn?1.2:1)*(1+.05*al('energ')));if(u.en>=100&&G.auto&&!cineBusy)castHero(u)}
   for(let i=0;i<3;i++)cds[i]=Math.max(0,cds[i]-dt);
-  earn(gps()*dt);try{infirmary(dt)}catch(e){}
+  earn(gps()*dt);try{infirmary(dt);recruitTick(dt)}catch(e){}
   const live=s=>units.some(u=>u.side===s&&!u.dead);
   if(phase==='march'){
     scroll+=dt*60;

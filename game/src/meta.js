@@ -151,8 +151,8 @@ function calendarPop(auto){const d=dayNum(),can=G.cal.last!==d,next=can?(G.cal.d
   CAL.forEach((rw,i)=>{const day=i+1,c=el('div','cday'+(day<next||(!can&&day===next)?' got':'')+(day===next&&can?' today':'')+(day===7?' d7':''));c.append(txt('b','','Día '+day));const [l,ic]=itemLabel(rw[0]);c.append(el('span','ic',rw[0].t==='ten'?SV.cgem:ic||''),txt('small','',l.replace(' de oro','').replace(' invocación x10 gratis',' x10')));g.append(c)});
   const body=el('div','');body.append(txt('p','rsub',can?'¡Vuelve cada día! El día 7 trae el gran premio.':'Ya reclamaste hoy. Vuelve mañana por el día '+((G.cal.d%7)+1)+'.'),g);
   popOpen('Calendario de 7 días',body,can?[['Reclamar día '+next,'big',()=>{G.cal.d=next;G.cal.last=d;const it=CAL[next-1].map(x=>Object.assign({},x));setTimeout(()=>rewardPop('Día '+next+' reclamado',it),150)}]]:[['Cerrar','ghost',null]])}
-function offlinePop(away,g){const kills=Math.floor(away/60*(4+G.best*.8)),h=Math.floor(away/3600),m=Math.floor(away%3600/60);
-  const items=[{t:'gold',v:Math.round(g)},{t:'text',v:'Tu ejército venció a '+fmt(kills)+' enemigos'}];
+function offlinePop(away,g){const nr=offRecruit(away),kills=Math.floor(away/60*(4+G.best*.8)),h=Math.floor(away/3600),m=Math.floor(away%3600/60);
+  const items=[{t:'gold',v:Math.round(g)},{t:'text',v:'Tu ejército venció a '+fmt(kills)+' enemigos'}];if(nr)items.push({t:'text',v:'El cuartel reclutó '+nr+' tropas nuevas'});
   rewardPop('Mientras no estabas',items,{nogrant:true,sub:'Ausente '+(h?h+' h ':'')+m+' min',btns:[['Recoger','gbtn',()=>{G.gold+=g;refreshUI();save()}],['x2 con anuncio','big',()=>watchAd(()=>{G.gold+=2*g;rewardPop('¡Doble botín!',[{t:'gold',v:Math.round(2*g)}],{nogrant:true,nochest:true});save()},true)]]})}
 
 /* ---------- metas visibles ---------- */
@@ -323,6 +323,7 @@ function metaClick(b){
   if(b.id==='besClaim'){const n=+b.dataset.n||0;G.besC+=n;gainGems(n*5);sfx('gem',{vol:.8});toast('+'+n*5+' gemas de la colección',1800);openMenu('coleccion');save();return true}
   if(b.dataset.form){G.form=b.dataset.form;if(phase==='march'){units=units.filter(u=>u.side===1);deploy()}renderSheet();save();return true}
   if(b.dataset.fuse!==undefined){fuse(+b.dataset.fuse);return true}
+  if(b.dataset.buyt!==undefined){const n=buyTroop(+b.dataset.buyt,+(b.dataset.n||1));if(n){sfx('coins',{vol:.6});toast('+'+n+' tropa'+(n>1?'s':''),1000)}else toast(totalOwn()>=cap()?'Cuartel lleno':'Te falta oro',1400);renderSheet();refreshUI();return true}
   if(b.dataset.sh){openShop(b.dataset.sh);return true}if(b.id==='shClose'){$('shop').hidden=true;return true}
   if(b.dataset.buy){const k=b.dataset.buy;buyKey=k;if(k==='welcome')buyTest('Pack de bienvenida','0,99',()=>{G.shop.welcome=1;$('shop').hidden=true;rewardPop('¡Pack de bienvenida!',[{t:'gems',v:1000},{t:'ten',v:1},{t:'skin',v:'oro'}])});
     else if(k==='pass')buyTest('Pase premium','4,99',()=>{G.bp.prem=true;save();openShop('pase');rewardPop('¡Pase premium activado!',[{t:'text',v:'Reclama las recompensas premium de cada nivel'}],{nogrant:true,nochest:true})});
@@ -835,7 +836,20 @@ function comboCard(k){const cnt=comboCounts(),S=comboEval(cnt);
   toast(c.ic+' '+c.n+(COMBO[k]?' · ACTIVO':' · inactivo')+' — '+c.req.map(q=>RLI[q[0]][1]+' '+(cnt[q[0]]||0)+'/'+comboNeed(q)).join(', ')+'. '+c.d,4200)}
 
 /* ---------- enfermería: los heridos vuelven solos (1 cada 15 s de juego) ---------- */
-let healT=0;function infirmary(dt){if(!G||G.pro||G.mode||!lostN())return;healT+=dt;if(healT<15)return;healT=0;for(const id of ids())if(lostOf(id)>0){G.lost[id]--;if(G.lost[id]<=0)delete G.lost[id];break}}
+/* Enfermería: cura a todos los heridos en ~2 min (por tandas cada 2 s), no de a uno. */
+let healT=0,healMax=0;function infirmary(dt){if(!G||G.pro||G.mode)return;const n=lostN();if(!n){healMax=0;return}if(n>healMax)healMax=n;healT+=dt;if(healT<2)return;healT=0;
+  let k=Math.max(1,Math.ceil(healMax/HEALN));for(let pass=0;pass<9&&k>0;pass++)for(const id of ids()){if(k<=0)break;if(lostOf(id)>0){G.lost[id]--;k--;if(G.lost[id]<=0)delete G.lost[id]}}}
+/* Reclutamiento automático: el Cuartel suma tropas básicas solo, gratis y sin conexión, hasta llenarse. */
+const HEALN=60,REC0=4,RECK=.12,RECYC=[0,2,0,1,2];let recT=0,recI=0;
+const recInt=()=>REC0/(1+RECK*G.up.cuartel);
+function recTier(){const ok=RECYC.filter(i=>TIERS[i].unlock<=Math.max(1,G.best));const i=ok[recI%ok.length];recI++;return i}
+function addTroop(i){const id=ids()[i];G.own[id]++;const l=G.lvl[id];if(phase!=='march'&&phase!=='battle'){const u=mkUnit(id,i,formOf(l),0,-20,WH/2+(Math.random()-.5)*160,statMult(l));applyBonus(u);u.slot=[WW*.12+Math.random()*WW*.15,u.y];units.push(u)}}
+function recruitTick(dt){if(!G||G.pro||G.mode)return;if(totalOwn()>=cap()){recT=0;return}recT+=dt;const iv=recInt();
+  while(recT>=iv&&totalOwn()<cap()){recT-=iv;addTroop(recTier());track('recAuto')}}
+function offRecruit(away){if(!G||G.pro)return 0;let n=Math.min(Math.max(0,cap()-totalOwn()),Math.floor(away/recInt()));for(let k=0;k<n;k++){const id=ids()[recTier()];G.own[id]++}if(away>120)G.lost={};return n}
+/* Compra directa: eliges el tipo. Precio según la fuerza de la tropa, algo más caro que el portal en promedio (el portal da fichas y rarezas). */
+const buyCost=i=>Math.round(pullCost('t',1)*1.25*Math.sqrt(TIERS[i].hp*TIERS[i].atk+(TIERS[i].heal||0)*60)/26.5);
+function buyTroop(i,n){n=n||1;let k=0;const T=TIERS[i];if(!G||G.best<T.unlock)return 0;while(k<n&&totalOwn()<cap()){const c=buyCost(i);if(G.gold<c)break;G.gold-=c;addTroop(i);k++}if(k){track('buyTroop',k);save()}return k}
 
 /* ================= Puerta para simulaciones (game/tools/sim) =================
    Solo existe si la página se abre con ?sim=1. Es un CONTRATO ESTABLE: los scripts de simulación usan
@@ -873,7 +887,7 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     blocked,closeOverlays,state:snap,
     // Acciones de jugador
     refill:()=>refill(false),
-    troopCost:n=>pullCost('t',n),summonTroops:n=>{const c=pullCost('t',n);if(G.gold<c)return 0;pull('t',n);return n},
+    troopCost:n=>pullCost('t',n),troopShop:()=>ids().map((id,i)=>{const T=TIERS[i];return{i,role:T.role,unlocked:T.unlock<=G.best,cost:buyCost(i),pow:Math.sqrt(T.hp*T.atk)*statMult(G.lvl[id])*vetMult(id)}}),buyTroop:(i,n)=>buyTroop(i,n),recInt:()=>recInt(),summonTroops:n=>{const c=pullCost('t',n);if(G.gold<c)return 0;pull('t',n);return n},
     summonHeroes:n=>{if(G.gems<pullCost('h',n))return 0;pull('h',n);return n},freePulls:()=>{try{pull('h',0)}catch(e){}},
     upgradeAll(frac){const keep=G.gold*(1-(frac==null?1:frac));G.gold-=keep;upAll();G.gold+=keep},
     ecoCost:k=>ecoCost(k,G.up[k]),buyEco(k){if(G.up[k]>=ECO[k].max+(ECO[k].off||0)||(k==='cuartel'&&cap()>=CAPMAX))return false;const c=ecoCost(k,G.up[k]);if(G.gold<c)return false;G.gold-=c;G.up[k]++;return true},

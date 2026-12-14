@@ -117,7 +117,7 @@ function evoLine(id,i){const l=G.lvl[id],nE=EVO.find(e=>e>l);if(nE===undefined)r
   w.append(txt('div','s','Evolución: '+have+'/'+need+' fichas'+(have>=need?' ✓':'')+' · Nv '+(nE+1)),br);return w}
 function upBtn(i){const id=ids()[i],ub=el('button','ubtn big2');ub.dataset.up=i;const upd=()=>{const T=TIERS[i],lock=G.best<T.unlock,P=planUp(i,mult);ub.classList.toggle('evo',P.evo);ub.innerHTML='';ub.append(P.evo?'Evolucionar':(mult>1&&P.s>1?'Mejorar x'+P.s:'Mejorar'));const cc=el('span','cost',SV.coin);cc.append(fmt(P.s?P.c:P.next));ub.append(cc);ub.disabled=lock||G.own[id]===0||P.s===0};upd();sheetUpd.push(upd);return ub}
 function armySheet(H,Bd,F,f){
-  H.append(txt('h2','','Ejército'),txt('span','chip','En campo '+armyField()+' · Cuartel '+cap()));
+  H.append(txt('h2','','Ejército'),txt('span','chip','En campo '+armyField()+' · Cuartel '+cap()+(totalOwn()<cap()?' · +1 cada '+recInt().toFixed(1)+' s':' · lleno')));
   if(armySub==='tropas'&&armySel<0)H.append(multPills());
   if(armySub==='tropas'&&armySel>=0){const i=armySel,id=f.ids[i],T=TIERS[i],l=G.lvl[id],fo=formOf(l),lock=G.best<T.unlock;
     const bk=txt('button','gbtn abk','‹ Tropas');bk.dataset.asel=-1;Bd.append(bk);
@@ -128,6 +128,8 @@ function armySheet(H,Bd,F,f){
     if(lock)Bd.append(txt('p','rsub','Se desbloquea en la oleada '+T.unlock));else{const e=evoLine(id,i);Bd.append(e||txt('div','tline','Forma final · fichas '+(G.fichas[id]||0)))}
     const tg=txt('button','gbtn fieldtg2'+(G.off[id]?' off':''),G.off[id]?'En reserva · tocar para llevar al campo':'En el campo · tocar para dejar en reserva');tg.dataset.field=id;Bd.append(tg);
     if(i<8){const fz=el('div','fusebx');fz.append(txt('div','s','Fusionar: 3 '+f.names[i][fo-1]+' → 1 '+f.names[i+1][formOf(G.lvl[f.ids[i+1]])-1]+' (+1 ficha). Útil cuando tienes demasiadas tropas débiles.'));const fb=txt('button','gbtn','Fusionar 3 → 1');fb.dataset.fuse=i;fz.append(fb);sheetUpd.push(()=>{fb.disabled=!canFuse(i)});Bd.append(fz)}
+    if(!lock){const bz=el('div','fusebx');bz.append(txt('div','s','Reclutar directo: eliges este tipo y llega al tiro (sin fichas). El cuartel también recluta tropas básicas solo.'));
+      const row=el('div','');[1,10].forEach(n=>{const bb=txt('button','gbtn','');bb.dataset.buyt=i;bb.dataset.n=n;row.append(bb);sheetUpd.push(()=>{const c=buyCost(i)*n;bb.textContent='+'+n+' · '+fmt(c)+' oro';bb.disabled=G.gold<buyCost(i)||totalOwn()>=cap()})});bz.append(row);Bd.append(bz)}
     F.hidden=false;F.append(upBtn(i))}
   else if(armySub==='tropas'){
     const L=el('div','tlist');Bd.append(L);
@@ -184,7 +186,7 @@ function renderSheet(){
     H.append(txt('h2','','Reino'));const p=el('div','pills');[['train','Entrenamiento'],['eco','Economía']].forEach(([k,l])=>{const b=txt('button','pill'+(reinoSub===k?' on':''),l);b.dataset.rs=k;p.append(b)});H.append(p,multPills());
     if(reinoSub==='ren'){renderRebirth(Bd)}else{const g=el('div','grid2');Bd.append(g);
     const defs=reinoSub==='train'?[['atk','Ataque','sword',l=>'+'+(l*2)+'%','Ataque de todo el ejército (+2% por nivel)'],['hp','Vida','heart',l=>'+'+(l*2)+'%','Vida de todo el ejército (+2% por nivel)']]
-      :[['tesoro','Tesorería','bag',()=>'+'+fmt(gps())+'/s','Oro por segundo, también sin conexión'],['botin','Saqueo','chest',l=>'+'+(l*25)+'%','Oro extra por enemigo derrotado'],['cuartel','Cuarteles','tent',()=>cap()+' tropas','+10 tropas máximas por nivel (hasta 150)']];
+      :[['tesoro','Tesorería','bag',()=>'+'+fmt(gps())+'/s','Oro por segundo, también sin conexión'],['botin','Saqueo','chest',l=>'+'+(l*25)+'%','Oro extra por enemigo derrotado'],['cuartel','Cuarteles','tent',()=>cap()+' tropas','+10 tropas máximas y recluta más rápido por nivel (hasta 150)']];
     defs.forEach(([k,n,ic,val,d])=>{const c=el('div','uc');const hx=el('div','hx',SV[ic]);const lv=txt('div','lv','');const nm=txt('div','n',n),v=txt('div','v',''),ds=txt('div','d',d);const b=el('button','ubtn');b.dataset.eco=k;c.append(hx,lv,nm,v,ds,b);g.append(c);
       sheetUpd.push(()=>{const L=G.up[k]-(ECO[k].off||0);lv.textContent='Nv: '+L;v.textContent=val(G.up[k]);const mx=G.up[k]>=ECO[k].max+(ECO[k].off||0)||(k==='cuartel'&&cap()>=CAPMAX);
         if(mx){b.textContent='MAX';b.disabled=true;return}const P=planEco(k,mult);b.innerHTML=(mult>1&&P.s>1?'Subir x'+P.s+' ':'Subir de nivel ');const cc=el('span','cost',SV.coin);cc.append(fmt(P.s?P.c:P.next));b.append(cc);b.disabled=P.s===0})});}
