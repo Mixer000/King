@@ -843,7 +843,7 @@ let healT=0,healMax=0;function infirmary(dt){if(!G||G.pro||G.mode)return;const n
 const HEALN=60,REC0=4,RECK=.12,RECYC=[0,2,0,1,2];let recT=0,recI=0;
 const recInt=()=>REC0/(1+RECK*G.up.cuartel);
 function recTier(){const ok=RECYC.filter(i=>TIERS[i].unlock<=Math.max(1,G.best));const i=ok[recI%ok.length];recI++;return i}
-function addTroop(i){const id=ids()[i];G.own[id]++;const l=G.lvl[id];if(phase!=='march'&&phase!=='battle'){const u=mkUnit(id,i,formOf(l),0,-20,WH/2+(Math.random()-.5)*160,statMult(l));applyBonus(u);u.slot=[WW*.12+Math.random()*WW*.15,u.y];units.push(u)}}
+function addTroop(i){G.own[ids()[i]]++} /* entran a la cancha en la próxima marcha (deploy) */
 function recruitTick(dt){if(!G||G.pro||G.mode)return;if(totalOwn()>=cap()){recT=0;return}recT+=dt;const iv=recInt();
   while(recT>=iv&&totalOwn()<cap()){recT-=iv;addTroop(recTier());track('recAuto')}}
 function offRecruit(away){if(!G||G.pro)return 0;let n=Math.min(Math.max(0,cap()-totalOwn()),Math.floor(away/recInt()));for(let k=0;k<n;k++){const id=ids()[recTier()];G.own[id]++}if(away>120)G.lost={};return n}
