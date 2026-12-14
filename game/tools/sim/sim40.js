@@ -103,10 +103,6 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
       const o = {}; for (const a of ROLES) { let v = 0; for (const e in R) v += R[e] / tt * ADV[a + e]; o[a] = v || 1; } return o; })() : V;
     if (st.lost && st.phase !== 'battle') await S('refill()');                                   // 1) reponer bajas
     if (SMART) await smartFuse(Vw, st.farm);                                                                // 1b) fusionar lo débil
-    { const s = await S('state()'); if (s.own < s.cap) {                                              // 2) completar el cuartel comprando directo
-      let bud = s.gold * .5; const shop = (await S('troopShop()')).filter(t => t.unlocked);          //    (el cuartel también recluta solo)
-      const best = shop.map(t => ({ ...t, sc: (Vw ? (Vw[t.role] || 1) : 1) * t.pow / t.cost })).sort((a, b) => b.sc - a.sc)[0];
-      if (best) { const n = Math.min(s.cap - s.own, Math.floor(bud / best.cost)); if (n > 0) smart.buy = (smart.buy || 0) + await S('buyTroop(a[0],a[1])', [best.i, n]); } } }
     { const s = await S('state()');                                                               // 3) seguir invocando por fichas
       const blocked = !SMART || (await S('army()')).some(t => t.unlocked && t.own > 0 && t.evoNeed && t.fichas < t.evoNeed);
       if (s.own >= s.cap && blocked) { let bud = s.gold * .15; const c = await S('troopCost(10)');   //    (la IA lista solo si alguna evolución espera fichas)
@@ -114,6 +110,10 @@ const A = args({ fac: 0, target: 40, 'max-min': 150, 'stall-min': 30, 'real-max-
     { const s = await S('state()'); if (s.own >= s.cap && (await S('ecoCost("cuartel")')) <= s.gold * .6) await S('buyEco("cuartel")'); } // 4) cuartel
     if (SMART) await smartUpgrade(st.farm ? 1 : .7, V, (st.wave + 1) % 5 === 0 || st.farm); else await S('upgradeAll(0.7)');   //    trabado: gasta todo                        // 5) mejorar con el 70%
     for (const k of ['atk', 'hp', 'tesoro']) { const s = await S('state()'); if ((await S('ecoCost(a)', k)) <= s.gold * .34) await S('buyEco(a)', k); } // 6) Reino
+    { const s = await S('state()'); if (s.own < s.cap) {                                              // 6b) con el oro que sobra tras mejorar, completar el cuartel comprando directo
+      let bud = s.gold * .5; const shop = (await S('troopShop()')).filter(t => t.unlocked);          //    (el cuartel también recluta solo)
+      const best = shop.map(t => ({ ...t, sc: (Vw ? (Vw[t.role] || 1) : 1) * t.pow / t.cost })).sort((a, b) => b.sc - a.sc)[0];
+      if (best) { const n = Math.min(s.cap - s.own, Math.floor(bud / best.cost)); if (n > 0) smart.buy = (smart.buy || 0) + await S('buyTroop(a[0],a[1])', [best.i, n]); } } }
     if (A['gemas-hora'] > 0) await S('addGems(a)', Math.round(A['gemas-hora'] / 360));              //    jugador que paga
     smart.gemsClaim += await S('claimAll()');                                                       //    reclamar misiones, ruta, calendario, pase
     if (GACHA) await S('useFreeTen()');

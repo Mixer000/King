@@ -840,7 +840,7 @@ function comboCard(k){const cnt=comboCounts(),S=comboEval(cnt);
 let healT=0,healMax=0;function infirmary(dt){if(!G||G.pro||G.mode)return;const n=lostN();if(!n){healMax=0;return}if(n>healMax)healMax=n;healT+=dt;if(healT<2)return;healT=0;
   let k=Math.max(1,Math.ceil(healMax/HEALN));for(let pass=0;pass<9&&k>0;pass++)for(const id of ids()){if(k<=0)break;if(lostOf(id)>0){G.lost[id]--;k--;if(G.lost[id]<=0)delete G.lost[id]}}}
 /* Reclutamiento automático: el Cuartel suma tropas básicas solo, gratis y sin conexión, hasta llenarse. */
-const HEALN=60,REC0=4,RECK=.12,RECYC=[0,2,0,1,2];let recT=0,recI=0;
+const HEALN=60,REC0=3,RECK=.12,RECYC=[0,2,0,1,2];let recT=0,recI=0;
 const recInt=()=>REC0/(1+RECK*G.up.cuartel);
 function recTier(){const ok=RECYC.filter(i=>TIERS[i].unlock<=Math.max(1,G.best));const i=ok[recI%ok.length];recI++;return i}
 function addTroop(i){G.own[ids()[i]]++} /* entran a la cancha en la próxima marcha (deploy) */
@@ -848,7 +848,7 @@ function recruitTick(dt){if(!G||G.pro||G.mode)return;if(totalOwn()>=cap()){recT=
   while(recT>=iv&&totalOwn()<cap()){recT-=iv;addTroop(recTier());track('recAuto')}}
 function offRecruit(away){if(!G||G.pro)return 0;let n=Math.min(Math.max(0,cap()-totalOwn()),Math.floor(away/recInt()));for(let k=0;k<n;k++){const id=ids()[recTier()];G.own[id]++}if(away>120)G.lost={};return n}
 /* Compra directa: eliges el tipo. Precio según la fuerza de la tropa, algo más caro que el portal en promedio (el portal da fichas y rarezas). */
-const buyCost=i=>Math.round(pullCost('t',1)*1.25*Math.sqrt(TIERS[i].hp*TIERS[i].atk+(TIERS[i].heal||0)*60)/26.5);
+const buyCost=i=>Math.round(pullCost('t',1)*1.6*Math.sqrt(TIERS[i].hp*TIERS[i].atk+(TIERS[i].heal||0)*60)/26.5);
 function buyTroop(i,n){n=n||1;let k=0;const T=TIERS[i];if(!G||G.best<T.unlock)return 0;while(k<n&&totalOwn()<cap()){const c=buyCost(i);if(G.gold<c)break;G.gold-=c;addTroop(i);k++}if(k){track('buyTroop',k);save()}return k}
 
 /* ================= Puerta para simulaciones (game/tools/sim) =================
