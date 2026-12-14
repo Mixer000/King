@@ -871,10 +871,13 @@ if(/[?&]sim=1/.test(location.search))window.SIMAPI=(()=>{
     heroes:Object.keys(G.heroes).length,team:G.team.join(','),up:[G.up.atk,G.up.hp,G.up.tesoro,G.up.cuartel].join('/'),build:window.BUILD||''});
   function closeOverlays(){let n=0;for(let i=0;i<8;i++){let did=false;
     if(!$('gacha').hidden){const b=$('gClose');if(b&&b.offsetParent)b.click();else{const s=$('gSkip');s&&s.click()}did=true}
-    else if(!$('story').hidden){const b=$('storyB');if(b&&!b.hidden)b.click();else{const k=document.querySelector('#story button:not([hidden])');k&&k.click()}did=true}
+    else if(!$('story').hidden){const b=$('storyB');if(b&&!b.hidden)b.click();else{const k=document.querySelector('#story button:not([hidden])');if(k)k.click();else $('story').click()}did=true}
     else if(!$('pop').hidden){const bs=[...document.querySelectorAll('#popF button')].filter(b=>!b.disabled);const b=bs.find(b=>/Reponer todo|Reponer lo que alcance|Reclamar|Continuar|Aceptar|Genial|Cerrar|OK|Listo|Recoger/i.test(b.textContent))||bs[bs.length-1];if(b)b.click();else $('pop').hidden=true;did=true}
     else if(!$('evo').hidden){$('evo').click();did=true}
-    if(!did)break;n++}return n}
+    if(!did)break;n++}
+    /* como el vigilante de pausa (que en simulación no corre porque el reloj está detenido) */
+    if(!n&&phase==='pause'&&!G.mode&&!G.pro&&!cineBusy&&!(typeof POPQ!=='undefined'&&POPQ.length)&&!OVER.some(id=>$(id)&&!$(id).hidden)){units=units.filter(u=>u.side===0&&!u.dead);startMarch();n=1}
+    return n}
   return{version:1,
     ready:()=>!$('load'),
     // Partida nueva sin pasar por la pantalla de inicio (sin servidor, sin tutorial, modo automático).
