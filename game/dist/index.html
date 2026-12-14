@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.BUILD="05dc7895db"</script>
+<script>window.BUILD="dae18fa440"</script>
 <meta charset="utf-8">
 <title>Marcha de Legiones</title>
 <meta name="claude:search" content="Juego idle gacha de ejércitos en pixel art, visto desde arriba. Eliges humanos o monstruos, invocas tropas y héroes en portales, los evolucionas y miras batallas laterales tipo hormiguero contra oleadas con jefes gigantes como un dragón rojo. Interfaz de juego móvil con barra de oleada, misiones, habilidades y paneles de mejora. Arte libre LPC con créditos.">
@@ -1359,15 +1359,15 @@ const HROLE={
  ranger:{n:'Tirador',ic:'➶',d:'Ataca de muy lejos con mucho daño a un objetivo',hp:170,atk:40,rng:145,spd:22,cd:1.3,proj:'arrow',role:'ranged'},
  mage:{n:'Mago',ic:'✦',d:'Daño mágico en área desde lejos, frágil',hp:150,atk:46,rng:120,spd:20,cd:1.9,proj:'orb',splash:36,role:'magic'},
  support:{n:'Soporte',ic:'✚',d:'Cura al ejército y apoya desde atrás',hp:230,atk:16,heal:30,rng:110,spd:20,cd:1.6,proj:'orb',role:'healer'}};
-const RMULT=[1.3,1.8,2.1,2.45,2.4];// Común, Raro, Épico, Legendario, Mítico
+const RMULT=[1.3,1.8,2.1,2.45,2.8];// Común, Raro, Épico, Legendario, Mítico
 const HR={tobias:'tank',nell:'ranger',kiri:'ranger',bram:'mage',mara:'assassin',aria:'warrior',lumi:'support',aldric:'tank',tinta:'mage',pip:'tank',novia:'tank',oriel:'mage',
- grub:'tank',chillido:'assassin',sssira:'warrior',lupa:'assassin',huesos:'mage',gorrak:'tank',morgana:'support',asterion:'warrior',vorthak:'mage'};
+ grub:'tank',chillido:'assassin',sssira:'warrior',lupa:'assassin',huesos:'mage',gorrak:'tank',morgana:'support',asterion:'warrior',vorthak:'warrior'};
 const hRole=id=>HROLE[HR[id]||'warrior'];
 // Fuerza de héroe = calidad × estrellas × entrenamiento × oleada. Calibrado con game/tools/sim/heroes.js:
 // HWK hace que el héroe crezca al ritmo de los enemigos (vale una parte parecida del ejército en la oleada 10 y en la 60).
-const HSTAR=[1.15,1.15,1.15,1.15,1.12],SPAS=[.25,.25,.25,.25,.07];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18,HWK2=.09;/* HWK2: crecimiento después de la 40, menor que el de los enemigos (×1,11 = 0,104) para que los héroes no arrasen solos */
+const HSTAR=[1.15,1.15,1.15,1.15,1.18],SPAS=[.25,.25,.25,.25,.07];/* SPAS: cuánto sube la pasiva por estrella */let HLVL=1.07,HWK=.12,HW0=.18,HWK2=.09;/* HWK2: crecimiento después de la 40, menor que el de los enemigos (×1,11 = 0,104) para que los héroes no arrasen solos */
 // Ajuste fino por héroe (medido con heroes.js: cada calidad debe valer parecido entre sus héroes).
-const HADJ={aldric:.55,asterion:.7,oriel:.8,pip:.75,tinta:.9,novia:.92,vorthak:1.15,lumi:1.3,aria:1.3,morgana:.9};
+const HADJ={aldric:.85,asterion:.85,oriel:.85,pip:.85,tinta:.9,novia:.92,vorthak:1,lumi:1.3,aria:1.3,morgana:.9};
 // Árbol de esencias: id:[rama, nombre, efecto por nivel, niveles, costo base]. Costo del nivel n+1 = base·(n+1). Rama g=Guerra, e=Economía, h=Héroes.
 // Los nodos ★ (clave) piden haber gastado ARBKEY esencias en su rama.
 const ARB={filo:['g','Filo','+5% ataque al ejército',10,1],coraza:['g','Coraza','+5% vida al ejército',10,1],
@@ -1389,11 +1389,11 @@ const HEROES={
   ['mara','Mara','la Corsaria',1,3,'slash',[['gold',.2]],'+20% oro por enemigo'],
   ['aria','Aria','la Guerrera',2,7,'slash',[['atk',.2]],'+20% ataque a todo el ejército'],
   ['lumi','Lumen','el Clérigo',2,6,'thrust',[['heal',.4],['hp',.15]],'+40% curación y +15% vida al ejército'],
-  ['aldric','Aldric','Rey de Albarra',3,8,'slash',[['atk',.3],['hp',.3]],'+30% ataque y +30% vida al ejército'],
-  ['tinta','Maese Tinta','el Cartógrafo Vivo',4,4,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · cada oleada dibuja 3 soldados de tinta'],
-  ['pip','Pip y Garra','el Niño y su Golem',4,8,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · Garra recibe 30% menos daño y Pip cura a los cercanos'],
-  ['novia','La Novia de Hierro','Guardiana del Reino',4,7,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · absorbe el primer golpe mortal de cada oleada'],
-  ['oriel','Oriel','la Relojera del Fin',4,4,'slash',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército · las habilidades de héroes cargan 20% más rápido']],
+  ['aldric','Aldric','Rey de Albarra',3,8,'slash',[['atk',.25],['hp',.25]],'+25% ataque y +25% vida al ejército'],
+  ['tinta','Maese Tinta','el Cartógrafo Vivo',4,4,'slash',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · cada oleada dibuja 3 soldados de tinta'],
+  ['pip','Pip y Garra','el Niño y su Golem',4,8,'slash',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · Garra recibe 30% menos daño y Pip cura a los cercanos'],
+  ['novia','La Novia de Hierro','Guardiana del Reino',4,7,'slash',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · absorbe el primer golpe mortal de cada oleada'],
+  ['oriel','Oriel','la Relojera del Fin',4,4,'slash',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · las habilidades de héroes cargan 20% más rápido']],
  monstruos:[
   ['grub','Grub','el Glotón',0,1,'slash',[['hp',.1,['melee','tank']]],'+10% vida a cuerpo a cuerpo y tanques'],
   ['chillido','Chillido','el Ratero',0,3,'slash',[['gold',.1]],'+10% oro por enemigo'],
@@ -1402,8 +1402,8 @@ const HEROES={
   ['huesos','Huesos','el Nigromante',1,3,'slash',[['atk',.25,['ranged']]],'+25% daño a distancia'],
   ['gorrak','Gorrak','Rompecráneos',2,7,'slash',[['atk',.2]],'+20% ataque a todo el ejército'],
   ['morgana','Morgana','Reina de la Noche',2,6,'slash',[['heal',.4],['hp',.15]],'+40% curación y +15% vida al ejército'],
-  ['asterion','Asterión','Rey Minotauro',3,8,'thrust',[['atk',.3],['hp',.3]],'+30% ataque y +30% vida al ejército'],
-  ['vorthak','Vorthak','el Rey Sin Rostro',4,8,'thrust',[['atk',.4],['hp',.4]],'+40% ataque y vida al ejército']]
+  ['asterion','Asterión','Rey Minotauro',3,8,'thrust',[['atk',.25],['hp',.25]],'+25% ataque y +25% vida al ejército'],
+  ['vorthak','Vorthak','el Rey Sin Rostro',4,8,'thrust',[['atk',.3],['hp',.3]],'+30% ataque y vida al ejército · cada enemigo que cae explota y daña a los cercanos (30% de su vida)']]
 };
 Object.values(HEROES).forEach(l=>l.forEach(h=>ATK['h_'+h[0]]=h[5]));
 function ensureMissions(){const d=new Date().toDateString();if(G.ms&&G.ms.day===d)return;
@@ -1618,7 +1618,7 @@ function damage(t,d,crit,src){if(t.under>0)return;if(t.bm==='frost'&&src&&src.si
   else if(Math.random()<.45||d>25||t.boss)texts.push({x:t.x,y:t.y-34*t.s,txt:Math.round(d),col:ak>1?'#ffa53a':t.side===0?'#ff9a9a':'#fff',t:0});
   if(t.side===0&&!t.hero&&!t.wild&&t.hp<=0&&!t.dead&&!t.ink&&!G.pro&&!G.mode&&G.wave>3&&G.own[t.id]){waveDead[t.id]=(waveDead[t.id]||0)+1}
   if(t.side===0&&!t.hero&&!t.wild&&!t.ink&&t.hp<=0)fallen.push({id:t.id,tier:t.tier,key:t.key,max:t.max,atk:t.atk,heal:t.heal});
-  if(t.hp<=0){t.dead=true;t.anim='hurt';t.f=0;t.ft=0;onKill(t);
+  if(t.hp<=0){t.dead=true;t.anim='hurt';t.f=0;t.ft=0;onKill(t);if(t.side===1&&vorOn&&vbN<10){vbN++;const x=t.x,y=t.y,d=t.max*.3;setTimeout(()=>{areaDmg(0,x,y,34,d);fx('boom',x,y-8,{s:.6})},60)}
     sfx(t.wild&&(t.id==='slime'||t.id==='slimelava')?'slime':'die',{chance:t.boss?0:.12,vol:.4,x:t.x});
     if(t.boss){t.bossX=performance.now();setTimeout(()=>bossBlast(t),620);sfx('roar2',{vol:1});sfx('coins',{vol:.8});fx('boom',t.x,t.y-30*t.s,{s:1.8,force:true});fx('shock',t.x,t.y-10,{s:4.5,force:true});
       slowT=1.5;camFocus(t.x,t.y-24*t.s,1.7,2);camShake(11);flash();const bx=t.x,by=t.y,bs=t.s;
@@ -1684,7 +1684,8 @@ function bossMech(dt){if(phase!=='battle')return;for(const B of units){if(!B.bm|
   else if(B.bm==='lich'){if(B.mt>(a?7:10)){B.mt=0;B.spT=performance.now();add('ghost',5+3*a,1,90);B.hp=Math.min(B.max,B.hp+B.max*(.05+.03*a));fx('healring',B.x,B.y-20,{force:true});say(B,'¡Levántense!',1.6)}}
   else if(B.bm==='frost'){if(B.mt>(a?6:8)){B.mt=0;B.spT=performance.now();for(const u of units)if(u.side===0&&!u.dead&&!u.hero&&Math.random()<.33+.1*a)u.ice=2.5;fx('iceshield',B.x,B.y,{force:true});camShake(5);say(B,'¡Congélense!',1.4)}}
   else if(B.bm==='dragon'){if(B.air>0){B.air-=dt;B.fly=28;if(B.air<=0)say(B,'¡Aterrizo!',1)}else{B.fly=10;if(B.mt>(a?9:12)){B.mt=0;B.air=4+a;say(B,'¡A los cielos!',1.2)}}}}}
-function step(dt){bossMech(dt);if(twOn('regen')&&phase==='battle')for(const u of units)if(u.side===1&&!u.dead&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*.03*dt);
+let vorOn=false,vbN=0;
+function step(dt){bossMech(dt);vbN=0;vorOn=units.some(u=>u.hid==='vorthak'&&!u.dead);if(twOn('regen')&&phase==='battle')for(const u of units)if(u.side===1&&!u.dead&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*.03*dt);
   phaseT+=dt;vowT=Math.max(0,vowT-dt);stepBig(dt);if(tsT>0){tsT-=dt;if(tsT<=0)timeResume()}buffT=Math.max(0,buffT-dt);shieldT=Math.max(0,shieldT-dt);goldT=Math.max(0,goldT-dt);
   const oriOn=units.some(o=>o.hid==='oriel'&&!o.dead);
   if(phase==='battle')for(const u of units)if(u.hero&&!u.dead){u.en=Math.min(100,u.en+dt*7*(oriOn?1.2:1)*(1+.05*al('energ')));if(u.en>=100&&G.auto&&!cineBusy)castHero(u)}
